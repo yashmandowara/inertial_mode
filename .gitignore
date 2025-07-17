@@ -1,0 +1,11 @@
+_[^_]*
+.*
+*.py[cod]
+*.ipynb
+__pycache__
+*.log*
+*.pdf
+*.png
+*.fits
+*.zip
+*~
