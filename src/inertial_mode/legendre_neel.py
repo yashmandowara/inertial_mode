@@ -22,7 +22,44 @@ def monte_carlo_errorbars(theta, l_discard, fl_discard, num_samples=1000):
     std_imag = np.std(samples_imag, axis=0)
     return std_real, std_imag
 
-def monte_carlo_legendre_error_random_amp_phase(theta_array, discarded_fl, l_array, num_trials=500):
+def monte_carlo_errorbars_product(theta, l_discard_uphi, fl_discard_uphi, l_keep_uphi, fl_keep_uphi, l_discard_uthe, fl_discard_uthe, l_keep_uthe, fl_keep_uthe, num_samples=1000):
+    l_discard_uphi = np.array(l_discard_uphi)
+    l_discard_uthe = np.array(l_discard_uthe)
+    l_keep_uphi = np.array(l_keep_uphi)
+    l_keep_uthe = np.array(l_keep_uthe)
+    theta = np.array(theta)
+    fl_discard_uphi = np.array(fl_discard_uphi)
+    fl_discard_uthe = np.array(fl_discard_uthe)
+    fl_keep_uphi = np.array(fl_keep_uphi)
+    fl_keep_uthe = np.array(fl_keep_uthe)
+    P_discard_uphi = np.array([
+        np.sqrt((2 * l + 1) / 2) * legendre(l)(np.cos(theta)) for l in l_discard_uphi
+    ])  # shape (num_l, num_theta)
+    P_discard_uthe = np.array([
+        np.sqrt((2 * l + 1) / 2) * legendre(l)(np.cos(theta)) for l in l_discard_uthe
+    ])  # shape (num_l, num_theta)
+    P_keep_uphi = np.array([
+        np.sqrt((2 * l + 1) / 2) * legendre(l)(np.cos(theta)) for l in l_keep_uphi
+    ])  # shape (num_l, num_theta)
+    P_keep_uthe = np.array([
+        np.sqrt((2 * l + 1) / 2) * legendre(l)(np.cos(theta)) for l in l_keep_uthe
+    ])  # shape (num_l, num_theta)
+
+    samples_rs = []
+
+    for _ in range(num_samples):
+        phases = np.exp(1j * 2 * np.pi * np.random.rand(len(fl_discard_uphi)))
+        f_random_uphi = np.abs(fl_discard_uphi) * phases
+        # print(f_random_uphi.shape, P_discard_uphi.shape, P_keep_uphi.shape, fl_keep_uphi.shape, f_random_uphi, P_discard_uphi, P_keep_uphi, fl_keep_uphi)
+        uphi_sample = np.sum(f_random_uphi[:, None] * P_discard_uphi, axis=0) + np.sum(fl_keep_uphi[:, None] * P_keep_uphi, axis=0)
+        phases = np.exp(1j * 2 * np.pi * np.random.rand(len(fl_discard_uthe)))
+        f_random_uthe = np.abs(fl_discard_uthe) * phases
+        uthe_sample = np.sum(fl_discard_uthe[:, None] * P_discard_uthe, axis=0) + np.sum(fl_keep_uthe[:, None] * P_keep_uthe, axis=0)
+        samples_rs.append(0.5 * (uphi_sample.real * uthe_sample.real + uphi_sample.imag * uthe_sample.imag))
+    std_rs = np.std(samples_rs, axis=0)
+    return std_rs
+
+def monte_carlo_legendre_error_random_amp_phase(theta_array, discarded_fl, l_array, num_samples=500):
     """
     Monte Carlo error estimate using randomized amplitude and phase of discarded Legendre coefficients.
 
@@ -69,7 +106,7 @@ def fl_errorbars(theta, l_discard, fl_discard):
 
 def project_onto_legendre(
     ef_uphi, ef_uthe, lats,
-    symmetryuphi='anti', l_max=21,
+    symmetryuphi='-', l_max=21,
     l_theory_cutoff=15, noise_factor=3,
     num_mc_samples=500, error_method='monte_carlo'
 ):
@@ -77,6 +114,8 @@ def project_onto_legendre(
     dtheta = theta[1] - theta[0]
     cos_theta = np.cos(theta)
     sin_theta = np.sin(theta)
+    ef_uphi = np.nan_to_num(ef_uphi)
+    ef_uthe = np.nan_to_num(ef_uthe)
 
     l_array = np.arange(36)
     fl_uphi = np.zeros_like(l_array, dtype=np.complex128)
@@ -85,10 +124,10 @@ def project_onto_legendre(
     for l in l_array:
         norm = np.sqrt((2 * l + 1) / 2)
         P_l = legendre(l)(cos_theta)
-        fl_uphi[l] = integrate.simpson(ef_uphi * P_l * sin_theta * norm, theta)
-        fl_uthe[l] = integrate.simpson(ef_uthe * P_l * sin_theta * norm, theta)
+        fl_uphi[l] = integrate.simpson(y=ef_uphi * P_l * sin_theta * norm, x=theta, dx=dtheta)
+        fl_uthe[l] = integrate.simpson(y=ef_uthe * P_l * sin_theta * norm, x=theta, dx=dtheta)
 
-    if symmetryuphi == 'anti':
+    if symmetryuphi == '-':
         l_uphi = l_array[1::2]
         l_uthe = l_array[0::2]
         fl_uphi_sym = fl_uphi[1::2]
@@ -136,21 +175,28 @@ def project_onto_legendre(
         if l in l_uthe_keep:
             uthe_recon += fl_uthe[l] * norm * P_l
 
-    l_discard_uphi = [l for l in l_array if l not in l_uphi_keep and l < l_max]
-    l_discard_uthe = [l for l in l_array if l not in l_uthe_keep and l < l_max]
+    l_discard_uphi = [l for l in l_array if l not in l_uphi_keep and l > l_max]
+    l_discard_uthe = [l for l in l_array if l not in l_uthe_keep and l > l_max]
+    l_keep_uphi = [l for l in l_array if l not in l_discard_uphi]
+    l_keep_uthe = [l for l in l_array if l not in l_discard_uthe]
+    print(f"u_phi: discarding \u2113 = {l_discard_uphi}")
+    print(f"u_theta: discarding \u2113 = {l_discard_uthe}")
 
     fl_discard_uphi = [fl_uphi[l] for l in l_discard_uphi]
     fl_discard_uthe = [fl_uthe[l] for l in l_discard_uthe]
+    fl_keep_uphi = [fl_uphi[l] for l in l_keep_uphi]
+    fl_keep_uthe = [fl_uthe[l] for l in l_keep_uthe]
 
     if error_method == 'monte_carlo':
         uphi_err_real, uphi_err_imag = monte_carlo_errorbars(theta, l_discard_uphi, fl_discard_uphi, num_samples=num_mc_samples)
         uthe_err_real, uthe_err_imag = monte_carlo_errorbars(theta, l_discard_uthe, fl_discard_uthe, num_samples=num_mc_samples)
+        rs_err = monte_carlo_errorbars_product(theta, l_discard_uphi, fl_discard_uphi, l_keep_uphi, fl_keep_uphi, l_discard_uthe, fl_discard_uthe, l_keep_uthe, fl_keep_uthe, num_samples=num_mc_samples)
     elif error_method == 'fl_sum':
         uphi_err_real, uphi_err_imag = fl_errorbars(theta, l_discard_uphi, fl_discard_uphi)
         uthe_err_real, uthe_err_imag = fl_errorbars(theta, l_discard_uthe, fl_discard_uthe)
     elif error_method == 'monte_carlo_amp':
-        uphi_err_real, uphi_err_imag = monte_carlo_legendre_error_random_amp_phase(theta, fl_discard_uphi, l_discard_uphi, num_trials=num_mc_samples)
-        uthe_err_real, uthe_err_imag = monte_carlo_legendre_error_random_amp_phase(theta, fl_discard_uthe, l_discard_uthe, num_trials=num_mc_samples)
+        uphi_err_real, uphi_err_imag = monte_carlo_legendre_error_random_amp_phase(theta, fl_discard_uphi, l_discard_uphi, num_samples=num_mc_samples)
+        uthe_err_real, uthe_err_imag = monte_carlo_legendre_error_random_amp_phase(theta, fl_discard_uthe, l_discard_uthe, num_samples=num_mc_samples)
     else:
         raise ValueError("Unknown error_method. Use 'monte_carlo' or 'fl_sum'")
 
@@ -159,5 +205,6 @@ def project_onto_legendre(
     phase = -1j * np.angle(uthe_recon[equator_idx])
     uphi_recon *= np.exp(phase)
     uthe_recon *= np.exp(phase)
+    rs_recon = 0.5 * (uphi_recon.real * uthe_recon.real + uphi_recon.imag * uthe_recon.imag)
 
-    return uphi_recon, uthe_recon, uphi_err_real, uphi_err_imag, uthe_err_real, uthe_err_imag
+    return uphi_recon, uthe_recon, uphi_err_real, uphi_err_imag, uthe_err_real, uthe_err_imag, rs_recon, rs_err
