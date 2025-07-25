@@ -1,29 +1,27 @@
 # Usage
 
-The current version is in `proj/inertial_mode/pipeline_v2`.
+The current version is in `src/inertial_mode`.
 
 ## requirements
 
 ```bash
-conda create -n inertial_mode XXX
+conda create -n inertial_mode python=3.9
+conda activate inertial_mode
+pip install setup.py
 ```
 
-## plot_script.py
+## eigenfunction_for_others.py
 
 ```bash
-conda activate inertial_mode
-GOSIP_TOP=/path/to/gosip # top directory of the repository
-export PYTHONPATH=$GOSIP_TOP
-vim plot_script.py # edit the parameters described in the next section
-python plot_script.py
+vim eigenfunction_for_others.py # edit the parameters described in the next section
+python eigenfunction_for_others.py
 ```
-
-## test2
 
 ### parameters
 
-At the beginning of `plot_script.py`:
-- XXX
-- XXX
-
-### test
+Line 63-67 `eigenfunction_for_others.py`:
+- lat_lims = [-85,85] # latitude limits for the SVD analysis, DO NOT CHANGE
+- m    = 2    # longitudinal wavenumber
+- comp = 'p+' # 'p' or 't' for u_phi or u_theta, respectively | '-' or '+' for anti-symmetric or symmetric modes
+- filtr= 30   # frequency filter range, in nHz, DO NOT CHANGE
+- nu0  = -180  # central frequency
