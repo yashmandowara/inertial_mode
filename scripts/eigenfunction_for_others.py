@@ -59,11 +59,14 @@ futp = calculate_fft_custom_window(ut, '+', ac_type)
 lat_val = trim_empty_lats(up)
 
 # %%
+# ==> parameters <==
 lat_lims = [-85,85] # latitude limits for the SVD analysis, DO NOT CHANGE
-m    = 1    # longitudinal wavenumber
+m    = 2    # longitudinal wavenumber
 comp = 'p+' # 'p' or 't' for u_phi or u_theta, respectively | '-' or '+' for anti-symmetric or symmetric modes
-filtr= 15   # frequency filter range, in nHz, DO NOT CHANGE
-nu0  = -100  # central frequency
+filtr= 30   # frequency filter range, in nHz, DO NOT CHANGE
+nu0  = -180  # central frequency
+freq_filt = [nu0-filtr, nu0+filtr]
+freq_filt_idx = freq_filter(freq, freq_filt)
 fname = f'/scratch/seismo/mandowara/2025_06/others/{dataset}_{m}_{comp}_{np.round(nu0)}_{lat_lims[1]}.npz' # output file name
 
 # selecting the spectra to focus on
@@ -76,7 +79,8 @@ elif (comp=='t-') | (comp=='p+'):
 
 # %%
 plt.figure()
-plt.pcolormesh(freq_sh, lat, np.fft.fftshift(np.abs(fup[:,-1,:,m])**2, axes=0).T * u_factor, shading='auto', cmap='Greys', rasterized=True, vmin=0)
+pp = np.fft.fftshift(np.abs(fup[:,-1,:,m])**2, axes=0) * u_factor
+plt.pcolormesh(freq_sh, lat, pp.T, shading='auto', cmap='Greys', rasterized=True, vmin=0, vmax=np.nanmax(pp[freq_filt_idx]))
 plt.colorbar(label='Power')
 plt.title(f'{dataset} {m} {comp} uphi nHz')
 plt.xlabel('Frequency (nHz)')
@@ -89,7 +93,8 @@ plt.axhline(lat_lims[0], color='r', ls='--', lw=1.5, alpha=0.5)
 plt.axhline(lat_lims[1], color='r', ls='--', lw=1.5, alpha=0.5)
 
 plt.figure()
-plt.pcolormesh(freq_sh, lat, np.fft.fftshift(np.abs(fut[:,-1,:,m])**2, axes=0).T * u_factor, shading='auto', cmap='Greys', rasterized=True, vmin=0)
+pt = np.fft.fftshift(np.abs(fut[:,-1,:,m])**2, axes=0) * u_factor
+plt.pcolormesh(freq_sh, lat, np.fft.fftshift(np.abs(fut[:,-1,:,m])**2, axes=0).T * u_factor, shading='auto', cmap='Greys', rasterized=True, vmin=0, vmax=np.nanmax(pt[freq_filt_idx]))
 plt.colorbar(label='Power')
 plt.title(f'{dataset} {m} {comp} utheta nHz')
 plt.xlabel('Frequency (nHz)')
@@ -103,10 +108,8 @@ plt.axhline(lat_lims[1], color='r', ls='--', lw=1.5, alpha=0.5)
 
 # %%
 # frequency filter
-freq_filt = [nu0-filtr, nu0+filtr]
 crit_lat = latMesh[np.argmin(np.abs(m*(om[r_index]-456.1)-nu0))]
 print(m, comp, nu0, freq_filt)
-freq_filt_idx = freq_filter(freq, freq_filt)
 
 # eigenfunction calculation
 lat_impt = gen_lat_mask(lat, 'range', lat_lims=lat_lims, number_concatenated=2)
@@ -123,13 +126,13 @@ up_ef2d = get_eigenfunction_2d(up_ef[r_idx], m ,lon)
 qxy = np.mean(ut_ef2d * up_ef2d, axis=-1)
 
 # save results
-np.savez(fname, up_ef=up_ef, ut_ef=ut_ef, lat=lat, lon=lon, qxy=qxy, time_dep=time_dep, s=singular_values,
-         freq_bins=freq[freq_filt_idx], t=t, nu0=nu0, filtr=filtr, crit_lat=crit_lat, ut_ef2d=ut_ef2d, up_ef2d=up_ef2d)
-        #  fup_M=fup[...,m], fut_M=fut[...,m])
+np.savez(fname, up_ef=up_ef, ut_ef=ut_ef, lat=lat, lon=lon, qxy=qxy, time_dep=time_dep, s=singular_values, freq_bins=freq[freq_filt_idx], t=t, nu0=nu0, filtr=filtr, crit_lat=crit_lat, ut_ef2d=ut_ef2d, up_ef2d=up_ef2d)
 print(fname, 'saved!')
 
 # %%
 plt.plot(lat, up_ef[-1].real)
 plt.plot(lat, up_ef[-1].imag)
+
+plt.plot(lat, 0.5* (up_ef[-1].real*ut_ef[-1].real + up_ef[-1].imag*ut_ef[-1].imag), label='rs')
 
 # %%
