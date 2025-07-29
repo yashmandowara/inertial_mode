@@ -1,5 +1,5 @@
-# %%
-# read and store raw data
+# %% [markdown]
+# ## read and store raw data
 import drms
 import pandas as pd
 import itertools, time, glob, pickle, sys
@@ -9,8 +9,50 @@ from astropy.time import Time
 from astropy.table import Table
 from scipy.interpolate import interp1d
 from scipy.optimize import least_squares
+from inertial_mode.post_processing_config_HMIRDA05 import RAW_FOLDER, MAIN_FOLDER
 
-save_folder= '/scratch/seismo/mandowara/HMIRDA05/raw'
+def relate_lon(timesteps, lonhg_all, lonst_all):
+
+    lonhg_argsort = np.argsort(lonhg_all)
+    lonst_argsort = np.argsort(lonst_all)
+
+    # create empty index array for converting Carrington to Stonyhurst indices and vice versa
+    # we cannot fill them with nan values since this would broadcast the array to float
+    lon_indices_timesteps = np.zeros((len(timesteps), len(lonhg_all), 4), dtype=int)
+
+    # loop over all timesteps
+    for tstep, (cr, cmlon) in enumerate(timesteps):
+        # define the grid indices for the longitudes as they are stored in the longitude arrays
+        lonhg_indices = np.arange(len(lonhg_all))
+        lonst_indices = np.arange(len(lonst_all))
+
+        # reindexing between Carrington and Stonyhurst and vice versa
+        # (a): Carrington to Stonyhurst
+        # shift the Carrington longitudes to Stonyhurst
+        lonhg_all_shift = lonhg_all - cmlon
+        lonhg_all_shift[lonhg_all_shift < -180.0] = lonhg_all_shift[lonhg_all_shift < -180.0] + 360.0
+        lonhg_all_shift[lonhg_all_shift >= 180.0] = lonhg_all_shift[lonhg_all_shift >= 180.0] - 360.0
+        # look for the indices of the shifted longitudes in the Stonyhurst array
+        lonhg_search_stony = np.searchsorted(lonst_all, lonhg_all_shift, sorter=lonst_argsort)
+        lonhg_indices_stony = lonst_argsort[lonhg_search_stony]
+
+        # Stonyhurst to Carrington
+        # shift the Stonyhurst longitudes to Carrington
+        lonst_all_shift = lonst_all + cmlon
+        lonst_all_shift[lonst_all_shift <= 0.0] = lonst_all_shift[lonst_all_shift <= 0.0] + 360.0
+        lonst_all_shift[lonst_all_shift > 360.0] = lonst_all_shift[lonst_all_shift > 360.0] - 360.0
+        # look for the indices of the shifted longitudes in the Carrington array
+        lonst_search_carr = np.searchsorted(lonhg_all, lonst_all_shift, sorter=lonhg_argsort)
+        lonst_indices_carr = lonhg_argsort[lonst_search_carr]
+
+        # pack all the indices into an array
+        # now we can relate Carrington to Stonyhurst indices and vice versa
+        lon_indices_timesteps[tstep, :, 0] = lonhg_indices
+        lon_indices_timesteps[tstep, :, 1] = lonst_indices
+        lon_indices_timesteps[tstep, :, 2] = lonhg_indices_stony
+        lon_indices_timesteps[tstep, :, 3] = lonst_indices_carr
+
+    return lon_indices_timesteps
 
 ### Time grid
 query_time = drms.Client(server='JSOC').query('hmi.rdubinserD_fd05[][][][0][0][0]', key='CarrRot, CMLon, MidTime')
@@ -30,20 +72,13 @@ hdulist = fits.HDUList()
 hdulist.append(fits.BinTableHDU(query_time, name='time_grid_query'))
 hdulist.append(fits.BinTableHDU(query_depth, name='depth_grid_query'))
 hdulist.append(fits.BinTableHDU(query_hgrid, name='horizontal_grid_query'))
-hdulist.writeto(save_folder+'/grid_queries.fits', overwrite=True)
+hdulist.writeto(RAW_FOLDER+'/grid_queries.fits', overwrite=True)
 #### read: ff=fits.open(); Table(ff[1].data).to_pandas()
 
 cr_list = np.unique(query_time['CarrRot'])
-cr_done = glob.glob(save_folder+'/*')
-# cr_tobedone = []
-# for x in cr_list:
-# 	x_loc = save_folder+f'/{x}.fits'
-# 	if x_loc in cr_done:
-# 		cr_tobedone.append(False)
-# 	else:
-# 		cr_tobedone.append(True)
+cr_done = glob.glob(RAW_FOLDER+'/*')
 
-for cr in cr_list:#[cr_tobedone]:
+for cr in cr_list:
 	cl_arr = query_time[(query_time['CarrRot']==cr)]['CMLon']
 	hdulist= fits.HDUList()
 	for cl in cl_arr:
@@ -52,10 +87,10 @@ for cr in cr_list:#[cr_tobedone]:
 		query = Table.from_pandas(query)
 		hdulist.append(fits.BinTableHDU(query, name=str(cl)))
 		time.sleep(1)
-	hdulist.writeto(save_folder+f'/{cr}.fits')
+	hdulist.writeto(RAW_FOLDER+f'/{cr}.fits')
 
 
-# %%
+# %% [markdown]
 # read stored data and arrange into raw stonyhurst flowmaps
 
 import pickle
@@ -65,10 +100,9 @@ from astropy.table import Table
 from astropy.io import fits
 from astropy.time import Time
 from scipy.interpolate import interp1d
+from inertial_mode.post_processing_config_HMIRDA05 import RAW_FOLDER, MAIN_FOLDER
 
-raw_folder = '/scratch/seismo/mandowara/HMIRDA05/raw'
-main_folder= '/scratch/seismo/mandowara/HMIRDA05'
-grid_data  = fits.open(raw_folder+'/grid_queries.fits')
+grid_data  = fits.open(RAW_FOLDER+'/grid_queries.fits')
 
 ### Time grid, ### Depth grid, ### horizontal grid extremes
 query_time = Table(grid_data[1].data)
@@ -115,7 +149,7 @@ t_mid_dec_st = np.zeros(nt)*np.nan
 t_mid_isot_st = np.empty(nt, dtype="S23")
 
 for cr in np.unique(query_time['CarrRot']):
-	query_cr = fits.open(raw_folder+f'/{cr}.fits')
+	query_cr = fits.open(RAW_FOLDER+f'/{cr}.fits')
 	for idx_cl in np.arange(1,len(query_cr)):
 		cl = int(query_cr[idx_cl].name)
 		itt = np.where((query_time['CarrRot']==cr) & (query_time['CMLon']==cl))[0][0]
@@ -163,9 +197,9 @@ for cr in np.unique(query_time['CarrRot']):
 val_t = np.where(np.isfinite(t_mid_dec_st))[0]
 st, et = val_t[0], val_t[-1]+1
 
-fits.writeto(main_folder + '/ux_stony_raw.fits', ux[st:et,::-1], overwrite=True)
-fits.writeto(main_folder + '/uy_stony_raw.fits', uy[st:et,::-1], overwrite=True)
-print(main_folder + '/uy_stony_raw.fits')
+fits.writeto(MAIN_FOLDER + '/ux_stony_raw.fits', ux[st:et,::-1], overwrite=True)
+fits.writeto(MAIN_FOLDER + '/uy_stony_raw.fits', uy[st:et,::-1], overwrite=True)
+print(MAIN_FOLDER + '/uy_stony_raw.fits')
 
 t_set = t_mid_dec_st[st:et]
 tt = interp1d(np.arange(len(t_set))[np.isfinite(t_set)], t_set[np.isfinite(t_set)])
@@ -177,9 +211,9 @@ for jt in np.arange(len(t_set)):
 	# 	break
 t_temp = np.asarray(t_temp)
 
-# np.savez(main_folder + '/metadata.npz', r=r[::-1], t_mid_isot=t_mid_isot_st, t_mid_dec=t_mid_dec_st,
+# np.savez(MAIN_FOLDER + '/metadata.npz', r=r[::-1], t_mid_isot=t_mid_isot_st, t_mid_dec=t_mid_dec_st,
 # 	lat=lathg, lon=lonhg, loncm=loncm, CarrRot=iter_crms[22:,0], CMLon=iter_crms[22:,1])
-np.savez(main_folder + '/metadata.npz',
+np.savez(MAIN_FOLDER + '/metadata.npz',
 	r=r[::-1],
 	t_mid_isot=t_mid_isot_st[st:et],
 	t_mid_dec=t_temp,
@@ -188,7 +222,7 @@ np.savez(main_folder + '/metadata.npz',
 	loncm=loncm,
 	CarrRot=iter_crms[22:,0],
 	CMLon=iter_crms[22:,1])
-print(main_folder + '/metadata.npz')
+print(MAIN_FOLDER + '/metadata.npz')
 
 rdvgrids = {}
 rdvgrids['t'] = iter_crms[st:et]
@@ -203,55 +237,7 @@ outfile = open('/scratch/seismo/mandowara/HMIRDA05/metadata.pickle', 'wb')
 pickle.dump(rdvgrids, outfile)
 outfile.close()
 
-# %%
-# relate_lon function
-
-import numpy as np
-
-def relate_lon(timesteps, lonhg_all, lonst_all):
-
-    lonhg_argsort = np.argsort(lonhg_all)
-    lonst_argsort = np.argsort(lonst_all)
-
-    # create empty index array for converting Carrington to Stonyhurst indices and vice versa
-    # we cannot fill them with nan values since this would broadcast the array to float
-    lon_indices_timesteps = np.zeros((len(timesteps), len(lonhg_all), 4), dtype=int)
-
-    # loop over all timesteps
-    for tstep, (cr, cmlon) in enumerate(timesteps):
-        # define the grid indices for the longitudes as they are stored in the longitude arrays
-        lonhg_indices = np.arange(len(lonhg_all))
-        lonst_indices = np.arange(len(lonst_all))
-
-        # reindexing between Carrington and Stonyhurst and vice versa
-        # (a): Carrington to Stonyhurst
-        # shift the Carrington longitudes to Stonyhurst
-        lonhg_all_shift = lonhg_all - cmlon
-        lonhg_all_shift[lonhg_all_shift < -180.0] = lonhg_all_shift[lonhg_all_shift < -180.0] + 360.0
-        lonhg_all_shift[lonhg_all_shift >= 180.0] = lonhg_all_shift[lonhg_all_shift >= 180.0] - 360.0
-        # look for the indices of the shifted longitudes in the Stonyhurst array
-        lonhg_search_stony = np.searchsorted(lonst_all, lonhg_all_shift, sorter=lonst_argsort)
-        lonhg_indices_stony = lonst_argsort[lonhg_search_stony]
-
-        # Stonyhurst to Carrington
-        # shift the Stonyhurst longitudes to Carrington
-        lonst_all_shift = lonst_all + cmlon
-        lonst_all_shift[lonst_all_shift <= 0.0] = lonst_all_shift[lonst_all_shift <= 0.0] + 360.0
-        lonst_all_shift[lonst_all_shift > 360.0] = lonst_all_shift[lonst_all_shift > 360.0] - 360.0
-        # look for the indices of the shifted longitudes in the Carrington array
-        lonst_search_carr = np.searchsorted(lonhg_all, lonst_all_shift, sorter=lonhg_argsort)
-        lonst_indices_carr = lonhg_argsort[lonst_search_carr]
-
-        # pack all the indices into an array
-        # now we can relate Carrington to Stonyhurst indices and vice versa
-        lon_indices_timesteps[tstep, :, 0] = lonhg_indices
-        lon_indices_timesteps[tstep, :, 1] = lonst_indices
-        lon_indices_timesteps[tstep, :, 2] = lonhg_indices_stony
-        lon_indices_timesteps[tstep, :, 3] = lonst_indices_carr
-
-    return lon_indices_timesteps
-
-# %%
+# %% [markdown]
 # remove velocity outliers in the 5 degree ring-diagram data
 
 # -----------------------------------------------
@@ -261,19 +247,16 @@ import itertools
 import numpy as np
 import pickle
 from astropy.io import fits
+from inertial_mode.post_processing_config_HMIRDA05 import RAW_FOLDER, MAIN_FOLDER
 
 # -----------------------------------------------
-
-path_data_in = '/scratch/seismo/mandowara/HMIRDA05'
-#'/scratch/seismo/zhichao/Proxauf/run1-5deg'
-path_data_out = '/scratch/seismo/mandowara/HMIRDA05'
 
 save_data = True
 
 # -----------------------------------------------
 
 # read grid meta-data
-infile = open('%s/metadata.pickle' % (path_data_in), 'rb')
+infile = open('%s/metadata.pickle' % (MAIN_FOLDER), 'rb')
 rdvgrids = pickle.load(infile)
 infile.close()
 t, r, lats, lons_carr, lons_stony = rdvgrids['t'], rdvgrids['r'], rdvgrids['lats'], rdvgrids['lons_carr'], rdvgrids['lons_stony']
@@ -284,8 +267,8 @@ dlon = np.abs(lons_stony[1] - lons_stony[0])
 # -----------------------------------------------
 
 # read velocities
-ux_map_stony = fits.open('%s/ux_stony_raw.fits' % (path_data_in))[0].data
-uy_map_stony = fits.open('%s/uy_stony_raw.fits' % (path_data_in))[0].data
+ux_map_stony = fits.open('%s/ux_stony_raw.fits' % (MAIN_FOLDER))[0].data
+uy_map_stony = fits.open('%s/uy_stony_raw.fits' % (MAIN_FOLDER))[0].data
 
 # -----------------------------------------------
 
@@ -311,13 +294,13 @@ print('removed %d data points (%g %% of all %d/%d data points)' % (n_rem, n_rem/
 
 # save radius-corrected velocities
 hdu = fits.PrimaryHDU(ux_outcut_stony)
-hdu.writeto('%s/BBux_os.fits'%path_data_out, overwrite=True)
+hdu.writeto('%s/BBux_os.fits'%MAIN_FOLDER, overwrite=True)
 hdu = fits.PrimaryHDU(uy_outcut_stony)
-hdu.writeto('%s/BBuy_os.fits'%path_data_out, overwrite=True)
+hdu.writeto('%s/BBuy_os.fits'%MAIN_FOLDER, overwrite=True)
 
 print('script clean_outliers_5deg.py successfully finished')
 
-# %%
+# %% [markdown]
 # subtract 1-year systematics from ux and uy
 
 # -----------------------------------------------
@@ -329,25 +312,18 @@ import numpy as np
 from astropy.io import fits
 import pickle
 from scipy.optimize import least_squares
-
-# import custom packages
-#sys.path.insert(0, '/home/proxauf/trunk/project/ring_diagrams/pipeline_local_data')
-
+from inertial_mode.post_processing_config_HMIRDA05 import RAW_FOLDER, MAIN_FOLDER
 
 # -----------------------------------------------
 
 # CAUTION: activate the correct parameters for the 5- and 15-deg ring-diagram data, respectively
-
-path_data_in = '/scratch/seismo/mandowara/HMIRDA05'
-#'/scratch/seismo/zhichao/Proxauf/run1-5deg'
-path_data_out = '/scratch/seismo/mandowara/HMIRDA05'
 
 save_data = True
 
 # -----------------------------------------------
 
 # read grid meta-data
-infile = open('%s/metadata.pickle' % (path_data_in), 'rb')
+infile = open('%s/metadata.pickle' % (MAIN_FOLDER), 'rb')
 rdvgrids = pickle.load(infile)
 infile.close()
 t, r, lats, lons_carr, lons_stony = rdvgrids['t'], rdvgrids['r'], rdvgrids['lats'], rdvgrids['lons_carr'], rdvgrids['lons_stony']
@@ -357,8 +333,8 @@ dlon = np.abs(lons_stony[1] - lons_stony[0])
 # -----------------------------------------------
 
 # read velocities
-ux_map_stony = fits.open('%s/BBux_os.fits' % (path_data_in))[0].data
-uy_map_stony = fits.open('%s/BBuy_os.fits' % (path_data_in))[0].data
+ux_map_stony = fits.open('%s/BBux_os.fits' % (MAIN_FOLDER))[0].data
+uy_map_stony = fits.open('%s/BBuy_os.fits' % (MAIN_FOLDER))[0].data
 
 tile_size = 5
 nt_cr = int(360 // tile_size)
@@ -464,21 +440,21 @@ uy_sub_stony = uy_map_stony - uy_fit_stony
 
 # save systematics-subtracted velocities
 hdu = fits.PrimaryHDU(ux_sub_stony)
-hdu.writeto('%s/BBux_stony_sub.fits' % (path_data_out),overwrite=True)
+hdu.writeto('%s/BBux_stony_sub.fits' % (MAIN_FOLDER),overwrite=True)
 hdu = fits.PrimaryHDU(uy_sub_stony)
-hdu.writeto('%s/BBuy_stony_sub.fits' % (path_data_out),overwrite=True)
+hdu.writeto('%s/BBuy_stony_sub.fits' % (MAIN_FOLDER),overwrite=True)
 
 # save fit parameters for systematics
 hdu = fits.PrimaryHDU(ax_fit_stony)
-hdu.writeto('%s/BBax_s.fits' % (path_data_out),overwrite=True)
+hdu.writeto('%s/BBax_s.fits' % (MAIN_FOLDER),overwrite=True)
 hdu = fits.PrimaryHDU(ay_fit_stony)
-hdu.writeto('%s/BBay_s.fits' % (path_data_out),overwrite=True)
+hdu.writeto('%s/BBay_s.fits' % (MAIN_FOLDER),overwrite=True)
 
 # -----------------------------------------------
 
 print('script subtract_systematics.py successfully finished')
 
-# %%
+# %% [markdown]
 # interpolate ux and uy in longitude
 
 # -----------------------------------------------
@@ -490,26 +466,23 @@ import numpy as np
 from astropy.io import fits
 import pickle
 from scipy.interpolate import interp1d
+from inertial_mode.post_processing_config_HMIRDA05 import RAW_FOLDER, MAIN_FOLDER
 
-# import custom packages
-sys.path.insert(0, '/data/seismo/zhichao/codes/pypkg')
-from zclpy3.Proxauf.pipeutils_zhichao import relate_lon
+# # import custom packages
+# sys.path.insert(0, '/data/seismo/zhichao/codes/pypkg')
+# from zclpy3.Proxauf.pipeutils_zhichao import relate_lon
 
 # -----------------------------------------------
 
 # CAUTION: activate the correct parameters for the 5- and 15-deg ring-diagram data, respectively
 
 tile_size = 5
-path_data_in = '/scratch/seismo/mandowara/HMIRDA05'
-#'/scratch/seismo/zhichao/Proxauf/run1-5deg'
-path_data_out = '/scratch/seismo/mandowara/HMIRDA05'
-
 save_data = True
 
 # -----------------------------------------------
 
 # read grid meta-data
-infile = open('%s/metadata.pickle' % (path_data_in), 'rb')
+infile = open('%s/metadata.pickle' % (MAIN_FOLDER), 'rb')
 rdvgrids = pickle.load(infile)
 infile.close()
 t, r, lats, lons_carr, lons_stony = rdvgrids['t'], rdvgrids['r'], rdvgrids['lats'], rdvgrids['lons_carr'], rdvgrids['lons_stony']
@@ -521,16 +494,12 @@ dlon = np.abs(lons_stony[1] - lons_stony[0])
 # -----------------------------------------------
 
 # read velocities
-ux_sub_stony = fits.open('%s/BBux_stony_sub.fits' % (path_data_out))[0].data
-uy_sub_stony = fits.open('%s/BBuy_stony_sub.fits' % (path_data_out))[0].data
+ux_sub_stony = fits.open('%s/BBux_stony_sub.fits' % (MAIN_FOLDER))[0].data
+uy_sub_stony = fits.open('%s/BBuy_stony_sub.fits' % (MAIN_FOLDER))[0].data
 
 # the longitude grid to which the data should be interpolated
-if tile_size == 15:
-    dlon_intpol = 7.5
-elif tile_size == 30:
-    dlon_intpol = 15
-elif tile_size == 5:
-    dlon_intpol = 2.5
+tile_size == 5:
+dlon_intpol = 2.5
 nlon_intpol = int(360/dlon_intpol)
 lons_intpol_stony = np.linspace(-180,180-dlon_intpol,nlon_intpol)
 lons_intpol_carr = np.linspace(dlon_intpol,360,nlon_intpol)
@@ -592,148 +561,120 @@ for it, (cr, cmlon) in enumerate(t):
 
 # save interpolated velocities
 hdu = fits.PrimaryHDU(ux_intpollon_stony)
-hdu.writeto('%s/BBux_stony_intp.fits' % (path_data_out),overwrite=True)
+hdu.writeto('%s/BBux_stony_intp.fits' % (MAIN_FOLDER),overwrite=True)
 hdu = fits.PrimaryHDU(uy_intpollon_stony)
-hdu.writeto('%s/BBuy_stony_intp.fits' % (path_data_out),overwrite=True)
+hdu.writeto('%s/BBuy_stony_intp.fits' % (MAIN_FOLDER),overwrite=True)
 hdu = fits.PrimaryHDU(ux_intpollon_carr)
-hdu.writeto('%s/BBux_carr_intp.fits' % (path_data_out),overwrite=True)
+hdu.writeto('%s/BBux_carr_intp.fits' % (MAIN_FOLDER),overwrite=True)
 hdu = fits.PrimaryHDU(uy_intpollon_carr)
-hdu.writeto('%s/BBuy_carr_intp.fits' % (path_data_out),overwrite=True)
+hdu.writeto('%s/BBuy_carr_intp.fits' % (MAIN_FOLDER),overwrite=True)
 
 # -----------------------------------------------
 
 print('script interpolate_data_longitude.py successfully finished')
 
-# %%
-from base.inertial_mode.pipeline_v2 import *
 
-metadata = np.load('/scratch/seismo/mandowara/HMIRDA05/metadata.npz')
-t, r, lat, lon = metadata['t_mid_dec'], metadata['r'], metadata['lat'], metadata['lon']
+# %% [markdown]
+if verify:
+    from inertial_mode import *
 
-ux, uy = ux_intpollon_carr[t<2021.2], uy_intpollon_carr[t<2021.2]
-t = t[t<2021.2]
+    metadata = np.load('/scratch/seismo/mandowara/HMIRDA05/metadata.npz')
+    t, r, lat, lon = metadata['t_mid_dec'], metadata['r'], metadata['lat'], metadata['lon']
 
-# %%
-dt = 27.2753 * 86400 / (360//5)
-ux = expand_grid_all_lats(ux, lat)[0]
-uy = expand_grid_all_lats(uy, lat)[0]
-lat = expand_grid_all_lats(ux, lat)[1]
-uy = (uy + uy[:,:,::-1])/2
-ux = (ux - ux[:,:,::-1])/2
-nt, nr, nlat, nlon = ux.shape
+    ux, uy = ux_intpollon_carr[t<2021.2], uy_intpollon_carr[t<2021.2]
+    t = t[t<2021.2]
 
-fux, fuy = calculate_fft(ux), calculate_fft(uy)
+    # %% [markdown]
+    dt = 27.2753 * 86400 / (360//5)
+    ux = expand_grid_all_lats(ux, lat)[0]
+    uy = expand_grid_all_lats(uy, lat)[0]
+    lat = expand_grid_all_lats(ux, lat)[1]
+    uy = (uy + uy[:,:,::-1])/2
+    ux = (ux - ux[:,:,::-1])/2
+    nt, nr, nlat, nlon = ux.shape
 
-# %%
-freq = -np.fft.fftfreq(nt, dt) * 1e9
-freq_sh = np.fft.fftshift(freq)
-u_factor = 2e-9 * dt/(nt * nlon* nlon)
-freq_lims = [-101, -71]
-m = 1
-freq_filt_idx = freq_filter(freq, freq_lims)
+    fux, fuy = calculate_fft(ux), calculate_fft(uy)
 
-# %%
-lat_lims = [-60, 60]
+    # %% [markdown]
+    freq = -np.fft.fftfreq(nt, dt) * 1e9
+    freq_sh = np.fft.fftshift(freq)
+    u_factor = 2e-9 * dt/(nt * nlon* nlon)
+    freq_lims = [-101, -71]
+    m = 1
+    freq_filt_idx = freq_filter(freq, freq_lims)
 
-flist_impt = [fux]
-f_impt = concatenate_fourier_transforms(flist_impt)
-lat_impt = gen_lat_mask(lat, 'range', lat_lims=lat_lims, number_concatenated=len(flist_impt))
-time_dep, singular_values = find_time_dependence(f_impt, freq_filt_idx, lat_impt, m, -1)
+    # %% [markdown]
+    lat_lims = [-60, 60]
 
-ux_ef, efx_arr = project_time_dependence(fux, freq_filt_idx, time_dep, m)
-uy_ef, efy_arr = project_time_dependence(fuy, freq_filt_idx, time_dep, m)
+    flist_impt = [fux]
+    f_impt = concatenate_fourier_transforms(flist_impt)
+    lat_impt = gen_lat_mask(lat, 'range', lat_lims=lat_lims, number_concatenated=len(flist_impt))
+    time_dep, singular_values = find_time_dependence(f_impt, freq_filt_idx, lat_impt, m, -1)
 
-# %%
-import matplotlib.pyplot as plt
+    ux_ef, efx_arr = project_time_dependence(fux, freq_filt_idx, time_dep, m)
+    uy_ef, efy_arr = project_time_dependence(fuy, freq_filt_idx, time_dep, m)
 
-plt.figure()
-plt.plot(lat, ux_ef[-1].real)
-plt.plot(lat, ux_ef[-1].imag)
-plt.plot(lat, abs(ux_ef[-1]))
+    # %% [markdown]
+    import matplotlib.pyplot as plt
 
-plt.figure()
-plt.plot(t, abs(time_dep))
+    plt.figure()
+    plt.plot(lat, ux_ef[-1].real)
+    plt.plot(lat, ux_ef[-1].imag)
+    plt.plot(lat, abs(ux_ef[-1]))
 
-# %%
-plt.pcolormesh(ux_intpollon_carr[1000,-1], vmin=-200, vmax=200, cmap='RdBu_r')
-plt.colorbar()
+    plt.figure()
+    plt.plot(t, abs(time_dep))
 
-# %%
-from base.inertial_mode.pipeline_v2 import calculate_vort_and_div_shtns, expand_grid_all_lats, read_flowmaps
+    # %% [markdown]
+    plt.pcolormesh(ux_intpollon_carr[1000,-1], vmin=-200, vmax=200, cmap='RdBu_r')
+    plt.colorbar()
 
-dataset     = 'hmi_rda_15_new'
-ux, uy, vort, div, lat, lon, r, t, dt = read_flowmaps(dataset)
+    # %% [markdown]
+    from base.inertial_mode.pipeline_v2 import calculate_vort_and_div_shtns, expand_grid_all_lats, read_flowmaps
 
-ux = expand_grid_all_lats(ux, lat)[0]
-uy, lat, colat = expand_grid_all_lats(uy, lat)
+    dataset     = 'hmi_rda_15_new'
+    ux, uy, vort, div, lat, lon, r, t, dt = read_flowmaps(dataset)
 
-# %%
-vort, div = calculate_vort_and_div_shtns(ux, uy, colat, lon, 10, 10)
+    ux = expand_grid_all_lats(ux, lat)[0]
+    uy, lat, colat = expand_grid_all_lats(uy, lat)
 
-# %%
-vort.shape
+    # %% [markdown]
+    vort, div = calculate_vort_and_div_shtns(ux, uy, colat, lon, 10, 10)
 
-# %%
-import matplotlib.pyplot as plt
-plt.figure()
-plt.pcolormesh(vort[0,-1,1:-1])
-plt.colorbar()
+    # %% [markdown]
+    vort.shape
 
-# %%
-# save vort and div to fits
+    # %% [markdown]
+    import matplotlib.pyplot as plt
+    plt.figure()
+    plt.pcolormesh(vort[0,-1,1:-1])
+    plt.colorbar()
 
-from astropy.io import fits
-import numpy as np
-path_data_out = '/scratch/seismo/mandowara/HMIRDA05'
+    # %% [markdown]
+    # save vort and div to fits
 
-# hdu = fits.PrimaryHDU(vort)
-# hdu.writeto('%s/Bvort_carr_intp.fits' % (path_data_out),overwrite=True)
-# hdu = fits.PrimaryHDU(div)
-# hdu.writeto('%s/Bdiv_carr_intp.fits' % (path_data_out),overwrite=True)
+    from astropy.io import fits
+    import numpy as np
+    MAIN_FOLDER = '/scratch/seismo/mandowara/HMIRDA05'
 
-np.savez(path_data_out + '/vortdiv_shtns_lm10.npz', vort=vort, div=div)
+    # hdu = fits.PrimaryHDU(vort)
+    # hdu.writeto('%s/Bvort_carr_intp.fits' % (MAIN_FOLDER),overwrite=True)
+    # hdu = fits.PrimaryHDU(div)
+    # hdu.writeto('%s/Bdiv_carr_intp.fits' % (MAIN_FOLDER),overwrite=True)
 
-# %%
-lat
+    np.savez(MAIN_FOLDER + '/vortdiv_shtns_lm10.npz', vort=vort, div=div)
 
-# %%
-import numpy as np
+    # %% [markdown]
+    lat
 
-LAT = np.outer(lat, np.ones_like(lon))
-plt.pcolormesh(lon, lat, LAT)
-plt.colorbar()
+    # %% [markdown]
+    import numpy as np
 
-# %%
-LON = np.outer (np.ones_like(lat), lon)
-plt.pcolormesh(lon, lat, LON)
-plt.colorbar()
+    LAT = np.outer(lat, np.ones_like(lon))
+    plt.pcolormesh(lon, lat, LAT)
+    plt.colorbar()
 
-# %%
-def find_disc_center(u, LAT, LON):
-    assert u.shape == LAT.shape == LON.shape
-    mask = np.isfinite(u)
-    cx = np.median(LON[mask])
-    cy = np.median(LAT[mask])
-    return cx, cy
-
-def great_circle():
-    return
-
-def raised_cos(rho_arr, beta, T):
-    rho_flat = rho_arr.ravel()
-    H = []
-    for rho in rho_flat:
-        if abs(rho) <= (1-beta)/(2*T):
-            H.append(1)
-        elif (1-beta)/(2*T) < abs(rho) <= (1+beta)/(2*T):
-            H.append(0.5 * (1 + np.cos(np.pi*T/beta * (abs(rho) - (1-beta)/(2*T)))))
-        else:
-            H.append(0)
-    H = np.unravel_index(H, rho_arr.shape)
-    return H
-
-raised_cos()
-
-def apod(u, cx, cy, beta):
-
-    return
+    # %% [markdown]
+    LON = np.outer (np.ones_like(lat), lon)
+    plt.pcolormesh(lon, lat, LON)
+    plt.colorbar()
