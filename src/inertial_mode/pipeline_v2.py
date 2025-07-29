@@ -3,7 +3,7 @@
 import pickle, shtns, itertools
 from astropy.io import fits
 from datetime import datetime
-from astropy.time import Time 
+from astropy.time import Time
 import numpy as np
 from scipy.optimize import minimize, curve_fit, fsolve
 from scipy.special import lpmn
@@ -25,7 +25,7 @@ def read_flowmaps(map_ID, vortdiv=False):
     Parameters
     ----------
     map_ID : string
-        predefined dataset 
+        predefined dataset
     Returns
     -------
     up : 4D numpy.array
@@ -178,7 +178,7 @@ def pad_zero_flowmaps(u, pad_start, pad_end):
 
 def gen_lat_mask(lat, mode, lat_lims=None, skip=1, init=0, number_concatenated=1):
     """
-    Generates latitude mask, help with more customized choice 
+    Generates latitude mask, help with more customized choice
     of latitudes for SVD to focus on.
 
     Parameters
@@ -189,7 +189,7 @@ def gen_lat_mask(lat, mode, lat_lims=None, skip=1, init=0, number_concatenated=1
         define the type of latitude mask generated
     lat_lims : 1d array_like
         used in mode='range'
-        a list of even length, where the even element is 
+        a list of even length, where the even element is
         start of the lat mask upto the next odd element
     skip : int
         used in mode='alt'
@@ -198,7 +198,7 @@ def gen_lat_mask(lat, mode, lat_lims=None, skip=1, init=0, number_concatenated=1
         used in mode='alt'
         defines start in latitude mask array
     number_concatenated : int
-        number of fourier spectra combined in 
+        number of fourier spectra combined in
         concatenate_fourier_transforms() routine
     Returns
     -------
@@ -412,7 +412,7 @@ def apply_symmetry(u, symmetry):
         u_out = (u + u[...,::-1,:])/2.
     elif symmetry=='-':
         u_out = (u - u[...,::-1,:])/2.
-    return u_out 
+    return u_out
 
 def find_amplitude_correction(u):
     '''
@@ -456,10 +456,10 @@ def find_amplitude_correction_old(u):
     ac = nt * nlon / np.count_nonzero(~np.isnan(u), axis=(0,1,3))
     return ac[None,None,:,None]  # shape (1, 1, nlat, 1) for broadcasting in fft calculation
 
-def calculate_fft(u, ac='old2'):
+def calculate_fft(u, ac='old'):
     """
     Calculate the Fourier transform of input quantities.
-    
+
     Parameters
     ----------
     u : 3D or 4D numpy.array
@@ -491,7 +491,7 @@ def calculate_fft(u, ac='old2'):
         fu = np.fft.fft2(np.nan_to_num(u), axes=(0,-1))
     return fu
 
-def calculate_fft_custom_window(u, sym, ac='old2'):
+def calculate_fft_custom_window(u, sym, ac='old'):
     """
     Calculate the Fourier transform of input quantities with a custom window.
 
@@ -526,10 +526,14 @@ def calculate_fft_custom_window(u, sym, ac='old2'):
         fu = np.fft.fft2(np.nan_to_num(us), axes=(0,-1)) * ac
     elif ac=='old2':
         nlon_by_nlonp, nt_by_ntp = find_amplitude_correction(u)
-        if (sym=='+') or (sym=='-'):
-            nlon_by_nlonp, nt_bt_ntp = (nlon_by_nlonp+nlon_by_nlonp[:,:,::-1])/2., (nt_by_ntp+nt_by_ntp[:,:,::-1])/2.
-        fu_m = np.fft.fft(np.nan_to_num(us), axis=-1) * nlon_by_nlonp
+        # if (sym=='+') or (sym=='-'):
+        #     nlon_by_nlonp, nt_bt_ntp = (nlon_by_nlonp+nlon_by_nlonp[:,:,::-1])/2., (nt_by_ntp+nt_by_ntp[:,:,::-1])/2.
+        fu_m = np.fft.fft(np.nan_to_num(u), axis=-1) * nlon_by_nlonp
         fu   = np.fft.fft(fu_m, axis=0) * nt_by_ntp
+        if sym=='+':
+            fu = (fu + fu[:,:,::-1])/2.
+        elif sym=='-':
+            fu = (fu - fu[:,:,::-1])/2.
     elif ac=='none':
         fu = np.fft.fft2(np.nan_to_num(us), axes=(0,-1))
     return fu
@@ -537,7 +541,7 @@ def calculate_fft_custom_window(u, sym, ac='old2'):
 def calculate_fft_omega(u, omega, t):
     """
     Calculate the Fourier transform of input quantities.
-    
+
     Parameters
     ----------
     u : 3D or 4D numpy.array
@@ -553,7 +557,7 @@ def calculate_fft_omega(u, omega, t):
     """
     nlon_by_nlonp, nt_by_ntp = find_amplitude_correction(u)
     M = np.fft.fftfreq(u.shape[-1], 1/u.shape[-1])
-    frame_shift = np.exp(1j*M[None,:]*(2*np.pi*(omega)*1e-9*(t*365.25*24*3600))[:,None])[:,None,None,:]    
+    frame_shift = np.exp(1j*M[None,:]*(2*np.pi*(omega)*1e-9*(t*365.25*24*3600))[:,None])[:,None,None,:]
     if flag_pyfftw:
         fu_m = pyfftw.interfaces.numpy_fft.fft(np.nan_to_num(u), axis=-1) * nlon_by_nlonp * frame_shift
         fu   = pyfftw.interfaces.numpy_fft.fft(fu_m, axis=0) * np.sqrt(nt_by_ntp)
@@ -582,7 +586,7 @@ def calculate_frequency(nt, dt):
 
 def concatenate_fourier_transforms(flist_impt):
     """
-    Concatenate more than one Fourier transforms together for 
+    Concatenate more than one Fourier transforms together for
     use in find_time_dependence() routine
 
     Parameters
@@ -620,15 +624,15 @@ def freq_filter(freq, freq_lims):
 
 def find_time_dependence(f_impt, freq_filt_idx, lat_impt, m, r_idx=-1, bool_spatial_dep=False):
     """
-    Perform SVD on the input quantity and return the 
-    time dependence, the singular value and spatial 
+    Perform SVD on the input quantity and return the
+    time dependence, the singular value and spatial
     dependence (optional).
 
     Parameters
     ----------
     f_impt : 3D or 4D numpy.array
         the Fourier spectrum to be used for SVD
-    freq_filt_idx : 
+    freq_filt_idx :
     lat_impt : 1D boolean numpy.array
         dimensions must satisfy len(lat_impt)==f_impt.shape[-2]
         a filter to only the specified latitudes for the SVD
@@ -691,7 +695,7 @@ def find_time_dependence_ztm(f_impt, freq_filt_idx, lat_impt, m, r_idx=-1, bool_
 
 def project_time_dependence(f, freq_filt_idx, time_dep, m):
     '''
-    Project the time dependence obtained from 
+    Project the time dependence obtained from
     find_time_dependence routine to any given quantity.
 
     Parameters
@@ -729,15 +733,15 @@ def project_time_dependence(f, freq_filt_idx, time_dep, m):
 
 def find_time_dependence_multi(f_impt, freq_filt_idx, lat_impt, m, r_idx=-1):
     """
-    Perform SVD on the input quantity and return the 
-    time dependence, the singular value and spatial 
+    Perform SVD on the input quantity and return the
+    time dependence, the singular value and spatial
     dependence (optional).
 
     Parameters
     ----------
     f_impt : 3D or 4D numpy.array
         the Fourier spectrum to be used for SVD
-    freq_filt_idx : 
+    freq_filt_idx :
     lat_impt : 1D boolean numpy.array
         dimensions must satisfy len(lat_impt)==f_impt.shape[-2]
         a filter to only the specified latitudes for the SVD
@@ -774,7 +778,7 @@ def find_time_dependence_multi(f_impt, freq_filt_idx, lat_impt, m, r_idx=-1):
 
 def project_time_dependence_multi(f, freq_filt_idx, time_dep, m, kmax=1):
     '''
-    Project the time dependence obtained from 
+    Project the time dependence obtained from
     find_time_dependence routine to any given quantity.
 
     Parameters
@@ -812,7 +816,7 @@ def project_time_dependence_multi(f, freq_filt_idx, time_dep, m, kmax=1):
 
 def find_rotation_factor(eigenfunction_1d_impt, lat, lat_anchor, r_idx=-1):
     '''
-    Report the negative of the phase of the eigenfunction at the 
+    Report the negative of the phase of the eigenfunction at the
     desired latitude, for use in apply_rotation_factor() routine.
 
     Parmeters
@@ -860,7 +864,7 @@ def apply_rotation_factor(eigenfunction_1d, rotation_factor):
 
 def get_eigenfunction_2d(eigenfunction_1d, m, lon):
     '''
-    Generate (latitude,longitude) surface eigenfunction from 
+    Generate (latitude,longitude) surface eigenfunction from
     the purely latitudinal input.
 
     Parameters
@@ -916,7 +920,7 @@ def compute_lorentz_ln(nu, v, w, a, b):
 
     Parameters
     ----------
-    nu : 1D numpy.array 
+    nu : 1D numpy.array
         frequency grid
     v : float
         peak frequency
@@ -961,7 +965,7 @@ def fit_MLE_params(nu, p):
 
     Parameters
     ----------
-    nu : 1D numpy.array 
+    nu : 1D numpy.array
         frequency grid
     p : 1D numpy.array
         1D power spectrum to be fitted
@@ -1005,7 +1009,7 @@ def trim_empty_lats(u, r_idx=-1):
         lat_val = np.nonzero(np.count_nonzero(~np.isnan(u[:,r_idx]), axis=(0,-1)))[0]
     elif len(u.shape)==2:
         lat_val = np.isfinite(u[r_idx])
-    
+
     return lat_val
 
 def fit_legendre(costhe, ef, lmax, weights=None):
@@ -1032,7 +1036,7 @@ def fit_legendre(costhe, ef, lmax, weights=None):
 
 def smooth_legendre(costhe, coeffs, cutoff):
     """
-    Smooth the eigenfunctions using legendre polynomial. 
+    Smooth the eigenfunctions using legendre polynomial.
     Please give only valid datapoints. Crop null datapoints.
 
     Parameters
@@ -1176,7 +1180,7 @@ def noise_mc(freq_filt_idx, freq, fup, fut, sym, m, lat_lims, r_idx, nlat, lat, 
     err_ti : 1D or 2D numpy.array
         error in the imaginary part of north-south velocity eigenfunction
     """
-    
+
     freq_bkg = freq_filter(freq, [nu0-filtr-200,nu0-filtr]) | freq_filter(freq, [nu0+filtr,nu0+filtr+200])
     By = np.sqrt(np.median(abs(fut[freq_bkg,r_idx,:,m])**2, axis=0))[None,None]
     Bx = np.sqrt(np.median(abs(fup[freq_bkg,r_idx,:,m])**2, axis=0))[None,None]
@@ -1191,7 +1195,7 @@ def noise_mc(freq_filt_idx, freq, fup, fut, sym, m, lat_lims, r_idx, nlat, lat, 
         elif (sym=='-'):
             bkgx = (rand_x + rand_x[...,::-1])/2.0 * np.sqrt(2)
             bkgy = (rand_y - rand_y[...,::-1])/2.0 * np.sqrt(2)
-        
+
         mod  = (np.random.normal(0,1,size=(no)) + 1j*np.random.normal(0,1,size=(no)))/np.sqrt(2)    ## mode phase
         mod *= np.sqrt(compute_lorentz_ln(freq[freq_filt_idx], nu0, np.log(gamma), np.log(A), -100))## sqrt(lorentzian) in f domain
         mode_x = (np.outer(mod, up_ef_og[r_idx])[:,None,:] + bkgx)  ## Mode as function of latitude and freq, scaled by eigenf in lat
@@ -1208,7 +1212,7 @@ def noise_mc(freq_filt_idx, freq, fup, fut, sym, m, lat_lims, r_idx, nlat, lat, 
 
     y_norm = np.nanmedian(abs(ut_ef_og)/np.mean(abs(np.asarray(uy_ef_arr)), axis=0))
     x_norm = np.nanmedian(abs(up_ef_og)/np.mean(abs(np.asarray(ux_ef_arr)), axis=0))
-    
+
     ux_ef_arr, uy_ef_arr, qxy_arr = [], [], []
     for j in range(100):
         rand_x = (np.random.normal(0,1,size=(no, 1, nlat)) + 1j*np.random.normal(0,1,size=(no, 1, nlat)))*Bx/ np.sqrt(2)
@@ -1223,7 +1227,7 @@ def noise_mc(freq_filt_idx, freq, fup, fut, sym, m, lat_lims, r_idx, nlat, lat, 
         mod *= np.sqrt(compute_lorentz_ln(freq[freq_filt_idx], nu0, np.log(gamma), np.log(A), -100))
         mode_x = (np.outer(mod, up_ef_og[r_idx])[:,None,:]*x_norm + bkgx)  ## Mode as function of latitude and freq
         mode_y = (np.outer(mod, ut_ef_og[r_idx])[:,None,:]*y_norm + bkgy)  ## Mode as function of latitude and freq
-        
+
         fuy_sim, fux_sim = fut[:,r_idx][:,None].copy(), fup[:,r_idx][:,None].copy()
         fuy_sim[freq_filt_idx,...,m], fux_sim[freq_filt_idx,...,m] = mode_y, mode_x
         flist_impt = [fux_sim, fuy_sim]
@@ -1316,7 +1320,7 @@ def noise_mc_v2(freq_filt_idx, freq, fup, fut, sym, m, lat_lims, r_idx, nlat, la
         elif (sym=='-'):
             bkgx = (rand_x + rand_x[...,::-1])/2.0 * np.sqrt(2)
             bkgy = (rand_y - rand_y[...,::-1])/2.0 * np.sqrt(2)
-        
+
         mod  = (np.random.normal(0,1,size=(no)) + 1j*np.random.normal(0,1,size=(no)))/np.sqrt(2)    ## mode phase
         mod *= np.sqrt(compute_lorentz_ln(freq[freq_filt_idx], nu0, np.log(gamma), np.log(A), -100))## sqrt(lorentzian) in f domain
         mode_x = (np.outer(mod, up_ef_og)[:,None,:] + bkgx)  ## Mode as function of latitude and freq, scaled by eigenf in lat
@@ -1333,7 +1337,7 @@ def noise_mc_v2(freq_filt_idx, freq, fup, fut, sym, m, lat_lims, r_idx, nlat, la
 
     y_norm = np.nanmedian(abs(ut_ef_og)/np.mean(abs(np.asarray(uy_ef_arr)), axis=0))
     x_norm = np.nanmedian(abs(up_ef_og)/np.mean(abs(np.asarray(ux_ef_arr)), axis=0))
-    
+
     ux_ef_arr, uy_ef_arr, qxy_arr = [], [], []
     for j in range(100):
         rand_x = (np.random.normal(0,1,size=(no, 1, nlat)) + 1j*np.random.normal(0,1,size=(no, 1, nlat)))*Bx/ np.sqrt(2)
@@ -1352,7 +1356,7 @@ def noise_mc_v2(freq_filt_idx, freq, fup, fut, sym, m, lat_lims, r_idx, nlat, la
         ut_ef_realz = smooth_legendre(costhe, coeffs_t_realz, (nlat+1)//2)
         mode_x = (np.outer(mod, up_ef_realz)[:,None,:]*x_norm + bkgx)  ## Mode as function of latitude and freq, scaled by eigenf in lat
         mode_y = (np.outer(mod, up_ef_realz)[:,None,:]*y_norm + bkgy)  ## Mode as function of latitude and freq, scaled by eigenf in lat
-        
+
         fuy_sim, fux_sim = fut[:,r_idx][:,None].copy(), fup[:,r_idx][:,None].copy()
         fuy_sim[freq_filt_idx,...,m], fux_sim[freq_filt_idx,...,m] = mode_y, mode_x
         flist_impt = [fux_sim, fuy_sim]
@@ -1373,11 +1377,11 @@ def noise_mc_v2(freq_filt_idx, freq, fup, fut, sym, m, lat_lims, r_idx, nlat, la
 def mc_legendre(coeffs, noise_l):
     """
     Generate Monte Carlo realizations of Legendre coefficients for a given mode.
-    
+
     Parameters:
     coeffs (np.ndarray): Array of Legendre coefficients.
     noise_l (np.ndarray): Boolean array indicating which coefficients to modify.
-    
+
     Returns:
     None
     """
@@ -1389,7 +1393,7 @@ def mc_legendre(coeffs, noise_l):
 def noise_chunks(up, ut, vort, div, t, lat, dtt, freq_lims, lat_lims, m, num_chunks=10, r_idx=-1):
     """
     Process the data chunks to find time dependence and project onto inertial modes.
-    
+
     Parameters:
     up (np.ndarray): Zonal wind component.
     ut (np.ndarray): Meridional wind component.
@@ -1454,7 +1458,7 @@ def noise_chunks(up, ut, vort, div, t, lat, dtt, freq_lims, lat_lims, m, num_chu
 def legendre_coefficients(costhe, y, degree):
     """
     Calculate the coefficients of the Legendre polynomial representation for discrete data.
-    
+
     Parameters:
     costhe : array-like
         The discrete input data points within the interval [-1, 1].
@@ -1462,7 +1466,7 @@ def legendre_coefficients(costhe, y, degree):
         The discrete output (function values) data points corresponding to costhe.
     degree : int
         The degree of the polynomial to approximate the function.
-        
+
     Returns:
     coefficients : list
         List of Legendre coefficients.
@@ -1487,13 +1491,13 @@ def legendre_coefficients(costhe, y, degree):
 
         # Compute the integrand values
         integrand_values = y * Pn(costhe)
-        
+
         # Use Simpson's rule to approximate the integral
         integral_approx = simpson(integrand_values, x=costhe)
 
         # Calculate the normalization factor
         normalization_factor = (2 * n + 1) / 2
-        
+
         # Append the normalized coefficient
         coefficients.append(integral_approx * normalization_factor)
 
