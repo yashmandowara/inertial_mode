@@ -5,12 +5,11 @@ setup(
     version='0.1',
     package_dir={'': 'src'},
     packages=find_packages(where='src'),
-    python_requires='>=3.9, <3.10',
     install_requires=[
         'numpy',
         'scipy',
         'matplotlib',
-        'shtns',
+        'shtns==3.7.3',
         'cartopy',
         'pandas',
         'astropy',
