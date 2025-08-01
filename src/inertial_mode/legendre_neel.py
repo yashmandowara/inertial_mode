@@ -159,8 +159,8 @@ def project_onto_legendre(
     l_uphi_keep = l_uphi[keep_mask_uphi]
     l_uthe_keep = l_uthe[keep_mask_uthe]
 
-    print(f"u_phi: keeping \u2113 = {l_uphi_keep}")
-    print(f"u_theta: keeping \u2113 = {l_uthe_keep}")
+    # print(f"u_phi: keeping \u2113 = {l_uphi_keep}")
+    # print(f"u_theta: keeping \u2113 = {l_uthe_keep}")
 
     uphi_recon = np.zeros_like(theta, dtype=np.complex128)
     uthe_recon = np.zeros_like(theta, dtype=np.complex128)
@@ -179,8 +179,8 @@ def project_onto_legendre(
     l_discard_uthe = [l for l in l_array if l not in l_uthe_keep and l > l_max]
     l_keep_uphi = [l for l in l_array if l not in l_discard_uphi]
     l_keep_uthe = [l for l in l_array if l not in l_discard_uthe]
-    print(f"u_phi: discarding \u2113 = {l_discard_uphi}")
-    print(f"u_theta: discarding \u2113 = {l_discard_uthe}")
+    # print(f"u_phi: discarding \u2113 = {l_discard_uphi}")
+    # print(f"u_theta: discarding \u2113 = {l_discard_uthe}")
 
     fl_discard_uphi = [fl_uphi[l] for l in l_discard_uphi]
     fl_discard_uthe = [fl_uthe[l] for l in l_discard_uthe]
