@@ -513,12 +513,16 @@ def calculate_fft_custom_window(u, sym, ac='old'):
         us = (np.nan_to_num(u)+np.nan_to_num(u[:,:,::-1]))/2.
     elif sym=='-':
         us = (np.nan_to_num(u)-np.nan_to_num(u[:,:,::-1]))/2.
+    else:
+        us = np.nan_to_num(u)
     if ac=='new':
         nlon_by_nlonp, nt_by_ntp = find_amplitude_correction(u)
-        if (sym=='+') or (sym=='-'):
-            nlon_by_nlonp, nt_bt_ntp = (nlon_by_nlonp+nlon_by_nlonp[:,:,::-1])/2., (nt_by_ntp+nt_by_ntp[:,:,::-1])/2.
-        fu_m = np.fft.fft(np.nan_to_num(us), axis=-1) * nlon_by_nlonp
+        fu_m = np.fft.fft(np.nan_to_num(u), axis=-1) * nlon_by_nlonp
         fu   = np.fft.fft(fu_m, axis=0) * np.sqrt(nt_by_ntp)
+        if sym=='+':
+            fu = (fu + fu[:,:,::-1])/2.
+        elif sym=='-':
+            fu = (fu - fu[:,:,::-1])/2.
     elif ac=='old':
         ac = find_amplitude_correction_old(u)
         if (sym=='+') or (sym=='-'):
@@ -526,8 +530,6 @@ def calculate_fft_custom_window(u, sym, ac='old'):
         fu = np.fft.fft2(np.nan_to_num(us), axes=(0,-1)) * ac
     elif ac=='old2':
         nlon_by_nlonp, nt_by_ntp = find_amplitude_correction(u)
-        # if (sym=='+') or (sym=='-'):
-        #     nlon_by_nlonp, nt_bt_ntp = (nlon_by_nlonp+nlon_by_nlonp[:,:,::-1])/2., (nt_by_ntp+nt_by_ntp[:,:,::-1])/2.
         fu_m = np.fft.fft(np.nan_to_num(u), axis=-1) * nlon_by_nlonp
         fu   = np.fft.fft(fu_m, axis=0) * nt_by_ntp
         if sym=='+':
