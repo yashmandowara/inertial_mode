@@ -76,6 +76,7 @@ DO_FIT = [True] + [False] + [True] * 14  # do not fit for second mode, fit for a
 alternate = [[-110,-80]]
 a_idx = 0
 
+# %%
 for jj in range(len(M)):
     m = M[jj]
     freq_fit_range = FIT_RANGE[jj]
@@ -138,6 +139,7 @@ for jj in range(len(M)):
     up_ef2d = get_eigenfunction_2d(up_ef[r_idx], m ,lon)
     rs = np.mean(ut_ef2d * up_ef2d, axis=-1)
 
+    ### Independent chunks
     t_cm, up_all, ut_all, rs_all  = [], [], [], []
     n_chunks = 4
     for up_c, ut_c, t_c in  zip(np.array_split(up, n_chunks, axis=0),
@@ -166,6 +168,7 @@ for jj in range(len(M)):
     ut_all_ind = np.array(ut_all)
     rs_all_ind = np.array(rs_all)
 
+    ### Overlapping chunks
     t_cm, up_all, ut_all, uv_all, ud_all  = [], [], [], [], []
     j = 0
     while (True):
