@@ -1,9 +1,10 @@
 import cartopy.crs as ccrs
 import matplotlib.ticker as mticker
-from scipy.ndimage import gaussian_filter
 from scipy.interpolate import griddata
 import glob
-from matplotlib.patheffects import withStroke
+import numpy as np
+import matplotlib.pyplot as plt
+from inertial_mode import get_eigenfunction_2d
 
 # m = 5
 # #data3 = np.load('/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_3_lt+_-265.0.npz')
