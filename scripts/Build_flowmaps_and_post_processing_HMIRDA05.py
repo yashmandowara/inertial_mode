@@ -51,7 +51,6 @@ for cr in cr_list:
 # read stored data and arrange into raw stonyhurst flowmaps
 
 import pickle
-import itertools
 import numpy as np
 from astropy.table import Table
 from astropy.io import fits
@@ -181,7 +180,6 @@ outfile.close()
 # -----------------------------------------------
 
 # import basic packages
-import itertools
 import numpy as np
 import pickle
 from astropy.io import fits
