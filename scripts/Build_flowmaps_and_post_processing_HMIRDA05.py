@@ -63,11 +63,14 @@ for cr in cr_list:
 # read stored data and arrange into raw stonyhurst flowmaps
 
 import pickle
+from datetime import datetime
+
 import numpy as np
 from astropy.table import Table
 from astropy.io import fits
 from astropy.time import Time
 from scipy.interpolate import interp1d
+
 from inertial_mode.config import RAW_FOLDER_fd05, MAIN_FOLDER_fd05
 
 grid_data  = fits.open(RAW_FOLDER_fd05+'/grid_queries.fits')
@@ -81,12 +84,11 @@ query_hgrid= Table(grid_data[3].data)
 crms = (query_time['CarrRot'], query_time['CMLon'])
 t_mid = query_time['MidTime']
 # nt    = len(t_mid)
-t_mid_fits = [x.replace('_TAI','').replace('_','T').replace('.','-') for x in t_mid]
-for ii, x in enumerate(t_mid_fits):
-	t_mid_fits[ii] = x[:-2] + '.' + x[-1]
 
-t_mid_dec = Time(t_mid_fits, scale='tai').decimalyear
-t_mid_isot = Time(t_mid_fits, scale='tai').isot
+
+t_mid_date = [datetime.strptime(x, '%Y.%m.%d_%H:%M:%S.%f_TAI') for x in t_mid]
+t_mid_dec = Time(t_mid_date, scale='tai', format='datetime').decimalyear
+t_mid_isot = Time(t_mid_date, scale='tai', format='datetime').isot
 
 ### Longitude grid finalization
 dlon  = query_hgrid['LonCM_step'][0]
@@ -185,6 +187,8 @@ rdvgrids['lons_carr'] = lonhg + 2.5
 outfile = open(MAIN_FOLDER_fd05 + '/metadata.pickle', 'wb')
 pickle.dump(rdvgrids, outfile)
 outfile.close()
+
+# %%
 
 # %% [markdown]
 # remove velocity outliers in the 5 degree ring-diagram data
