@@ -1,7 +1,7 @@
 # %% [markdown]
 # ## read and store raw data
 import drms
-import time, glob, pickle
+import time, glob, pickle, os
 import numpy as np
 from astropy.io import fits
 from astropy.time import Time
@@ -35,16 +35,28 @@ hdulist.writeto(RAW_FOLDER_fd05+'/grid_queries.fits', overwrite=True)
 cr_list = np.unique(query_time['CarrRot'])
 cr_done = glob.glob(RAW_FOLDER_fd05+'/*')
 
+cr__ = []
+for x in cr_done:
+    try:
+        cr__.append(int(os.path.basename(x).split('.')[0]))
+    except:
+        pass
+
+cr_done_max = np.nanmax(cr__)
+
 for cr in cr_list:
-	cl_arr = query_time[(query_time['CarrRot']==cr)]['CMLon']
-	hdulist= fits.HDUList()
-	for cl in cl_arr:
-		print(cr, cl, end="\r")
-		query = drms.Client(server='JSOC').query(f'hmi.rdubinserD_fd05[{cr}][{cl}]', key='LonCM, Ux, Uy, LatHG, RadialOrder')
-		query = Table.from_pandas(query)
-		hdulist.append(fits.BinTableHDU(query, name=str(cl)))
-		time.sleep(1)
-	hdulist.writeto(RAW_FOLDER_fd05+f'/{cr}.fits')
+    if cr < cr_done_max:
+        print(f'Carrington rotation {cr} already done, skipping...')
+        continue
+    cl_arr = query_time[(query_time['CarrRot']==cr)]['CMLon']
+    hdulist= fits.HDUList()
+    for cl in cl_arr:
+        print(cr, cl, end="\r")
+        query = drms.Client(server='JSOC').query(f'hmi.rdubinserD_fd05[{cr}][{cl}]', key='LonCM, Ux, Uy, LatHG, RadialOrder')
+        query = Table.from_pandas(query)
+        hdulist.append(fits.BinTableHDU(query, name=str(cl)))
+        time.sleep(1)
+    hdulist.writeto(RAW_FOLDER_fd05+f'/{cr}.fits', overwrite=True)
 
 
 # %% [markdown]
@@ -170,7 +182,7 @@ rdvgrids['lons_stony'] = loncm
 rdvgrids['lons_carr'] = lonhg + 2.5
 
 # save grid information
-outfile = open('/scratch/seismo/mandowara/HMIRDA05/metadata.pickle', 'wb')
+outfile = open(MAIN_FOLDER_fd05 + '/metadata.pickle', 'wb')
 pickle.dump(rdvgrids, outfile)
 outfile.close()
 
@@ -242,8 +254,6 @@ print('script clean_outliers_5deg.py successfully finished')
 # -----------------------------------------------
 
 # import basic packages
-import sys
-import itertools
 import numpy as np
 from astropy.io import fits
 import pickle
@@ -384,13 +394,12 @@ print('script subtract_systematics.py successfully finished')
 # -----------------------------------------------
 
 # import basic packages
-import sys
-import itertools
 import numpy as np
 from astropy.io import fits
 import pickle
 from scipy.interpolate import interp1d
 from inertial_mode.config import RAW_FOLDER_fd05, MAIN_FOLDER_fd05
+from inertial_mode.post_processing import relate_lon
 
 # # import custom packages
 # sys.path.insert(0, '/data/seismo/zhichao/codes/pypkg')
