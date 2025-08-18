@@ -15,6 +15,11 @@ How to procure GONG local Helioseismology 15 deg ring-diagram data?
 Download all from there and profit!!!
 """
 
+# retrieve GONG local helioseismology 15 deg ring-diagram data
+# and build flowmaps from it
+# post-process the flowmaps to remove systematics and outliers
+# interpolate the radius kernel to a common radius grid
+# interpolate in longitude the ux and uy maps
 
 #%%
 
@@ -268,9 +273,9 @@ fits.writeto(main_folder + '/ux_carr_sysr.fits', ux_sysremoved_carr, overwrite=T
 fits.writeto(main_folder + '/uy_carr_sysr.fits', uy_sysremoved_carr, overwrite=True)
 
 #%%
+# This code interpolates in longitude the ux and uy maps
 
 import numpy as np
-import matplotlib.pyplot as plt
 from astropy.io import fits
 from scipy.interpolate import interp1d
 import itertools
@@ -317,3 +322,5 @@ uy_carr_final = np.asarray([np.roll(u, -2*i, axis=-1) for i,u in enumerate(uy_st
 
 fits.writeto(main_folder + '/ux_carr_final.fits', ux_carr_final, overwrite=True)
 fits.writeto(main_folder + '/uy_carr_final.fits', uy_carr_final, overwrite=True)
+
+# %%
