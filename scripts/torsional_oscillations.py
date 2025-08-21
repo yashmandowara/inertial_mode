@@ -3,7 +3,7 @@
 # plot_new_test.ipynb
 
 import numpy as np
-from base.inertial_mode import *
+from inertial_mode import *
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import cartopy.crs as ccrs
@@ -11,11 +11,14 @@ from numpy.polynomial.legendre import Legendre
 from scipy.ndimage import gaussian_filter
 from astropy.io import fits
 import glob
-plt.rcParams.update({"font.size":12})
+plt.rcParams['font.size'] = 12
 plt.rcParams['font.family'] = 'serif'
 plt.rcParams['mathtext.fontset'] = 'cm'
-import matplotlib
-matplotlib.rcParams['figure.dpi'] = 600
+plt.rcParams['figure.dpi'] = 200
+plt.rcParams['xtick.minor.visible'] = True
+plt.rcParams['ytick.minor.visible'] = True
+plt.rcParams['xticks.top'] = True
+plt.rcParams['yticks.right'] = True
 
 # %%
 # reading data
