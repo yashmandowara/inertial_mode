@@ -17,8 +17,8 @@ plt.rcParams['mathtext.fontset'] = 'cm'
 plt.rcParams['figure.dpi'] = 200
 plt.rcParams['xtick.minor.visible'] = True
 plt.rcParams['ytick.minor.visible'] = True
-plt.rcParams['xticks.top'] = True
-plt.rcParams['yticks.right'] = True
+plt.rcParams['xtick.top'] = True
+plt.rcParams['ytick.right'] = True
 
 # %%
 # reading data
@@ -251,7 +251,7 @@ plt.tight_layout()
 # %%
 import numpy as np
 import matplotlib.pyplot as plt
-from base.inertial_mode.pipeline_v2 import *
+from inertial_mode import *
 
 rs_sum, kh_sum = 0, 0
 FILES = ['/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_8_lt+_-113.0.npz',
