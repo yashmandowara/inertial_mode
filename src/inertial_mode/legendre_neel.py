@@ -1,5 +1,4 @@
 import numpy as np
-import matplotlib.pyplot as plt
 from scipy import integrate
 from scipy.special import legendre
 
@@ -54,7 +53,7 @@ def monte_carlo_errorbars_product(theta, l_discard_uphi, fl_discard_uphi, l_keep
         uphi_sample = np.sum(f_random_uphi[:, None] * P_discard_uphi, axis=0) + np.sum(fl_keep_uphi[:, None] * P_keep_uphi, axis=0)
         phases = np.exp(1j * 2 * np.pi * np.random.rand(len(fl_discard_uthe)))
         f_random_uthe = np.abs(fl_discard_uthe) * phases
-        uthe_sample = np.sum(fl_discard_uthe[:, None] * P_discard_uthe, axis=0) + np.sum(fl_keep_uthe[:, None] * P_keep_uthe, axis=0)
+        uthe_sample = np.sum(f_random_uthe[:, None] * P_discard_uthe, axis=0) + np.sum(fl_keep_uthe[:, None] * P_keep_uthe, axis=0)
         samples_rs.append(0.5 * (uphi_sample.real * uthe_sample.real + uphi_sample.imag * uthe_sample.imag))
     std_rs = np.std(samples_rs, axis=0)
     return std_rs
@@ -75,10 +74,10 @@ def monte_carlo_legendre_error_random_amp_phase(theta_array, discarded_fl, l_arr
     """
     theta_array = np.array(theta_array)
     n_theta = len(theta_array)
-    trials = np.zeros((num_trials, n_theta), dtype=np.complex128)
+    trials = np.zeros((num_samples, n_theta), dtype=np.complex128)
 
     # Loop over trials
-    for i in range(num_trials):
+    for i in range(num_samples):
         u_recon = np.zeros(n_theta, dtype=np.complex128)
         for fl, l in zip(discarded_fl, l_array):
             amp_mean = np.abs(fl)
