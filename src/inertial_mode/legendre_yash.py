@@ -2,7 +2,7 @@ import numpy as np
 from scipy import integrate
 from scipy.special import legendre
 
-def project_onto_legendre_yash(ef_uphi, ef_uthe, lats, symmetryuphi='-', percentile=0.90, num_samples=1000):
+def project_onto_legendre_yash(ef_uphi, ef_uthe, lats, symmetryuphi='-', percentile=0.90, num_samples=10000):
     theta = np.deg2rad(90 - lats)
     dtheta = theta[1] - theta[0]
     cos_theta = np.cos(theta)
@@ -71,12 +71,13 @@ def project_onto_legendre_yash(ef_uphi, ef_uthe, lats, symmetryuphi='-', percent
     def monte_carlo_errorbars_yash(fl_discard, P_discard, num_samples=num_samples):
 
         f_random = []
-        for FL_abs in np.abs(fl_discard)/np.sqrt(2):
-            f_random.append(np.random.normal(loc=0.0, scale=FL_abs, size=num_samples) +
-                            1j * np.random.normal(loc=0.0, scale=FL_abs, size=num_samples))
-
+        dof = 2
+        for FL_abs in np.abs(fl_discard):
+            f_random.append(np.random.chisquare(df=dof, size=num_samples) * FL_abs * np.exp(1j*np.random.uniform(-np.pi,np.pi,size=num_samples))/dof)
+        f_random = np.array(f_random)
         samples_real = []
         samples_imag = []
+
         for j in range(num_samples):
             u_sample = np.sum(f_random[:, j, None] * P_discard, axis=0)
             samples_real.append(np.real(u_sample))
@@ -97,4 +98,4 @@ def project_onto_legendre_yash(ef_uphi, ef_uthe, lats, symmetryuphi='-', percent
         samples_rs.append(0.5 * ((uphi_smooth.real + uphi_samples_real[j]) * (uthe_smooth.real + uthe_samples_real[j]) + (uphi_smooth.imag + uphi_samples_imag[j]) * (uthe_smooth.imag + uthe_samples_imag[j])))
     rs_error = np.std(samples_rs, axis=0)
 
-    return uphi_smooth, uthe_smooth, uphi_error_real, uphi_error_imag, uthe_error_real, uthe_error_imag, rs_smooth, rs_error
+    return uphi_smooth, uthe_smooth, uphi_error_real, uphi_error_imag, uthe_error_real, uthe_error_imag, rs_smooth, rs_error, l_uphi, l_uthe, fl_uphi_sym, fl_uthe_sym, keep_mask_uphi, keep_mask_uthe
