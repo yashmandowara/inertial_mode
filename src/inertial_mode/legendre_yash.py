@@ -43,6 +43,11 @@ def project_onto_legendre_yash(ef_uphi, ef_uthe, lats, symmetryuphi='-', percent
 
     keep_mask_uphi = filter_l_yash(power_uphi)
     keep_mask_uthe = filter_l_yash(power_uthe)
+    if np.sum(~keep_mask_uphi)==0:
+        keep_mask_uphi[-1] = False
+    if np.sum(~keep_mask_uthe)==0:
+        keep_mask_uthe[-1] = False
+
     l_uphi_keep = l_uphi[keep_mask_uphi]
     l_uthe_keep = l_uthe[keep_mask_uthe]
     l_uphi_discard = l_uphi[~keep_mask_uphi]
@@ -75,6 +80,9 @@ def project_onto_legendre_yash(ef_uphi, ef_uthe, lats, symmetryuphi='-', percent
         for FL_abs in np.abs(fl_discard):
             f_random.append(np.random.chisquare(df=dof, size=num_samples) * FL_abs * np.exp(1j*np.random.uniform(-np.pi,np.pi,size=num_samples))/dof)
         f_random = np.array(f_random)
+        # print(f_random.shape, P_discard.shape)
+        # if f_random.ndim==1:
+        #     f_random = f_random[None]
         samples_real = []
         samples_imag = []
 
