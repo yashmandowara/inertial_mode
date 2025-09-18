@@ -44,6 +44,7 @@ n_split = 50
 # upp = (np.nan_to_num(up) + np.nan_to_num(up)[:,:,::-1]) / 2.0  # average with the opposite hemisphere
 upp = (up + up[:,:,::-1]) / 2.0  # average with the opposite hemisphere
 osc = np.nanmean(upp, axis=(1,3))-np.nanmean(upp, axis=(0,1,3))[None]
+osc = gaussian_filter(osc, sigma=1.5, axes=0)
 dosc = np.gradient(osc, t*365.25*86400, axis=0)
 osc_c = np.array_split(osc, n_split, axis=0)
 osc_c = np.asarray([np.nanmedian(o, axis=0) for o in osc_c])
@@ -55,16 +56,20 @@ t_c = np.array_split(t, n_split)
 t_c = np.asarray([np.nanmedian(t, axis=0) for t in t_c])
 
 # %%
-ffiles = glob.glob('/scratch/seismo/mandowara/2025_06/mc_old_72.5_SFF_gamma_novd/hmi_rda_05_new_300*.npz')
+# ffiles = glob.glob('/scratch/seismo/mandowara/2025_06/mc_old_72.5_SFF_gamma_novd/hmi_rda_05_new_300*.npz')
+ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/*.npz')
 RS = 0
 Rsun = 6.96e8  # radius of the sun in meters
-n_split = 4
+
 for f in ffiles:
     data = np.load(f)
-    rs_all = data['rs_all']
+    # rs_all = data['rs_all']
+    rs_all = data['rs_sm_mavg']
     RS += rs_all
 
-t_cm = data['t_cm']
+# t_cm = data['t_cm']
+t_cm = data['t_cm_mavg']
+n_split = len(t_cm)
 
 RS_grad = np.zeros((n_split, nlat))
 for j in range(n_split):
@@ -124,12 +129,12 @@ for i in range(osc_bin.shape[0]):
     osc_bin[i] = np.polynomial.legendre.legval(np.cos(colat_rad), coeffs)
 
 plt.figure(figsize=(8,6))
-plt.pcolormesh(t_bin, lat, osc_bin.T, vmin=-10, vmax=10, cmap='seismic')
+plt.pcolormesh(t_bin, lat, osc_bin.T, vmin=-10, vmax=10, cmap='bwr')
 # plt.pcolormesh(t_bin, lat, osc_bin.T)
 plt.colorbar(label='Torsional Oscillation (m/s)')
 plt.xlabel('Time (years)')
 plt.ylabel('Latitude (deg)')
-plt.ylim(-80,80)
+plt.ylim(-90,90)
 plt.tight_layout()
 
 # %%
@@ -137,11 +142,11 @@ dosc_bin = np.gradient(osc_bin, t_bin*365.25*86400, axis=0)
 dosc_bin -= np.nanmean(dosc_bin, axis=(0))
 
 plt.figure(figsize=(8,6))
-plt.pcolormesh(t_bin, lat[abs(lat)<=80], dosc_bin[:,abs(lat)<=80].T, cmap='seismic', vmin=-2.5e-7, vmax=2.5e-7)
+plt.pcolormesh(t_bin, lat[abs(lat)<=80], dosc_bin[:,abs(lat)<=80].T, cmap='bwr', vmin=-2.5e-7, vmax=2.5e-7)
 plt.colorbar(label='Time derivative of Torsional Oscillation (m/s$^2$)')
 plt.xlabel('Time (years)')
 plt.ylabel('Latitude (deg)')
-plt.ylim(-80,80)
+plt.ylim(-90,90)
 plt.tight_layout()
 
 # %%
@@ -153,7 +158,7 @@ plt.tight_layout()
 # t_bin = np.nanmean(t_ext.reshape((t_ext.shape[0]//bin_size,bin_size)), axis=1)
 
 # plt.figure(figsize=(16,6))
-# plt.pcolormesh(t_bin, lat, osc_bin.T, vmin=-10, vmax=10, cmap='seismic')
+# plt.pcolormesh(t_bin, lat, osc_bin.T, vmin=-10, vmax=10, cmap='bwr')
 # # plt.pcolormesh(t_bin, lat, osc_bin.T)
 # plt.colorbar()
 # plt.xlabel('Time (years)')
@@ -216,20 +221,20 @@ lon_stony[np.isfinite(np.nanmean(up_stony[:,-1], axis=(0,1)))]
 
 # %%
 plt.figure(figsize=(8,6))
-plt.pcolormesh(t_cm, lat, osc_bin.T, cmap='seismic', vmin=-4, vmax=4)
+plt.pcolormesh(t_cm, lat, osc_bin.T, cmap='bwr', vmin=-4, vmax=4)
 plt.colorbar(label='Torsional Oscillation (m/s)')
-plt.ylim(-80,80)
+plt.ylim(-90,90)
 plt.ylabel('Latitude (deg)')
 plt.xlabel('Time (years)')
 plt.tight_layout()
 osc_bin_sim_grad = np.gradient(osc_bin,t_cm*365.25*86400,axis=0)
 
 plt.figure(figsize=(8,6))
-plt.pcolormesh(t_cm, lat, (osc_bin_sim_grad).T, cmap='seismic', vmin=-8e-8, vmax=8e-8)
+plt.pcolormesh(t_cm, lat, (osc_bin_sim_grad).T, cmap='bwr', vmin=-8e-8, vmax=8e-8)
 plt.colorbar(label='Time derivative of Torsional Oscillation (m/s$^2$)')
 plt.ylabel('Latitude (deg)')
 plt.xlabel('Time (years)')
-plt.ylim(-80,80)
+plt.ylim(-90,90)
 plt.tight_layout()
 
 # %%
@@ -241,7 +246,7 @@ plt.tight_layout()
 
 
 # plt.figure(figsize=(16,6))
-# plt.pcolormesh(t, lat, osc_smooth_stony.T, vmin=-10, vmax=10, cmap='seismic')
+# plt.pcolormesh(t, lat, osc_smooth_stony.T, vmin=-10, vmax=10, cmap='bwr')
 # # plt.pcolormesh(t_bin, lat, osc_bin.T)
 # plt.colorbar()
 # plt.xlabel('Time (years)')
@@ -249,43 +254,26 @@ plt.tight_layout()
 # plt.ylim(-75,75)
 
 # %%
+
+import glob
+
 import numpy as np
 import matplotlib.pyplot as plt
 from inertial_mode import *
 
-rs_sum, kh_sum = 0, 0
-FILES = ['/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_8_lt+_-113.0.npz',
-        '/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_1_hp-_-87.0.npz',
-        '/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_2_hp-_-154.0.npz',
-        '/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_2_hp+_-172.0.npz',
-        '/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_12_lt+_-88.0.npz',
-        '/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_1_hp+_-88.0.npz',
-        '/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_10_lt+_-105.0.npz',
-        '/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_7_lt+_-128.0.npz',
-        '/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_11_lt+_-82.0.npz',
-        '/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_6_lt+_-137.0.npz',
-        '/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_5_lt+_-172.0.npz',
-        '/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_9_lt+_-105.0.npz',
-        '/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_4_lt+_-207.0.npz',
-        '/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_3_lt+_-265.0.npz',
-        '/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_3_hp+_-225.0.npz',
-        '/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_13_lt+_-68.0.npz']
-
+rs_sum = 0
+FILES = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/*.npz')
 for f in FILES:
-
     data = np.load(f)
     lon = data['lon']
     lat = data['lat']
-    up_all = data['up_all']
-    ut_all = data['ut_all']
-    rs_sum += data['rs_all']
-    kh_sum += data['kh_all']
-    t_cm = data['t_cm']
+    rs_sum += data['rs_sm_mavg']
+    t_cm = data['t_cm_mavg']
 
 plt.figure(figsize=(8,6))
-plt.pcolormesh(t_cm, lat, rs_sum.T, cmap='seismic')
+plt.pcolormesh(t_cm, lat, rs_sum.T, cmap='bwr')
 plt.colorbar(label='Total Reynolds stress, $Q_{\\theta\\phi}$, (m/s)$^2$')
-plt.ylim(-80,80)
+plt.ylim(-90,90)
 plt.ylabel('Latitude (deg)')
 plt.xlabel('Time (years)')
 plt.tight_layout()
@@ -304,30 +292,30 @@ lat_val = abs(lat)<=80
 plt.figure(figsize=(8,6))
 plt.ylabel('Latitude (deg)')
 plt.xlabel('Time (years)')
-plt.pcolormesh(t_cm, lat[lat_val], (rs_grad[:,lat_val]).T, cmap='seismic', vmin=-8e-8, vmax=8e-8)#, vmin=-2.5e-7, vmax=2.5e-7)
+plt.pcolormesh(t_cm, lat[lat_val], (rs_grad[:,lat_val]).T, cmap='bwr', vmin=-8e-8, vmax=8e-8)#, vmin=-2.5e-7, vmax=2.5e-7)
 plt.colorbar(label='Latitudinal derivative of Reynolds stress(m/s$^2$)')
-plt.ylim(-80,80)
+plt.ylim(-90,90)
 plt.tight_layout()
 
 # %%
-qxy = 0.
+rs = 0.
 kh = 0.
 for f in FILES:
     data = np.load(f)
     lon = data['lon']
     lat = data['lat']
-    qxy += data['qxy']
-    kh += data['kh']
+    rs += data['rs']
+    # kh += data['kh']
 
 plt.figure(figsize=(7,5))
-plt.plot(lat, qxy, 'k.-', markersize=1)
+plt.plot(lat, rs, 'k.-', markersize=1)
 plt.xlabel('Latitude (deg)')
 plt.xlim(-80,80)
 plt.axhline(0, color='k', lw=1, ls='--', alpha=0.5)
 plt.ylabel('Total Reynolds stress (m/s)$^2$')
 plt.tight_layout()
 
-rs_coeffall = legendre_coefficients(np.cos(colat_rad), qxy*np.sin(colat_rad), 15)
+rs_coeffall = legendre_coefficients(np.cos(colat_rad), rs*np.sin(colat_rad), 15)
 drs_coeffall = np.polynomial.legendre.Legendre(rs_coeffall).deriv()
 rs_gradall = drs_coeffall(np.cos(colat_rad))/ (np.sin(colat_rad) * Rsun)
 
@@ -348,37 +336,34 @@ plt.ylabel('Reynolds stress acceleration \n (m/s per year)')
 plt.tight_layout()
 plt.ylim(-15,11)
 plt.minorticks_on()
-plt.grid(True, which='both', linestyle='--', linewidth=0.5)
+plt.grid(True, which='major', linestyle='--', linewidth=0.5)
 
-plt.figure(figsize=(7,5))
-plt.plot(lat, kh, 'k.-', markersize=1)
-plt.xlabel('Latitude (deg)')
-plt.xlim(-80,80)
-plt.axhline(0, color='k', lw=1, ls='--', alpha=0.5)
-plt.ylabel('Total Kinetic helicity (1/s)$^2$')
-plt.tight_layout()
+# plt.figure(figsize=(7,5))
+# plt.plot(lat, kh, 'k.-', markersize=1)
+# plt.xlabel('Latitude (deg)')
+# plt.xlim(-80,80)
+# plt.axhline(0, color='k', lw=1, ls='--', alpha=0.5)
+# plt.ylabel('Total Kinetic helicity (1/s)$^2$')
+# plt.tight_layout()
 
 # %%
-qxy_eq = 0.
+rs_eq = 0.
 for f in FILES:
     data = np.load(f)
     lon = data['lon']
     lat = data['lat']
-    if np.max(data['qxy'])<=1.5:
-        qxy_eq += data['qxy']
-    kh += data['kh']
+    if np.max(data['rs'])<=1.5:
+        rs_eq += data['rs']
+    # kh += data['kh']
 
 plt.figure(figsize=(7,5))
-plt.plot(lat, qxy_eq, 'k.-', markersize=1)
+plt.plot(lat, rs_eq, 'k.-', markersize=1)
 plt.xlabel('Latitude (deg)')
 plt.xlim(-65,65)
 # plt.axhline(0, color='k', lw=1, ls='--', alpha=0.5)
 plt.ylabel('Total Reynolds stress (m/s)$^2$')
 plt.tight_layout()
-plt.grid(True, which='both', linestyle='--', linewidth=0.5)
-
-# %%
-data.files
+plt.grid(True, which='major', linestyle='--', linewidth=0.5)
 
 # %%
 xtest = np.linspace(-1, 1, 73)
