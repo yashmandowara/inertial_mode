@@ -568,6 +568,36 @@ def calculate_fft_omega(u, omega, t):
         fu   = np.fft.fft(fu_m, axis=0) * np.sqrt(nt_by_ntp) * np.exp(-1j*M[None,None,None,:]*((omega)*t))
     return fu
 
+def fft_omega(u, sym):
+    """
+    Calculate the Fourier transform of input quantities with a custom window.
+
+    Parameters
+    ----------
+    u : ndarray
+        Input data array, typically a 4D array (time, depth, latitude, longitude)
+    sym : str
+        Symmetry type for the Fourier transform. Options are:
+        - '+' for symmetric across equator
+        - '-' for antisymmetric across equator
+        - 'none' for no symmetry
+    Returns
+    -------
+    fu : ndarray
+        Fourier transformed data array, with the same shape as the input array."""
+    if sym=='+':
+        us = (np.nan_to_num(u)+np.nan_to_num(u[:,:,::-1]))/2.
+    elif sym=='-':
+        us = (np.nan_to_num(u)-np.nan_to_num(u[:,:,::-1]))/2.
+    else:
+        us = np.nan_to_num(u)
+    nt = us.shape[0]
+    ac = nt / np.isfinite(u).sum(axis=(0))
+    ac = np.where(np.isinf(ac), np.nan, ac)
+    # ac = np.sqrt(ac)
+    fu = np.fft.fft(us, axis=0) * ac
+    return fu
+
 def calculate_frequency(nt, dt):
     '''
     Generate frequency grid in nanohertz.
