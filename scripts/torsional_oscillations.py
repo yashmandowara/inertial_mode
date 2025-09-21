@@ -71,11 +71,13 @@ for f in ffiles:
 t_cm = data['t_cm_mavg']
 n_split = len(t_cm)
 
+### duphi/dt = (-1/r)(2 cot_theta RS + dRS/dtheta)
+
 RS_grad = np.zeros((n_split, nlat))
 for j in range(n_split):
-    RS_coeff = legendre_coefficients(np.cos(colat_rad), RS[j]*(np.sin(colat_rad))**2, 37)
+    RS_coeff = legendre_coefficients(np.cos(colat_rad), RS[j], 37)
     dRS_coeff = np.polynomial.legendre.Legendre(RS_coeff).deriv()
-    RS_grad[j,lat_val] = dRS_coeff(np.cos(colat_rad)[lat_val])/(Rsun*r[-1])
+    RS_grad[j,lat_val] = (-1/Rsun*r[r_idx])(2*np.cot(colat_rad)*RS[j]+dRS_coeff(np.cos(colat_rad)))[lat_val]
     print(RS_coeff)
 
 # %%
