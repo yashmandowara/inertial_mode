@@ -594,7 +594,7 @@ def fft_omega(u, sym):
     nt = us.shape[0]
     ac = nt / np.isfinite(u).sum(axis=(0))
     ac = np.where(np.isinf(ac), np.nan, ac)
-    # ac = np.sqrt(ac)
+    ac = np.sqrt(ac)
     fu = np.fft.fft(us, axis=0) * ac
     return fu
 
