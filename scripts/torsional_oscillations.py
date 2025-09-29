@@ -48,10 +48,8 @@ osc = gaussian_filter(osc, sigma=1.5, axes=0)
 dosc = np.gradient(osc, t*365.25*86400, axis=0)
 osc_c = np.array_split(osc, n_split, axis=0)
 osc_c = np.asarray([np.nanmedian(o, axis=0) for o in osc_c])
-sin_osc_c = np.sin(colat_rad[None])**2 * osc_c
 dosc_c = np.array_split(dosc, n_split, axis=0)
 dosc_c = np.asarray([np.nanmedian(o, axis=0) for o in dosc_c])
-sin_docs_c = np.sin(colat_rad[None])**2 * dosc_c
 t_c = np.array_split(t, n_split)
 t_c = np.asarray([np.nanmedian(t, axis=0) for t in t_c])
 
@@ -77,7 +75,7 @@ RS_grad = np.zeros((n_split, nlat))
 for j in range(n_split):
     RS_coeff = legendre_coefficients(np.cos(colat_rad), RS[j], 37)
     dRS_coeff = np.polynomial.legendre.Legendre(RS_coeff).deriv()
-    RS_grad[j,lat_val] = (-1/Rsun*r[r_idx])(2*np.cot(colat_rad)*RS[j]+dRS_coeff(np.cos(colat_rad)))[lat_val]
+    RS_grad[j,lat_val] = (-1/(Rsun*r[r_idx]))*(2*RS[j]/np.tan(colat_rad)+dRS_coeff(np.cos(colat_rad)))[lat_val]
     print(RS_coeff)
 
 # %%
@@ -85,14 +83,14 @@ fig, axs = plt.subplots(2, 2, figsize=(14, 10), sharex=True, sharey=True)
 
 axs[0,0].set_ylim(-90,90)
 
-_vm = np.nanmax(np.abs(sin_osc_c))
-axs[0,0].pcolormesh(t_c, lat, sin_osc_c.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
+_vm = np.nanmax(np.abs(osc_c))
+axs[0,0].pcolormesh(t_c, lat, osc_c.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
 axs[0,0].set_title('Torsional Oscillation')
 axs[0,0].set_ylabel('Latitude (deg)')
 plt.colorbar(axs[0,0].collections[0], ax=axs[0,0], orientation='vertical', label='Torsional Oscillation (m/s)')
 
-_vm = np.nanmax(np.abs(sin_docs_c))
-axs[0,1].pcolormesh(t_c, lat, sin_docs_c.T, cmap='bwr', shading='auto', rasterized=True, vmin=-1e-6, vmax=1e-6)
+_vm = np.nanmax(np.abs(dosc_c))
+axs[0,1].pcolormesh(t_c, lat, dosc_c.T, cmap='bwr', shading='auto', rasterized=True, vmin=-1e-6, vmax=1e-6)
 axs[0,1].set_title('Torsional Oscillation Gradient')
 # axs[0,1].set_xlabel('Time (years)')
 plt.colorbar(axs[0,1].collections[0], ax=axs[0,1], orientation='vertical', label='Gradient (m/s$^2$)')
@@ -114,57 +112,6 @@ plt.colorbar(axs[1,1].collections[0], ax=axs[1,1], orientation='vertical', label
 plt.tight_layout()
 plt.show()
 
-# %%
-bin_size = 1000
-n_ext = (nt//bin_size + 1)*bin_size - nt
-upp = (up+up[:,:,::-1])/2.
-upp = upp/np.sin(np.deg2rad(colat))[None,None,:,None]
-up_ext = np.concatenate((upp, np.nan*np.zeros((n_ext,*up.shape[1:]))))
-osc_full = np.nanmean(up_ext, axis=(1,3))-np.nanmean(up_ext, axis=(0,1,3))[None]
-osc_bin = np.nanmean(osc_full.reshape((osc_full.shape[0]//bin_size,bin_size,*osc_full.shape[1:])), axis=1)
-t_ext = np.concatenate((t, np.nan*np.zeros((n_ext))))
-t_bin = np.nanmean(t_ext.reshape((t_ext.shape[0]//bin_size,bin_size)), axis=1)
-
-for i in range(osc_bin.shape[0]):
-    # smooth
-    coeffs = legendre_coefficients(np.cos(colat_rad), np.nan_to_num(osc_bin[i]), 15)
-    osc_bin[i] = np.polynomial.legendre.legval(np.cos(colat_rad), coeffs)
-
-plt.figure(figsize=(8,6))
-plt.pcolormesh(t_bin, lat, osc_bin.T, vmin=-10, vmax=10, cmap='bwr')
-# plt.pcolormesh(t_bin, lat, osc_bin.T)
-plt.colorbar(label='Torsional Oscillation (m/s)')
-plt.xlabel('Time (years)')
-plt.ylabel('Latitude (deg)')
-plt.ylim(-90,90)
-plt.tight_layout()
-
-# %%
-dosc_bin = np.gradient(osc_bin, t_bin*365.25*86400, axis=0)
-dosc_bin -= np.nanmean(dosc_bin, axis=(0))
-
-plt.figure(figsize=(8,6))
-plt.pcolormesh(t_bin, lat[abs(lat)<=80], dosc_bin[:,abs(lat)<=80].T, cmap='bwr', vmin=-2.5e-7, vmax=2.5e-7)
-plt.colorbar(label='Time derivative of Torsional Oscillation (m/s$^2$)')
-plt.xlabel('Time (years)')
-plt.ylabel('Latitude (deg)')
-plt.ylim(-90,90)
-plt.tight_layout()
-
-# %%
-# upp = (up+up[:,:,::-1])/2
-# up_ext = np.concatenate((upp, np.nan*np.zeros((n_ext,*upp.shape[1:]))))
-# osc_full = np.nanmean(up_ext, axis=(1,3))-np.nanmean(up_ext, axis=(0,1,3))[None]
-# osc_bin = np.nanmean(osc_full.reshape((osc_full.shape[0]//bin_size,bin_size,*osc_full.shape[1:])), axis=1)
-# t_ext = np.concatenate((t, np.nan*np.zeros((n_ext))))
-# t_bin = np.nanmean(t_ext.reshape((t_ext.shape[0]//bin_size,bin_size)), axis=1)
-
-# plt.figure(figsize=(16,6))
-# plt.pcolormesh(t_bin, lat, osc_bin.T, vmin=-10, vmax=10, cmap='bwr')
-# # plt.pcolormesh(t_bin, lat, osc_bin.T)
-# plt.colorbar()
-# plt.xlabel('Time (years)')
-# plt.ylabel('Latitude (deg)')
 
 # %%
 r_idx = -1
@@ -178,87 +125,52 @@ up_stony, lat, colat = expand_grid_all_lats(up_stony, lat)
 colat_rad = np.deg2rad(colat)
 nt = up_stony.shape[0]
 
-bin_size = 1000
-n_ext = (nt//bin_size + 1)*bin_size - nt
 up_stony = (up_stony+up_stony[:,:,::-1])/2.
-
-### looking close to central meridian
-# up_stony = up_stony[:,r_idx][:,None][...,abs(lon_stony)<=20]
-
-up_ext = np.concatenate((up_stony, np.nan*np.zeros((n_ext,*up_stony.shape[1:]))))
-t_ext = np.concatenate((t, np.nan*np.zeros((n_ext))))
-osc_full = np.nanmean(up_ext, axis=(1,3))-np.nanmean(up_ext, axis=(0,1,3))[None]
-osc_bin_reshape = np.nanmean(osc_full.reshape((osc_full.shape[0]//bin_size,bin_size,*osc_full.shape[1:])), axis=1)
-t_bin_reshape = np.nanmean(t_ext.reshape((t_ext.shape[0]//bin_size,bin_size)), axis=1)
+osc = np.nanmean(up_stony, axis=(1,3))-np.nanmean(up_stony, axis=(0,1,3))[None]
+osc = gaussian_filter(osc, sigma=1.5, axes=0)
 
 DT = 3840; dt = 960
-# osc_full = np.nanmean(up_stony, axis=(1,3))-np.nanmean(up_stony, axis=(0,1,3))[None]
 j = 0
 osc_bin = []
 t_cm = []
 while(True):
     if (j*dt+ DT)>len(up_stony):
         break
-    osc_bin.append(np.nanmean(osc_full[j*dt:j*dt+ DT], axis=0))
+    osc_bin.append(np.nanmean(osc[j*dt:j*dt+ DT], axis=0))
     t_cm.append(np.nanmean(t[j*dt:j*dt+ DT]))
     j += 1
 osc_bin = np.asarray(osc_bin)
 t_cm = np.asarray(t_cm)
 
-osc_bin = gaussian_filter(osc_bin, sigma=1.5, axes=0)
-
-# for i in range(osc_bin.shape[0]):
-#     # smooth
-#     coeffs = legendre_coefficients(np.cos(colat_rad), np.nan_to_num(osc_bin[i]), 15)
-#     osc_bin[i] = np.polynomial.legendre.legval(np.cos(colat_rad), coeffs)
-
-# %%
-lon_stony
-
-# %%
-plt.plot(lon_stony, np.nanmean(up_stony[:,-1], axis=(0,1)))
-
-# %%
-lon_stony[np.isfinite(np.nanmean(up_stony[:,-1], axis=(0,1)))]
+osc_bin_sm = gaussian_filter(osc_bin, sigma=1.5, axes=0)
+dosc_bin_sm = np.gradient(osc_bin_sm, t_cm*365.25*86400, axis=0)
 
 # %%
 plt.figure(figsize=(8,6))
 plt.pcolormesh(t_cm, lat, osc_bin.T, cmap='bwr', vmin=-4, vmax=4)
-plt.colorbar(label='Torsional Oscillation (m/s)')
+plt.title('Longitudally averaged zonal flows')
+plt.colorbar(label='[m/s]')
 plt.ylim(-90,90)
 plt.ylabel('Latitude (deg)')
 plt.xlabel('Time (years)')
 plt.tight_layout()
-osc_bin_sim_grad = np.gradient(osc_bin,t_cm*365.25*86400,axis=0)
+# osc_bin_sim_grad = np.gradient(osc_bin,t_cm*365.25*86400,axis=0)
+
 
 plt.figure(figsize=(8,6))
-plt.pcolormesh(t_cm, lat, (osc_bin_sim_grad).T, cmap='bwr', vmin=-8e-8, vmax=8e-8)
-plt.colorbar(label='Time derivative of Torsional Oscillation (m/s$^2$)')
+plt.pcolormesh(t_cm, lat, (dosc_bin_sm).T, cmap='bwr', vmin=-8e-8, vmax=8e-8)
+plt.title('Time derivative of zonal flows')
+plt.colorbar(label='[m/s$^2$]')
 plt.ylabel('Latitude (deg)')
 plt.xlabel('Time (years)')
 plt.ylim(-90,90)
 plt.tight_layout()
 
-# %%
-# up_stony = fits.getdata(inp+'/BBux_stony_intp.fits')
-# up_stony = expand_grid_all_lats(up_stony, lat_temp)[0][:,r_idx][:,None][...,abs(lon_stony)<=30]
-# up_stony_sym = (up_stony+up_stony[:,:,::-1])/2.
-# osc_full_stony = np.nanmean(up_stony_sym, axis=(1,3))-np.nanmean(up_stony_sym, axis=(0,1,3))[None]
-# osc_smooth_stony = gaussian_filter(np.nan_to_num(osc_full_stony), sigma=(70), axes=(0), mode='nearest', order=0)
 
-
-# plt.figure(figsize=(16,6))
-# plt.pcolormesh(t, lat, osc_smooth_stony.T, vmin=-10, vmax=10, cmap='bwr')
-# # plt.pcolormesh(t_bin, lat, osc_bin.T)
-# plt.colorbar()
-# plt.xlabel('Time (years)')
-# plt.ylabel('Latitude (deg)')
-# plt.ylim(-75,75)
 
 # %%
 
 import glob
-
 import numpy as np
 import matplotlib.pyplot as plt
 from inertial_mode import *
