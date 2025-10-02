@@ -25,11 +25,16 @@ def project_onto_legendre_yash(ef_uphi, ef_uthe, lats, symmetryuphi='-', percent
         l_uthe = l_array[0::2]
         fl_uphi_sym = fl_uphi[1::2]
         fl_uthe_sym = fl_uthe[0::2]
-    else:
+    elif symmetryuphi == '+':
         l_uphi = l_array[0::2]
         l_uthe = l_array[1::2]
         fl_uphi_sym = fl_uphi[0::2]
         fl_uthe_sym = fl_uthe[1::2]
+    else:
+        l_uphi = l_array
+        l_uthe = l_array
+        fl_uphi_sym = fl_uphi
+        fl_uthe_sym = fl_uthe
 
     power_uphi = np.abs(fl_uphi_sym)**2
     power_uthe = np.abs(fl_uthe_sym)**2
@@ -127,7 +132,7 @@ def project_onto_legendre_yash_1c(ef, lats, symmetry='-', percentile=0.90):
     if symmetry == '-':
         l = l_array[1::2]
         fl_sym = fl[1::2]
-    if symmetry == '+':
+    elif symmetry == '+':
         l = l_array[0::2]
         fl_sym = fl[0::2]
     else:
