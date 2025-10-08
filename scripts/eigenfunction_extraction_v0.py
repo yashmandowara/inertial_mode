@@ -200,14 +200,15 @@ for jj in range(len(M)):
     ut_all_mavg = np.array(ut_all)
     rs_all_mavg = np.array(rs_all)
 
-    np.savez(f'/scratch/seismo/mandowara/2025_07/sff_old/{dataset}_{m}_{comp}_{np.round(nu0)}.npz',
+    ffname = f'/scratch/seismo/mandowara/2025_07/sff_old/{dataset}_{m}_{comp}_{np.round(nu0)}.npz'
+    np.savez(ffname,
         up_ef=up_ef, ut_ef=ut_ef, lat=lat, lon=lon, rs=rs, lat_lims=lat_lims,
         up_all_ind=up_all_ind, ut_all_ind=ut_all_ind, rs_all_ind=rs_all_ind, t_cm_ind=t_cm_ind,
         up_all_mavg=up_all_mavg, ut_all_mavg=ut_all_mavg, rs_all_mavg=rs_all_mavg, t_cm_mavg=t_cm_mavg,
         time_dep=time_dep, s=singular_values, freq_bins=freq_filt_idx, t=t, freq_filt=freq_filt,
         nu0=nu0, gamma=gamma, A=A, B=B, filtr=filtr, crit_lat=crit_lat, fit_range=freq_fit_range,
         freq=freq, pfit=pfit, freq_fit=freq_fit, do_fit=do_fit, L_fit_values=L_fit_values)
-    print(f'/scratch/seismo/mandowara/2025_07/sff_old2/{dataset}_{m}_{comp}_{np.round(nu0)}.npz')
+    print(ffname)
 
 # %%
 
