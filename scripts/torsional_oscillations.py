@@ -199,14 +199,14 @@ rs_grad = np.zeros_like(rs_sum)
 for j,rs in enumerate(rs_sum):
     rs_coeff = legendre_coefficients(np.cos(colat_rad)[lat_val], rs[lat_val]*(np.sin(colat_rad)[lat_val])**2, 13)
     drs_coeff = np.polynomial.legendre.Legendre(rs_coeff).deriv()
-    rs_grad[j,lat_val] = drs_coeff(np.cos(colat_rad)[lat_val])/ (np.sin(colat_rad)[lat_val] * Rsun)
+    rs_grad[j,lat_val] = drs_coeff(np.cos(colat_rad)[lat_val])/ (np.sin(colat_rad)[lat_val]**2 * Rsun)
 # rs_grad = np.gradient(rs_sum*np.sin(colat_rad), colat_rad, axis=1) * (1/(Rsun*np.sin(colat_rad)))
-rs_grad = rs_grad - np.nanmean(rs_grad, axis=0)[None]
+### rs_grad = rs_grad - np.nanmean(rs_grad, axis=0)[None]
 lat_val = abs(lat)<=80
 plt.figure(figsize=(8,6))
 plt.ylabel('Latitude (deg)')
 plt.xlabel('Time (years)')
-plt.pcolormesh(t_cm, lat[lat_val], (rs_grad[:,lat_val]).T, cmap='bwr', vmin=-8e-8, vmax=8e-8)#, vmin=-2.5e-7, vmax=2.5e-7)
+plt.pcolormesh(t_cm, lat[lat_val], (rs_grad[:,lat_val]).T, cmap='bwr', vmin=-8e-7, vmax=8e-7)#, vmin=-2.5e-7, vmax=2.5e-7)
 plt.colorbar(label='Latitudinal derivative of Reynolds stress(m/s$^2$)')
 plt.ylim(-90,90)
 plt.tight_layout()
