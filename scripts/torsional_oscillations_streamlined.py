@@ -109,36 +109,36 @@ dosc_bin_sm = np.gradient(osc_bin_sm, t_cm*365.25*86400, axis=0)
 # %%
 
 fig, axs = plt.subplots(2, 2, figsize=(10, 8), sharex=True, sharey=True)
-axs = axs.flatten()
+axs = axs.ravel()
 
 axs[0].set_ylim(-90,90)
 
 _vm = np.nanmax(np.abs(osc_bin))
 axs[0].pcolormesh(t_cm, lat, osc_bin.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
-axs[0].yticks(np.arange(-90,91,30))
+axs[0].set_yticks(np.arange(-90,91,30))
 axs[0].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
-axs[0].set_title('Torsional Oscillation')
+axs[0].set_title('Zonal Velocity')
 axs[0].set_ylabel('Latitude (deg)')
 plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='(m/s)')
 
 _vm_der = 3e-7
-axs[1].pcolormesh(t_cm, lat, (dosc_bin).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
-axs[1].set_title('Torsional Oscillation Gradient')
-axs[1].set_xlabel('Time (years)')
-axs[1].set_ylabel('Latitude (deg)')
-axs[1].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
-axs[1].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
-plt.colorbar(axs[1].collections[0], ax=axs[1], orientation='vertical', label='(m/s$^2$)')
+axs[2].pcolormesh(t_cm, lat, (dosc_bin).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
+axs[2].set_title('Zonal Acceleration')
+axs[2].set_xlabel('Time (years)')
+axs[2].set_ylabel('Latitude (deg)')
+axs[2].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+axs[2].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+plt.colorbar(axs[2].collections[0], ax=axs[2], orientation='vertical', label='(m/s$^2$)')
 
 _vm = np.nanmax(np.abs(RS))
-axs[2].pcolormesh(t_cm, lat, RS.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
-axs[2].set_title('Reynolds Stress')
-plt.colorbar(axs[2].collections[0], ax=axs[2], orientation='vertical', label='(m$^2$/s$^2$)')
+axs[1].pcolormesh(t_cm, lat, RS.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
+axs[1].set_title('Reynolds Stress')
+plt.colorbar(axs[1].collections[0], ax=axs[1], orientation='vertical', label='(m$^2$/s$^2$)')
 
 # _vm_der = 1e-5
 # RS_grad_meanrm = RS_grad - np.nanmean(RS_grad, axis=0)[None]
-axs[3].pcolormesh(t_cm, lat, ( RS_grad).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
-axs[3].set_title('Reynolds Stress Gradient')
+axs[3].pcolormesh(t_cm, lat, (RS_grad).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
+axs[3].set_title('Reynolds Stress Acceleration')
 axs[3].set_xlabel('Time (years)')
 axs[3].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 plt.colorbar(axs[3].collections[0], ax=axs[3], orientation='vertical', label='(m/s$^2$)')
