@@ -3,7 +3,7 @@
 import glob
 import numpy as np
 import matplotlib.pyplot as plt
-from numpy.polynomial.legendre import Legendre
+from matplotlib import ticker as mticker
 from scipy.ndimage import gaussian_filter
 from astropy.io import fits
 from inertial_mode import *
@@ -29,6 +29,7 @@ r = np.load(inp+'/metadata.npz')['r']
 
 up_stony = fits.getdata(inp+'/BBux_stony_intp.fits')
 up_stony, lat, colat = expand_grid_all_lats(up_stony, lat)
+up_stony[...,abs(lon_stony)>30] = np.nan
 colat_rad = np.deg2rad(colat)
 nt, nr, nlat, nlon = up_stony.shape
 up_stony = up_stony[:,r_idx][:,None]
@@ -58,7 +59,7 @@ for j in range(n_split):
     # RS_coeff = legendre_coefficients(np.cos(colat_rad), RS[j], 37)
     # dRS_coeff = np.polynomial.legendre.Legendre(RS_coeff).deriv()
     # RS_grad[j,lat_val] = (-1/(Rsun*r[r_idx]))*(2*RS[j]/np.tan(colat_rad)+dRS_coeff(np.cos(colat_rad)))[lat_val]
-    RS_grad[j] = np.gradient(RS[j]*(np.sin(colat_rad))**2, colat_rad, edge_order=2)/((np.sin(colat_rad))**2 *Rsun*r[r_idx])
+    RS_grad[j] = np.gradient(RS[j]*(np.sin(colat_rad))**2, colat_rad, edge_order=1)/((np.sin(colat_rad))**2 *Rsun*r[r_idx])
 
 
 # %%
@@ -100,41 +101,51 @@ osc_bin = np.asarray(osc_bin)
 dosc_bin = np.asarray(dosc_bin)
 # t_cm = np.asarray(t_cm)
 
-# osc_bin_sm = gaussian_filter(osc_bin, sigma=1.5, axes=0)
-# dosc_bin_sm = np.gradient(osc_bin_sm, t_cm*365.25*86400, axis=0)
+# %%
+
+osc_bin_sm = gaussian_filter(osc_bin, sigma=1.5, axes=0)
+dosc_bin_sm = np.gradient(osc_bin_sm, t_cm*365.25*86400, axis=0)
 
 # %%
 
-fig, axs = plt.subplots(2, 2, figsize=(14, 10), sharex=True, sharey=True)
+fig, axs = plt.subplots(2, 2, figsize=(10, 8), sharex=True, sharey=True)
+axs = axs.flatten()
 
-axs[0,0].set_ylim(-90,90)
+axs[0].set_ylim(-90,90)
 
 _vm = np.nanmax(np.abs(osc_bin))
-axs[0,0].pcolormesh(t_cm, lat, osc_bin.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
-axs[0,0].set_title('Torsional Oscillation')
-axs[0,0].set_ylabel('Latitude (deg)')
-plt.colorbar(axs[0,0].collections[0], ax=axs[0,0], orientation='vertical', label='(m/s)')
+axs[0].pcolormesh(t_cm, lat, osc_bin.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
+axs[0].yticks(np.arange(-90,91,30))
+axs[0].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+axs[0].set_title('Torsional Oscillation')
+axs[0].set_ylabel('Latitude (deg)')
+plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='(m/s)')
 
-_vm_der = 1e-7
-axs[1,0].pcolormesh(t_cm, lat, (np.sin(colat_rad)**2 * dosc_bin).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
-axs[1,0].set_title('Torsional Oscillation Gradient')
-axs[1,0].set_xlabel('Time (years)')
-axs[1,0].set_ylabel('Latitude (deg)')
-plt.colorbar(axs[1,0].collections[0], ax=axs[1,0], orientation='vertical', label='(m/s$^2$)')
+_vm_der = 3e-7
+axs[1].pcolormesh(t_cm, lat, (dosc_bin).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
+axs[1].set_title('Torsional Oscillation Gradient')
+axs[1].set_xlabel('Time (years)')
+axs[1].set_ylabel('Latitude (deg)')
+axs[1].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+axs[1].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+plt.colorbar(axs[1].collections[0], ax=axs[1], orientation='vertical', label='(m/s$^2$)')
 
 _vm = np.nanmax(np.abs(RS))
-axs[0,1].pcolormesh(t_cm, lat, RS.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
-axs[0,1].set_title('Reynolds Stress')
-plt.colorbar(axs[0,1].collections[0], ax=axs[0,1], orientation='vertical', label='(m$^2$/s$^2$)')
+axs[2].pcolormesh(t_cm, lat, RS.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
+axs[2].set_title('Reynolds Stress')
+plt.colorbar(axs[2].collections[0], ax=axs[2], orientation='vertical', label='(m$^2$/s$^2$)')
 
 # _vm_der = 1e-5
 # RS_grad_meanrm = RS_grad - np.nanmean(RS_grad, axis=0)[None]
-axs[1,1].pcolormesh(t_cm, lat, (np.sin(colat_rad)**2 * RS_grad).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
-axs[1,1].set_title('Reynolds Stress Gradient')
-axs[1,1].set_xlabel('Time (years)')
-plt.colorbar(axs[1,1].collections[0], ax=axs[1,1], orientation='vertical', label='(m/s$^2$)')
+axs[3].pcolormesh(t_cm, lat, ( RS_grad).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
+axs[3].set_title('Reynolds Stress Gradient')
+axs[3].set_xlabel('Time (years)')
+axs[3].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+plt.colorbar(axs[3].collections[0], ax=axs[3], orientation='vertical', label='(m/s$^2$)')
 
 plt.tight_layout()
-plt.show()
 plt.savefig('/scratch/seismo/mandowara/2025_07/zonalFlows_vs_RS.pdf', bbox_inches='tight')
+plt.show()
 # %%
+
+## TO DO:
