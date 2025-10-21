@@ -200,6 +200,38 @@ for jj in range(len(M)):
     ut_all_mavg = np.array(ut_all)
     rs_all_mavg = np.array(rs_all)
 
+    ### active sun
+    t_mask = (t>=2012) & (t<=2015)
+    up_act, ut_act, t_act = up[t_mask], ut[t_mask], t[t_mask]
+    if sym=='+':
+        fup_a = calculate_fft_custom_window(up_act, '-', ac_type)
+        fut_a = calculate_fft_custom_window(ut_act, '+', ac_type)
+    elif sym=='-':
+        fup_a = calculate_fft_custom_window(up_act, '+', ac_type)
+        fut_a = calculate_fft_custom_window(ut_act, '-', ac_type)
+    freq_a = calculate_frequency(fup_a.shape[0], dtt)
+    freq_filt_idx_a = freq_filter(freq_a, freq_filt)
+    td_a, s_a = find_time_dependence(concatenate_fourier_transforms([fup_a, fut_a]), freq_filt_idx_a, lat_impt, m, r_idx)
+    up_efa, efp_arra = project_time_dependence(fup_a, freq_filt_idx_a, td_a, m)
+    ut_efa, eft_arra = project_time_dependence(fut_a, freq_filt_idx_a, td_a, m)
+    rs_a = (up_efa.real * ut_efa.real + up_efa.imag * ut_efa.imag)/2
+
+    ### quiet sun
+    t_mask = (t>=2018) & (t<=2021)
+    up_qui, ut_qui, t_qui = up[t_mask], ut[t_mask], t[t_mask]
+    if sym=='+':
+        fup_q = calculate_fft_custom_window(up_qui, '-', ac_type)
+        fut_q = calculate_fft_custom_window(ut_qui, '+', ac_type)
+    elif sym=='-':
+        fup_q = calculate_fft_custom_window(up_qui, '+', ac_type)
+        fut_q = calculate_fft_custom_window(ut_qui, '-', ac_type)
+    freq_q = calculate_frequency(fup_q.shape[0], dtt)
+    freq_filt_idx_q = freq_filter(freq_q, freq_filt)
+    td_q, s_q = find_time_dependence(concatenate_fourier_transforms([fup_q, fut_q]), freq_filt_idx_q, lat_impt, m, r_idx)
+    up_efq, efp_arrq = project_time_dependence(fup_q, freq_filt_idx_q, td_q, m)
+    ut_efq, eft_arrq = project_time_dependence(fut_q, freq_filt_idx_q, td_q, m)
+    rs_q = (up_efq.real * ut_efq.real + up_efq.imag * ut_efq.imag)/2
+
     ffname = f'/scratch/seismo/mandowara/2025_07/sff_old/{dataset}_{m}_{comp}_{np.round(nu0)}.npz'
     np.savez(ffname,
         up_ef=up_ef, ut_ef=ut_ef, lat=lat, lon=lon, rs=rs, lat_lims=lat_lims,
@@ -207,7 +239,9 @@ for jj in range(len(M)):
         up_all_mavg=up_all_mavg, ut_all_mavg=ut_all_mavg, rs_all_mavg=rs_all_mavg, t_cm_mavg=t_cm_mavg,
         time_dep=time_dep, s=singular_values, freq_bins=freq_filt_idx, t=t, freq_filt=freq_filt,
         nu0=nu0, gamma=gamma, A=A, B=B, filtr=filtr, crit_lat=crit_lat, fit_range=freq_fit_range,
-        freq=freq, pfit=pfit, freq_fit=freq_fit, do_fit=do_fit, L_fit_values=L_fit_values)
+        freq=freq, pfit=pfit, freq_fit=freq_fit, do_fit=do_fit, L_fit_values=L_fit_values,
+        up_efa=up_efa, ut_efa=ut_efa, rs_efa=rs_a, t_efa=t_act,
+        up_efq=up_efq, ut_efq=ut_efq, rs_efq=rs_q, t_efq=t_qui)
     print(ffname)
 
 # %%
