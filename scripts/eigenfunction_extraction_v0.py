@@ -176,7 +176,9 @@ for jj in range(len(M)):
         _c[j*dt:j*dt+DT] = 1.
         if np.nansum(_c)!=DT:
             break
-        up_c, ut_c = up * _c[:,None,None,None], ut * _c[:,None,None,None]
+        up_c, ut_c = up[j*dt:j*dt+DT], ut[j*dt:j*dt+DT]
+        freq_c = calculate_frequency(up_c.shape[0], dtt)
+        freq_filt_idx_c = freq_filter(freq_c, freq_filt)
 
         if sym=='+':
             fup_c = calculate_fft_custom_window(up_c, '-', ac_type)
@@ -184,9 +186,9 @@ for jj in range(len(M)):
         elif sym=='-':
             fup_c = calculate_fft_custom_window(up_c, '+', ac_type)
             fut_c = calculate_fft_custom_window(ut_c, '-', ac_type)
-        td_c, s_c = find_time_dependence(concatenate_fourier_transforms([fup_c, fut_c]), freq_filt_idx, lat_impt, m, r_idx)
-        up_efc, efp_arrc = project_time_dependence(fup_c, freq_filt_idx, td_c, m)
-        ut_efc, eft_arrc = project_time_dependence(fut_c, freq_filt_idx, td_c, m)
+        td_c, s_c = find_time_dependence(concatenate_fourier_transforms([fup_c, fut_c]), freq_filt_idx_c, lat_impt, m, r_idx)
+        up_efc, efp_arrc = project_time_dependence(fup_c, freq_filt_idx_c, td_c, m)
+        ut_efc, eft_arrc = project_time_dependence(fut_c, freq_filt_idx_c, td_c, m)
         ut_ef2d = get_eigenfunction_2d(ut_efc[r_idx], m ,lon)
         up_ef2d = get_eigenfunction_2d(up_efc[r_idx], m ,lon)
         qxyc = np.mean(ut_ef2d * up_ef2d, axis=-1)
