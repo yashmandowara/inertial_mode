@@ -121,7 +121,7 @@ axs[0].set_title('Zonal Velocity'+'\n'+r'$u_\phi$', pad=20)
 axs[0].set_ylabel('Latitude (deg)')
 plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='(m/s)')
 
-_vm_der = 1e-7
+_vm_der = 8e-8
 axs[2].pcolormesh(t_cm, lat, (np.sin(colat_rad)**2 * dosc_bin).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
 axs[2].set_title('Zonal Acceleration'+'\n'+r'$\sin^2\theta\; \frac{\partial u_\phi}{\partial t}$', pad=20)
 axs[2].set_xlabel('Time (years)')

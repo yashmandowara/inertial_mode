@@ -13,12 +13,12 @@ sys.path.insert(0, '/data/seismo/mandowara/inertial_mode_git')
 
 # %%
 import numpy as np
-from base.inertial_mode import *
+from inertial_mode import *
 from astropy.io import fits
 import matplotlib.pyplot as plt
 
 # %%
-dataset  = 'hmi_rda_05_new' # dataset name
+dataset  = 'hmi_rda_05_new_300' # dataset name
 
 # %%
 # reading data
