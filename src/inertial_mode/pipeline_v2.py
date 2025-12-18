@@ -98,7 +98,7 @@ def read_flowmaps(map_ID, vortdiv=False):
         tt = [datetime(*x) for x in dat.astype(int)]
         t  = Time(tt, format='datetime', scale='tai').decimalyear
         r  = np.asarray([1.])
-        dt = 27.73 * 3600.
+        dt = 27.2753 * 3600.
     elif map_ID=='hmi_rda_05_new':
         inp= '/scratch/seismo/mandowara/HMIRDA05'
         rdv= np.load(inp+'/metadata.npz')
@@ -138,15 +138,15 @@ def read_flowmaps(map_ID, vortdiv=False):
     elif map_ID=='gong_rda_15_new':
         inp= '/scratch/seismo/mandowara/GONG_maps'
         rdv= np.load(inp+'/metadata.npz')
-        up = fits.getdata(inp+'/ux_carr_final.fits')
-        ut = fits.getdata(inp+'/uy_carr_final.fits')
+        up = fits.getdata(inp+'/ux_carr_rintp.fits') #final
+        ut = fits.getdata(inp+'/uy_carr_rintp.fits')
         # vd = np.load(inp+'/vortdiv_shtns_lm11.npz')
         # vort, div = vd["vort"], vd["div"]
         lon= rdv['lon_carr']
         lat= rdv['lat']
         t  = rdv['t_mid_dec']
         r  = rdv['r_target']
-        dt = 27.78 * 3600
+        dt = 27.2753 * 3600
     # if vortdiv:
     #     return up, -ut, vort, div, lat, lon, r, t, dt
     # else:
