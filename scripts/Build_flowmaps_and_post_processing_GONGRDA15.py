@@ -88,7 +88,7 @@ for it, t in enumerate(list_actual_data):
     current_tar = tarfile.open(t)
     pos_list = [f for f in current_tar if f.name.find('/ve/INVERSIONS/mrrve') > -1]
     lines = current_tar.extractfile(pos_list[0]).readlines()
-    nx, ny= [i for i,line in enumerate(lines) if line.find(b'lambda = 2.45E+00') != -1]
+    nx, ny= [i for i,line in enumerate(lines) if line.find(b'lambda = 2.92E+00') != -1]
     for pos in pos_list:
         lat_p, lon_p = find_latlon_gong(pos.name[-3:])
         lat_i, lon_i = np.where(lat==lat_p)[0][0], np.where(lon_carr==lon_p)[0][0]
