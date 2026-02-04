@@ -1,0 +1,295 @@
+# %%
+# plots for paper, import packages
+# plot_new_test.ipynb
+
+import json
+import numpy as np
+import matplotlib.pyplot as plt
+from astropy.io import fits
+from scipy.interpolate import RegularGridInterpolator
+from scipy.interpolate import interp1d
+import matplotlib.ticker as mticker
+
+from inertial_mode import *
+
+plt.rcParams['font.size'] = 14
+plt.rcParams['font.family'] = 'serif'
+plt.rcParams['mathtext.fontset'] = 'cm'
+plt.rcParams['figure.dpi'] = 200
+plt.rcParams['xtick.minor.visible'] = True
+plt.rcParams['ytick.minor.visible'] = True
+plt.rcParams['xtick.top'] = True
+plt.rcParams['ytick.right'] = True
+
+def interpolate_to_new_grid(arr, x, y, x_new, y_new):
+    interpolator = RegularGridInterpolator((x, y), arr, bounds_error=False, fill_value=0)
+    # Create meshgrid for evaluation points
+
+    X_new, Y_new = np.meshgrid(x_new, y_new, indexing='ij')
+    points = np.stack([X_new.ravel(), Y_new.ravel()], axis=-1)
+
+    # Interpolate and reshape back to (len(x_new), len(y_new))
+    arr_new = interpolator(points).reshape(len(x_new), len(y_new))
+    return arr_new
+
+# %%
+
+with open('/scratch/seismo/mandowara/dwn/files_from_zc/activity-range.json') as f:
+    act_range = json.load(f)
+list(act_range['upper'])
+
+r_idx       = -1
+dataset     = 'hmi_rda_05_new_300'#'gong_rda_15_new'
+up, ut, lat, lon, r, t, dtt = read_flowmaps(dataset)
+up, ut, r = up[:,r_idx], ut[:,r_idx], r[r_idx]
+up, ut, r = up[:,None], ut[:, None], r[None]
+up = expand_grid_all_lats(up, lat)[0]
+ut, lat, colat = expand_grid_all_lats(ut, lat)
+
+fname = '/scratch/seismo/mandowara/2025_07/reynolds_stress_m1-14_2D.pdf'
+
+##### Uncomment as per requirement #####
+##### for full time period
+_t = '$\\sum_{m=1}^{14}\\Re(u_\\phi^* u_\\theta)$, '+f'${int(t.min())}-{int(t.max())}$'
+##### for quiet period
+t_sq, t_eq = 2018, 2021
+t_mask = (t>=t_sq) & (t<=t_eq)
+upq, utq, tq = up[t_mask], ut[t_mask], t[t_mask]
+_tq = '$\\sum_{m=1}^{14}\\Re(u_\\phi^* u_\\theta)$, '+f'${int(tq.min())}-{int(tq.max())}$'
+##### for active period
+t_sa, t_ea = 2012, 2015
+t_mask = (t>=t_sa) & (t<=t_ea)
+upa, uta, ta = up[t_mask], ut[t_mask], t[t_mask]
+_ta = '$\\sum_{m=1}^{14}\\Re(u_\\phi^* u_\\theta)$, '+f'${int(ta.min())}-{int(ta.max())}$'
+
+nt, nr, nlat, nlon = up.shape
+lat_anchor = 0
+u_factor = 2e-9 * dtt / (nt * nlon * nlon)
+u_factora= 2e-9 * dtt / (ta.shape[0] * nlon * nlon)
+u_factorq= 2e-9 * dtt / (tq.shape[0] * nlon * nlon)
+
+# %%
+
+fup = calculate_fft_custom_window(up, 'none', 'old')
+fut = calculate_fft_custom_window(ut, 'none', 'old')
+freq = calculate_frequency(nt, dtt)
+freq_sh = np.fft.fftshift(freq)
+fup_sh = np.fft.fftshift(fup, axes=0)
+fut_sh = np.fft.fftshift(fut, axes=0)
+
+fupa = calculate_fft_custom_window(upa, 'none', 'old')
+futa = calculate_fft_custom_window(uta, 'none', 'old')
+freqa = calculate_frequency(ta.shape[0], dtt)
+freqa_sh = np.fft.fftshift(freqa)
+fupa_sh = np.fft.fftshift(fupa, axes=0)
+futa_sh = np.fft.fftshift(futa, axes=0)
+
+fupq = calculate_fft_custom_window(upq, 'none', 'old')
+futq = calculate_fft_custom_window(utq, 'none', 'old')
+freqq = calculate_frequency(tq.shape[0], dtt)
+freqq_sh = np.fft.fftshift(freqq)
+fupq_sh = np.fft.fftshift(fupq, axes=0)
+futq_sh = np.fft.fftshift(futq, axes=0)
+
+rs = np.conjugate(fup_sh)*fut_sh * u_factor
+dfreq = np.abs(freq_sh[1] - freq_sh[0])
+rsa = np.conjugate(fupa_sh)*futa_sh * u_factora
+dfreqa = np.abs(freqa_sh[1] - freqa_sh[0])
+rsq = np.conjugate(fupq_sh)*futq_sh * u_factorq
+dfreqq = np.abs(freqq_sh[1] - freqq_sh[0])
+
+# %%
+
+infile = '/data/seismo/zhichao/codes/proj_drot/dwnld-globalhs/output/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits'
+hdus = fits.open(infile)
+latMesh = hdus['latitude'].data['lat'] # one hemisphere [deg]
+theta = np.deg2rad(90-latMesh)
+r_dr = hdus['rmesh'].data['r'] # [Rsun]
+r_index = np.argmin(np.abs(r_dr - r[r_idx]))
+time_arr = np.array(hdus['time'].data)
+time_arr_list = np.array([int(item[0][:4].decode('utf-8')) for item in time_arr])
+om = np.nanmean(hdus['rot_nHz'].data, axis=0)
+filt_om_t = (time_arr_list >= 2012) & (time_arr_list <= 2015)
+oma = np.nanmean(hdus['rot_nHz'].data[filt_om_t], axis=0)
+filt_om_t = (time_arr_list >= 2017) & (time_arr_list <= 2020)
+omq = np.nanmean(hdus['rot_nHz'].data[filt_om_t], axis=0)
+
+# %%
+
+freq_focus = freq_filter(freq_sh, [-300, 100])
+freq_focusa = freq_filter(freqa_sh, [-300, 100])
+freq_focusq = freq_filter(freqq_sh, [-300, 100])
+# rs_sym = rs
+
+RS_M_FF, RSA_M_FF, RSQ_M_FF = 0, 0, 0
+# fig,ax = plt.subplots(ncols=2,nrows=7,figsize=(8, 20), sharey=True)
+# ax = ax.ravel()
+for m in range(1, 15):
+    j = m-1
+    _vm = 1
+    # norm = np.nanmax(abs(rs_sym.real[freq_focus,r_idx,:,m]),axis=0)
+    # norm[:] = 1.
+    # rs_norm = np.outer(np.ones(nt), norm)
+    # rs_normed = rs_sym.real[:,r_idx,:,m]/rs_norm
+    x_new = freq_sh*m
+    x_newa= freqa_sh*m
+    x_newq= freqq_sh*m
+    rs_intp = interpolate_to_new_grid(rs.real[:,r_idx,:,m], freq_sh, lat, x_new, lat)
+    rs_intpa= interpolate_to_new_grid(rsa.real[:,r_index,:,m], freqa_sh, lat, x_newa, lat)
+    rs_intpq= interpolate_to_new_grid(rsq.real[:,r_index,:,m], freqq_sh, lat, x_newq, lat)
+    rs_n_intp = rs_intp#/norm[None]
+    rs_n_intpa= rs_intpa#/norm[None]
+    rs_n_intpq= rs_intpq#/norm[None]
+    ### bin in latitude
+    rs_nintp_blat = rs_n_intp[:,abs(lat)>0].reshape(rs_intp.shape[0], (nlat-1)//2, 2).mean(axis=2)
+    rs_nintpa_blat= rs_n_intpa[:,abs(lat)>0].reshape(rs_intpa.shape[0], (nlat-1)//2, 2).mean(axis=2)
+    rs_nintpq_blat= rs_n_intpq[:,abs(lat)>0].reshape(rs_intpq.shape[0], (nlat-1)//2, 2).mean(axis=2)
+    ### rotation rate profile
+    # ax[j].plot(m*(om[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
+    # ax[j].plot(m*(om[r_index, :]-456.1),-latMesh, c='k', ls='--', alpha=0.7)
+    # ax[j].plot((m-1)*(om[r_index, :]-456.1)-431, latMesh, c='k', ls='--', alpha=0.7)
+    # ax[j].plot((m-1)*(om[r_index, :]-456.1)-431,-latMesh, c='k', ls='--', alpha=0.7)
+
+    lat_mesh = np.concatenate((latMesh[:-1], -latMesh[::-1]))
+
+    FREQ_SH, LAT = np.meshgrid(freq_sh, lat, indexing='ij')
+    omega_cut = 0.5*(m*(om[r_index, :]-456.1)+(m-1)*(om[r_index, :]-456.1)-431)
+    omega_cut = np.concatenate((omega_cut[:-1], omega_cut[::-1]))
+    omega_cut_intp = interp1d(lat_mesh, omega_cut, kind='cubic')
+    omega_cut_intp = omega_cut_intp(lat)
+    mask_1 = FREQ_SH>omega_cut_intp[None]
+    omega_cut = 0.5*(m*(om[r_index, :]-456.1)+(m+1)*(om[r_index, :]-456.1)+431)
+    omega_cut = np.concatenate((omega_cut[:-1], omega_cut[::-1]))
+    lat_mesh = np.concatenate((latMesh[:-1], -latMesh[::-1]))
+    omega_cut_intp = interp1d(lat_mesh, omega_cut, kind='cubic')
+    omega_cut_intp = omega_cut_intp(lat)
+    mask_2 = FREQ_SH<omega_cut_intp[None]
+
+    FREQA_SH, LATA = np.meshgrid(freqa_sh, lat, indexing='ij')
+    omega_cuta = 0.5*(m*(oma[r_index, :]-456.1)+(m-1)*(oma[r_index, :]-456.1)-431)
+    omega_cuta = np.concatenate((omega_cuta[:-1], omega_cuta[::-1]))
+    omega_cuta_intp = interp1d(lat_mesh, omega_cuta, kind='cubic')
+    omega_cuta_intp = omega_cuta_intp(lat)
+    mask_1a = FREQA_SH>omega_cuta_intp[None]
+    omega_cuta = 0.5*(m*(oma[r_index, :]-456.1)+(m+1)*(oma[r_index, :]-456.1)+431)
+    omega_cuta = np.concatenate((omega_cuta[:-1], omega_cuta[::-1]))
+    omega_cuta_intp = interp1d(lat_mesh, omega_cuta, kind='cubic')
+    omega_cuta_intp = omega_cuta_intp(lat)
+    mask_2a = FREQA_SH<omega_cuta_intp[None]
+
+    FREQQ_SH, LATQ = np.meshgrid(freqq_sh, lat, indexing='ij')
+    omega_cutq = 0.5*(m*(omq[r_index, :]-456.1)+(m-1)*(omq[r_index, :]-456.1)-431)
+    omega_cutq = np.concatenate((omega_cutq[:-1], omega_cutq[::-1]))
+    omega_cutq_intp = interp1d(lat_mesh, omega_cutq, kind='cubic')
+    omega_cutq_intp = omega_cutq_intp(lat)
+    mask_1q = FREQQ_SH>omega_cutq_intp[None]
+    omega_cutq = 0.5*(m*(omq[r_index, :]-456.1)+(m+1)*(omq[r_index, :]-456.1)+431)
+    omega_cutq = np.concatenate((omega_cutq[:-1], omega_cutq[::-1]))
+    omega_cutq_intp = interp1d(lat_mesh, omega_cutq, kind='cubic')
+    omega_cutq_intp = omega_cutq_intp(lat)
+    mask_2q = FREQQ_SH<omega_cutq_intp[None]
+
+    rs_copy = rs.copy()
+    rs_copy[:,r_idx,:,m][~mask_1] = 0
+    rs_copy[:,r_idx,:,m][~mask_2] = 0
+    rs_m_ff = rs_copy.real[:,r_idx,:,m]
+    RS_M_FF += rs_m_ff
+
+    rsa_copy = rsa.copy()
+    rsa_copy[:,r_index,:,m][~mask_1a] = 0
+    rsa_copy[:,r_index,:,m][~mask_2a] = 0
+    rsa_m_ff = rsa_copy.real[:,r_index,:,m]
+    RSA_M_FF += rsa_m_ff
+
+    rsq_copy = rsq.copy()
+    rsq_copy[:,r_index,:,m][~mask_1q] = 0
+    rsq_copy[:,r_index,:,m][~mask_2q] = 0
+    rsq_m_ff = rsq_copy.real[:,r_index,:,m]
+    RSQ_M_FF += rsq_m_ff
+    # mesh = ax[j].pcolormesh(freq_sh, lat, rs_m_ff.T, cmap='bwr', shading='auto', vmin=-0.05, vmax=0.05)
+    ### ELLIPSES
+    # # ax[j].add_patch(ellipse1)
+    # # ax[j].add_patch(ellipse2)
+    # ax[j].plot(m*(np.asarray(act_range['upper']['ellipse_nu'])-456.1), act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
+    # ax[j].plot(m*(np.asarray(act_range['lower']['ellipse_nu'])-456.1), act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
+
+    # plt.colorbar(mesh, ax=ax[j],location='left')
+    # ax[j].set_yticks(np.arange(-90, 91, 15))
+    # ax[j].grid(True)
+    # ax[j].axvline(0, color='k', linestyle='--', linewidth=0.5)
+    # # for nu in nu2:
+    # #     plt.axvline(nu, color='k', linestyle='-', linewidth=0.5)
+    # ax[j].set_title(f'$\Re(u_\\phi^* u_\\theta)$, $m={m}$, (m/s)$^2$nHz$^{-1}$')
+    # ax[j].set_xlabel('Frequency (nHz)')
+    # ax[j].set_ylabel('Latitude (degrees)')
+    # ax[j].set_ylim(-90, 90)
+    # # plt.title('Cross Spectrum of $u_\\phi$ and $u_\\theta$')
+    # ax[j].set_xlim(-300*m,100*m)
+    # ax[j].set_xticks(m*np.asarray([-300,-200,-100,0,100]))
+    # ax[j].yaxis.tick_right()
+    # ax[j].yaxis.set_label_position('right')
+    # plt.tight_layout()
+    # # plt.axvline(-86+31, color='k', linestyle='--', linewidth=0.5)
+    # # plt.axvline(-86-31, color='k', linestyle='--', linewidth=0.5)
+
+# %%
+
+fig, ax = plt.subplots(ncols=2, nrows=3, figsize=(11.5, 15), sharey=True, sharex='col')
+ax = ax.ravel()
+plt.subplots_adjust(wspace=0.1, hspace=0.1)
+
+NT_b = 4
+_vm = 0.1
+rs_all = RS_M_FF[:,abs(lat)>0].reshape(rs_intp.shape[0], (nlat-1)//4, 4).mean(axis=2)
+rs_alla= RSA_M_FF[:,abs(lat)>0].reshape(rs_intp.shape[0], (nlat-1)//4, 4).mean(axis=2)
+rs_allq= RSQ_M_FF[:,abs(lat)>0].reshape(rs_intp.shape[0], (nlat-1)//4, 4).mean(axis=2)
+lat_bin = lat[abs(lat)>0].reshape((nlat-1)//4, 4).mean(axis=1)
+
+dtb = rs_all.shape[0]%NT_b
+rs_all = rs_all[dtb:,:].reshape((rs_all.shape[0]-dtb)//NT_b, NT_b, rs_all.shape[1]).mean(axis=1)
+freq_sh_bin = freq_sh[dtb:].reshape((nt-dtb)//NT_b, NT_b).mean(axis=1)
+mesh = ax[4].pcolormesh(freq_sh_bin, lat_bin, rs_all.T, cmap='bwr', shading='auto', vmax=_vm, vmin=-_vm, rasterized=True)
+
+ax[0].pcolormesh(freq_sh, lat_bin, rs_alla.T, cmap='bwr', shading='auto', vmax=_vm, vmin=-_vm, rasterized=True)
+ax[0].plot(np.asarray(act_range['upper']['ellipse_nu'])-456.1, act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
+ax[0].plot(np.asarray(act_range['lower']['ellipse_nu'])-456.1, act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
+
+ax[2].pcolormesh(freq_sh, lat_bin, rs_allq.T, cmap='bwr', shading='auto', vmax=_vm, vmin=-_vm, rasterized=True)
+ax[2].plot(np.asarray(act_range['upper']['ellipse_nu'])-456.1, act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
+ax[2].plot(np.asarray(act_range['lower']['ellipse_nu'])-456.1, act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
+
+ax[0].plot((oma[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
+ax[2].plot((omq[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
+ax[4].plot((om[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
+
+for _ax, _om, _til in zip([ax[0], ax[2], ax[4]], [oma, omq, om], [_ta, _tq, _t]):
+    _ax.plot(( _om[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
+    _ax.set_yticks(np.arange(-90, 91, 30))
+    _ax.set_yticklabels([f'${int(y)}\\degree$' for y in np.arange(-90, 91, 30)])
+    _ax.axvline(0, color='k', linestyle='-')
+    _ax.axhline(0, color='k', linestyle='-')
+    _ax.set_xlim(-600,300)
+    _ax.set_ylim(-90,90)
+    _ax.set_ylabel(_til+'\n'+'Latitude')
+
+ax[4].set_xlabel('Frequency [nHz]')
+ax[5].set_xlabel('Frequency [nHz]')
+ax[4].set_xticklabels([f'${int(x)}$' for x in ax[4].get_xticks()])
+ax[5].set_xticklabels([f'${int(x)}$' for x in ax[5].get_xticks()])
+
+axc = fig.add_axes([0.13, 0.05, 0.37, 0.02])
+plt.colorbar(mesh, cax=axc, label='m$^2$s$^{-2}$nHz$^{-1}$', orientation='horizontal', pad=0.1)
+# axc.set_yticklabels([f'${np.round(x,3)}$' for x in axc.get_yticks()])
+ax[5].legend(fontsize=13, bbox_to_anchor=(1.03, -0.07), ncols=2)
+
+ax[5].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+ax[1].grid()
+ax[3].grid()
+ax[5].grid()
+ax[5].set_xlim(-70, 70)
+
+plt.savefig(fname, dpi=300, bbox_inches='tight')
+
+# np.savez(f'/scratch/seismo/mandowara/2025_07/direct_rs/drs_{int(t.min())}-{int(t.max())}.npz', freq_sh=freq_sh, lat_bin=lat_bin, rs_all=rs_all, diff_rot=om[r_index, :]-456.1, latMesh=latMesh)
+
+# %%
