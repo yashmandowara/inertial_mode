@@ -113,8 +113,9 @@ axs = axs.ravel()
 
 axs[0].set_ylim(-90,90)
 
-_vm = np.nanmax(np.abs(osc_bin))
-axs[0].pcolormesh(t_cm, lat, osc_bin.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
+# _vm = np.nanmax(np.abs(osc_bin))
+_vm = 4.50
+axs[0].pcolormesh(t_cm, lat, 1e9*(osc_bin/(np.sin(colat_rad)*Rsun*2*np.pi)).T, cmap='bwr', shading='auto', rasterized=True)#, vmin=-_vm, vmax=_vm)
 axs[0].set_yticks(np.arange(-90,91,30))
 axs[0].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 axs[0].set_title('Zonal Velocity'+'\n'+r'$u_\phi$', pad=20)
@@ -137,7 +138,6 @@ plt.colorbar(axs[1].collections[0], ax=axs[1], orientation='vertical', label='(m
 
 axs[3].pcolormesh(t_cm, lat, -(np.sin(colat_rad)**2 * RS_grad).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
 axs[3].set_title('Reynolds Stress Acceleration'+'\n'+r'$- \frac{1}{r} \frac{\partial}{\partial\theta} \left[ \sin^2\theta \sum_k Q_{\theta\phi,k} \right]$', pad=20)
-# axs[3].set_title('')
 axs[3].set_xlabel('Time (years)')
 axs[3].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 plt.colorbar(axs[3].collections[0], ax=axs[3], orientation='vertical', label='(m/s$^2$)')
