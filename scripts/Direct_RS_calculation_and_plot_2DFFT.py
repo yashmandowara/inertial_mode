@@ -276,16 +276,20 @@ ax[5].set_xticklabels([f'${int(x)}$' for x in ax[5].get_xticks()])
 
 axc = fig.add_axes([0.13, 0.05, 0.37, 0.02])
 plt.colorbar(mesh, cax=axc, label='m$^2$s$^{-2}$nHz$^{-1}$', orientation='horizontal', pad=0.1)
-ax[5].legend(fontsize=13, bbox_to_anchor=(1.03, -0.07), ncols=2)
 
+######### sum over frequency plots
+ax[1].plot(np.nanmean(upa*uta, axis=(0,1,3)), lat, label='All frequencies')
+ax[3].plot(np.nanmean(upq*utq, axis=(0,1,3)), lat, label='All frequencies')
+ax[5].plot(np.nanmean(up*ut, axis=(0,1,3)), lat, label='All frequencies')
+
+for _ax in [ax[1], ax[3], ax[5]]:
+    _ax.grid()
+    _ax.set_xlim(-70, 70)
+
+
+ax[5].legend(fontsize=13, bbox_to_anchor=(1.03, -0.15), ncols=2)
 ax[5].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
-ax[1].grid()
-ax[3].grid()
-ax[5].grid()
-ax[5].set_xlim(-70, 70)
 
 plt.savefig(fname, dpi=300, bbox_inches='tight')
 
 # np.savez(f'/scratch/seismo/mandowara/2025_07/direct_rs/drs_{int(t.min())}-{int(t.max())}.npz', freq_sh=freq_sh, lat_bin=lat_bin, rs_all=rs_all, diff_rot=om[r_index, :]-456.1, latMesh=latMesh)
-
-# %%
