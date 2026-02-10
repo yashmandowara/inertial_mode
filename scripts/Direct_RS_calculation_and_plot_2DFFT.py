@@ -135,8 +135,8 @@ for m in range(1, 15):
     x_newa= freqa_sh*m
     x_newq= freqq_sh*m
     rs_intp = interpolate_to_new_grid(rs.real[:,r_idx,:,m], freq_sh, lat, x_new, lat)
-    rs_intpa= interpolate_to_new_grid(rsa.real[:,r_index,:,m], freqa_sh, lat, x_newa, lat)
-    rs_intpq= interpolate_to_new_grid(rsq.real[:,r_index,:,m], freqq_sh, lat, x_newq, lat)
+    rs_intpa= interpolate_to_new_grid(rsa.real[:,r_idx,:,m], freqa_sh, lat, x_newa, lat)
+    rs_intpq= interpolate_to_new_grid(rsq.real[:,r_idx,:,m], freqq_sh, lat, x_newq, lat)
     rs_n_intp = rs_intp#/norm[None]
     rs_n_intpa= rs_intpa#/norm[None]
     rs_n_intpq= rs_intpq#/norm[None]
@@ -196,15 +196,15 @@ for m in range(1, 15):
     RS_M_FF += rs_m_ff
 
     rsa_copy = rsa.copy()
-    rsa_copy[:,r_index,:,m][~mask_1a] = 0
-    rsa_copy[:,r_index,:,m][~mask_2a] = 0
-    rsa_m_ff = rsa_copy.real[:,r_index,:,m]
+    rsa_copy[:,r_idx,:,m][~mask_1a] = 0
+    rsa_copy[:,r_idx,:,m][~mask_2a] = 0
+    rsa_m_ff = rsa_copy.real[:,r_idx,:,m]
     RSA_M_FF += rsa_m_ff
 
     rsq_copy = rsq.copy()
-    rsq_copy[:,r_index,:,m][~mask_1q] = 0
-    rsq_copy[:,r_index,:,m][~mask_2q] = 0
-    rsq_m_ff = rsq_copy.real[:,r_index,:,m]
+    rsq_copy[:,r_idx,:,m][~mask_1q] = 0
+    rsq_copy[:,r_idx,:,m][~mask_2q] = 0
+    rsq_m_ff = rsq_copy.real[:,r_idx,:,m]
     RSQ_M_FF += rsq_m_ff
     # mesh = ax[j].pcolormesh(freq_sh, lat, rs_m_ff.T, cmap='bwr', shading='auto', vmin=-0.05, vmax=0.05)
     ### ELLIPSES
@@ -239,10 +239,10 @@ ax = ax.ravel()
 plt.subplots_adjust(wspace=0.1, hspace=0.1)
 
 NT_b = 4
-_vm = 0.1
+_vm = 0.2
 rs_all = RS_M_FF[:,abs(lat)>0].reshape(rs_intp.shape[0], (nlat-1)//4, 4).mean(axis=2)
-rs_alla= RSA_M_FF[:,abs(lat)>0].reshape(rs_intp.shape[0], (nlat-1)//4, 4).mean(axis=2)
-rs_allq= RSQ_M_FF[:,abs(lat)>0].reshape(rs_intp.shape[0], (nlat-1)//4, 4).mean(axis=2)
+rs_alla= RSA_M_FF[:,abs(lat)>0].reshape(rs_intpa.shape[0], (nlat-1)//4, 4).mean(axis=2)
+rs_allq= RSQ_M_FF[:,abs(lat)>0].reshape(rs_intpq.shape[0], (nlat-1)//4, 4).mean(axis=2)
 lat_bin = lat[abs(lat)>0].reshape((nlat-1)//4, 4).mean(axis=1)
 
 dtb = rs_all.shape[0]%NT_b
@@ -250,17 +250,20 @@ rs_all = rs_all[dtb:,:].reshape((rs_all.shape[0]-dtb)//NT_b, NT_b, rs_all.shape[
 freq_sh_bin = freq_sh[dtb:].reshape((nt-dtb)//NT_b, NT_b).mean(axis=1)
 mesh = ax[4].pcolormesh(freq_sh_bin, lat_bin, rs_all.T, cmap='bwr', shading='auto', vmax=_vm, vmin=-_vm, rasterized=True)
 
-ax[0].pcolormesh(freq_sh, lat_bin, rs_alla.T, cmap='bwr', shading='auto', vmax=_vm, vmin=-_vm, rasterized=True)
+ax[0].pcolormesh(freqa_sh, lat_bin, rs_alla.T, cmap='bwr', shading='auto', vmax=_vm, vmin=-_vm, rasterized=True)
 ax[0].plot(np.asarray(act_range['upper']['ellipse_nu'])-456.1, act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
 ax[0].plot(np.asarray(act_range['lower']['ellipse_nu'])-456.1, act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
 
-ax[2].pcolormesh(freq_sh, lat_bin, rs_allq.T, cmap='bwr', shading='auto', vmax=_vm, vmin=-_vm, rasterized=True)
+ax[2].pcolormesh(freqq_sh, lat_bin, rs_allq.T, cmap='bwr', shading='auto', vmax=_vm, vmin=-_vm, rasterized=True)
 ax[2].plot(np.asarray(act_range['upper']['ellipse_nu'])-456.1, act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
 ax[2].plot(np.asarray(act_range['lower']['ellipse_nu'])-456.1, act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
 
 ax[0].plot((oma[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
+ax[0].plot((oma[r_index, :]-456.1),-latMesh, c='k', ls='--', alpha=0.7)
 ax[2].plot((omq[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
+ax[2].plot((omq[r_index, :]-456.1),-latMesh, c='k', ls='--', alpha=0.7)
 ax[4].plot((om[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
+ax[4].plot((om[r_index, :]-456.1),-latMesh, c='k', ls='--', alpha=0.7)
 
 for _ax, _om, _til in zip([ax[0], ax[2], ax[4]], [oma, omq, om], [_ta, _tq, _t]):
     _ax.plot(( _om[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
