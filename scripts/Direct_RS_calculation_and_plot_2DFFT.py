@@ -50,17 +50,17 @@ fname = '/scratch/seismo/mandowara/2025_07/reynolds_stress_m1-14_2D.pdf'
 
 ##### Uncomment as per requirement #####
 ##### for full time period
-_t = '$\\sum_{m=1}^{14}\\Re(u_\\phi^* u_\\theta)$, '+f'${int(t.min())}-{int(t.max())}$'
+_t = f'${int(t.min())}-{int(t.max())}$'
 ##### for quiet period
 t_sq, t_eq = 2018, 2021
 t_mask = (t>=t_sq) & (t<=t_eq)
 upq, utq, tq = up[t_mask], ut[t_mask], t[t_mask]
-_tq = '$\\sum_{m=1}^{14}\\Re(u_\\phi^* u_\\theta)$, '+f'${int(tq.min())}-{int(tq.max())}$'
+_tq = f'${int(tq.min())}-{int(tq.max())}$'
 ##### for active period
 t_sa, t_ea = 2012, 2015
 t_mask = (t>=t_sa) & (t<=t_ea)
 upa, uta, ta = up[t_mask], ut[t_mask], t[t_mask]
-_ta = '$\\sum_{m=1}^{14}\\Re(u_\\phi^* u_\\theta)$, '+f'${int(ta.min())}-{int(ta.max())}$'
+_ta = f'${int(ta.min())}-{int(ta.max())}$'
 
 nt, nr, nlat, nlon = up.shape
 lat_anchor = 0
@@ -251,22 +251,14 @@ freq_sh_bin = freq_sh[dtb:].reshape((nt-dtb)//NT_b, NT_b).mean(axis=1)
 mesh = ax[4].pcolormesh(freq_sh_bin, lat_bin, rs_all.T, cmap='bwr', shading='auto', vmax=_vm, vmin=-_vm, rasterized=True)
 
 ax[0].pcolormesh(freqa_sh, lat_bin, rs_alla.T, cmap='bwr', shading='auto', vmax=_vm, vmin=-_vm, rasterized=True)
-ax[0].plot(np.asarray(act_range['upper']['ellipse_nu'])-456.1, act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
-ax[0].plot(np.asarray(act_range['lower']['ellipse_nu'])-456.1, act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
 
 ax[2].pcolormesh(freqq_sh, lat_bin, rs_allq.T, cmap='bwr', shading='auto', vmax=_vm, vmin=-_vm, rasterized=True)
-ax[2].plot(np.asarray(act_range['upper']['ellipse_nu'])-456.1, act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
-ax[2].plot(np.asarray(act_range['lower']['ellipse_nu'])-456.1, act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
-
-ax[0].plot((oma[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
-ax[0].plot((oma[r_index, :]-456.1),-latMesh, c='k', ls='--', alpha=0.7)
-ax[2].plot((omq[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
-ax[2].plot((omq[r_index, :]-456.1),-latMesh, c='k', ls='--', alpha=0.7)
-ax[4].plot((om[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
-ax[4].plot((om[r_index, :]-456.1),-latMesh, c='k', ls='--', alpha=0.7)
 
 for _ax, _om, _til in zip([ax[0], ax[2], ax[4]], [oma, omq, om], [_ta, _tq, _t]):
+    _ax.plot(np.asarray(act_range['upper']['ellipse_nu'])-456.1, act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
+    _ax.plot(np.asarray(act_range['lower']['ellipse_nu'])-456.1, act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
     _ax.plot(( _om[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
+    _ax.plot(( _om[r_index, :]-456.1),-latMesh, c='k', ls='--', alpha=0.7)
     _ax.set_yticks(np.arange(-90, 91, 30))
     _ax.set_yticklabels([f'${int(y)}\\degree$' for y in np.arange(-90, 91, 30)])
     _ax.axvline(0, color='k', linestyle='-')
@@ -275,14 +267,15 @@ for _ax, _om, _til in zip([ax[0], ax[2], ax[4]], [oma, omq, om], [_ta, _tq, _t])
     _ax.set_ylim(-90,90)
     _ax.set_ylabel(_til+'\n'+'Latitude')
 
+ax[0].set_title('$\\sum_{m=1}^{14}\\Re(u_\\phi^* u_\\theta)$', pad=30)
+ax[1].set_title('$\\sum_\\nu\\sum_{m=1}^{14}\\Re(u_\\phi^* u_\\theta)$', pad=30)
 ax[4].set_xlabel('Frequency [nHz]')
-ax[5].set_xlabel('Frequency [nHz]')
+ax[5].set_xlabel('[m$^2$s$^{-2}$]')
 ax[4].set_xticklabels([f'${int(x)}$' for x in ax[4].get_xticks()])
 ax[5].set_xticklabels([f'${int(x)}$' for x in ax[5].get_xticks()])
 
 axc = fig.add_axes([0.13, 0.05, 0.37, 0.02])
 plt.colorbar(mesh, cax=axc, label='m$^2$s$^{-2}$nHz$^{-1}$', orientation='horizontal', pad=0.1)
-# axc.set_yticklabels([f'${np.round(x,3)}$' for x in axc.get_yticks()])
 ax[5].legend(fontsize=13, bbox_to_anchor=(1.03, -0.07), ncols=2)
 
 ax[5].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
