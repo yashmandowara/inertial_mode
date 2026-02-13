@@ -32,6 +32,17 @@ def interpolate_to_new_grid(arr, x, y, x_new, y_new):
     arr_new = interpolator(points).reshape(len(x_new), len(y_new))
     return arr_new
 
+def bin_1d(v1d, lat, lat_val):
+    # Bin v1d by 3
+    lat_bin = np.reshape(lat[lat_val], (-1,3)).mean(axis=1)
+    v1d_binned = np.zeros_like(lat_bin)
+    n = len(lat[lat_val])
+    idx_eq = np.argmin(abs(lat[lat_val]))
+    for i in range(len(v1d_binned)):
+        v1d_binned[i] = np.nanmean(v1d[3*i:3*i+3])
+    return v1d_binned, lat_bin
+
+
 # %%
 
 with open('/scratch/seismo/mandowara/dwn/files_from_zc/activity-range.json') as f:
@@ -240,10 +251,15 @@ plt.subplots_adjust(wspace=0.1, hspace=0.1)
 
 NT_b = 4
 _vm = 0.2
-rs_all = RS_M_FF[:,abs(lat)>0].reshape(rs_intp.shape[0], (nlat-1)//4, 4).mean(axis=2)
-rs_alla= RSA_M_FF[:,abs(lat)>0].reshape(rs_intpa.shape[0], (nlat-1)//4, 4).mean(axis=2)
-rs_allq= RSQ_M_FF[:,abs(lat)>0].reshape(rs_intpq.shape[0], (nlat-1)//4, 4).mean(axis=2)
-lat_bin = lat[abs(lat)>0].reshape((nlat-1)//4, 4).mean(axis=1)
+# rs_all = RS_M_FF[:,abs(lat)>0].reshape(rs_intp.shape[0], (nlat-1)//4, 4).mean(axis=2)
+# rs_alla= RSA_M_FF[:,abs(lat)>0].reshape(rs_intpa.shape[0], (nlat-1)//4, 4).mean(axis=2)
+# rs_allq= RSQ_M_FF[:,abs(lat)>0].reshape(rs_intpq.shape[0], (nlat-1)//4, 4).mean(axis=2)
+# lat_bin = lat[abs(lat)>0].reshape((nlat-1)//4, 4).mean(axis=1)
+
+rs_all = RS_M_FF[:,abs(lat)<=85.].reshape(rs_intp.shape[0], (nlat-4)//3, 3).mean(axis=2)
+rs_alla= RSA_M_FF[:,abs(lat)<=85.].reshape(rs_intpa.shape[0], (nlat-4)//3, 3).mean(axis=2)
+rs_allq= RSQ_M_FF[:,abs(lat)<=85.].reshape(rs_intpq.shape[0], (nlat-4)//3, 3).mean(axis=2)
+lat_bin = lat[abs(lat)<=85.].reshape((nlat-4)//3, 3).mean(axis=1)
 
 dtb = rs_all.shape[0]%NT_b
 rs_all = rs_all[dtb:,:].reshape((rs_all.shape[0]-dtb)//NT_b, NT_b, rs_all.shape[1]).mean(axis=1)
@@ -278,9 +294,9 @@ axc = fig.add_axes([0.13, 0.05, 0.37, 0.02])
 plt.colorbar(mesh, cax=axc, label='m$^2$s$^{-2}$nHz$^{-1}$', orientation='horizontal', pad=0.1)
 
 ######### sum over frequency plots
-ax[1].plot(np.nanmean(upa*uta, axis=(0,1,3)), lat, label='All frequencies')
-ax[3].plot(np.nanmean(upq*utq, axis=(0,1,3)), lat, label='All frequencies')
-ax[5].plot(np.nanmean(up*ut, axis=(0,1,3)), lat, label='All frequencies')
+ax[1].plot(np.mean(np.nanmean(upa*uta, axis=(0,1,3))[abs(lat)<=85.].reshape((nlat-4)//3, 3), axis=-1), lat_bin, label='All frequencies')
+ax[3].plot(np.mean(np.nanmean(upq*utq, axis=(0,1,3))[abs(lat)<=85.].reshape((nlat-4)//3, 3), axis=-1), lat_bin, label='All frequencies')
+ax[5].plot(np.mean(np.nanmean(up*ut, axis=(0,1,3))[abs(lat)<=85.].reshape((nlat-4)//3, 3), axis=-1), lat_bin, label='All frequencies')
 
 for _ax in [ax[1], ax[3], ax[5]]:
     _ax.grid()
@@ -293,3 +309,5 @@ ax[5].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 plt.savefig(fname, dpi=300, bbox_inches='tight')
 
 # np.savez(f'/scratch/seismo/mandowara/2025_07/direct_rs/drs_{int(t.min())}-{int(t.max())}.npz', freq_sh=freq_sh, lat_bin=lat_bin, rs_all=rs_all, diff_rot=om[r_index, :]-456.1, latMesh=latMesh)
+
+# %%
