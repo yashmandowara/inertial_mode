@@ -256,13 +256,13 @@ _vm = 0.2
 # rs_allq= RSQ_M_FF[:,abs(lat)>0].reshape(rs_intpq.shape[0], (nlat-1)//4, 4).mean(axis=2)
 # lat_bin = lat[abs(lat)>0].reshape((nlat-1)//4, 4).mean(axis=1)
 
-rs_all = RS_M_FF[:,abs(lat)<=85.].reshape(rs_intp.shape[0], (nlat-4)//3, 3).mean(axis=2)
-rs_alla= RSA_M_FF[:,abs(lat)<=85.].reshape(rs_intpa.shape[0], (nlat-4)//3, 3).mean(axis=2)
-rs_allq= RSQ_M_FF[:,abs(lat)<=85.].reshape(rs_intpq.shape[0], (nlat-4)//3, 3).mean(axis=2)
+rs_all = np.nanmean(RS_M_FF[:,abs(lat)<=85.].reshape(rs_intp.shape[0], (nlat-4)//3, 3),axis=2)
+rs_alla= np.nanmean(RSA_M_FF[:,abs(lat)<=85.].reshape(rs_intpa.shape[0], (nlat-4)//3, 3),axis=2)
+rs_allq= np.nanmean(RSQ_M_FF[:,abs(lat)<=85.].reshape(rs_intpq.shape[0], (nlat-4)//3, 3),axis=2)
 lat_bin = lat[abs(lat)<=85.].reshape((nlat-4)//3, 3).mean(axis=1)
 
 dtb = rs_all.shape[0]%NT_b
-rs_all = rs_all[dtb:,:].reshape((rs_all.shape[0]-dtb)//NT_b, NT_b, rs_all.shape[1]).mean(axis=1)
+rs_all = np.nanmean(rs_all[dtb:,:].reshape((rs_all.shape[0]-dtb)//NT_b, NT_b, rs_all.shape[1]),axis=1)
 freq_sh_bin = freq_sh[dtb:].reshape((nt-dtb)//NT_b, NT_b).mean(axis=1)
 mesh = ax[4].pcolormesh(freq_sh_bin, lat_bin, rs_all.T, cmap='bwr', shading='auto', vmax=_vm, vmin=-_vm, rasterized=True)
 
@@ -295,8 +295,13 @@ plt.colorbar(mesh, cax=axc, label='m$^2$s$^{-2}$nHz$^{-1}$', orientation='horizo
 
 ######### sum over frequency plots
 ax[1].plot(np.mean(np.nanmean(upa*uta, axis=(0,1,3))[abs(lat)<=85.].reshape((nlat-4)//3, 3), axis=-1), lat_bin, label='All frequencies')
+ax[1].plot(np.nansum(rs_alla, axis=0)*dfreqa*3, lat_bin, label='$m=1,\\cdots,14$')
+
 ax[3].plot(np.mean(np.nanmean(upq*utq, axis=(0,1,3))[abs(lat)<=85.].reshape((nlat-4)//3, 3), axis=-1), lat_bin, label='All frequencies')
+ax[3].plot(np.nansum(rs_allq, axis=0)*dfreqq*3, lat_bin, label='$m=1,\\cdots,14$')
+
 ax[5].plot(np.mean(np.nanmean(up*ut, axis=(0,1,3))[abs(lat)<=85.].reshape((nlat-4)//3, 3), axis=-1), lat_bin, label='All frequencies')
+ax[5].plot(np.nansum(rs_all, axis=0)*dfreq*3, lat_bin, label='$m=1,\\cdots,14$')
 
 for _ax in [ax[1], ax[3], ax[5]]:
     _ax.grid()
