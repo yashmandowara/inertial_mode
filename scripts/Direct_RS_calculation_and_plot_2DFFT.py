@@ -133,8 +133,8 @@ freq_focusq = freq_filter(freqq_sh, [-300, 100])
 # rs_sym = rs
 
 RS_M_FF, RSA_M_FF, RSQ_M_FF = 0, 0, 0
-# fig,ax = plt.subplots(ncols=2,nrows=7,figsize=(8, 20), sharey=True)
-# ax = ax.ravel()
+fig,ax = plt.subplots(ncols=3,nrows=5,figsize=(16, 20), sharey=True)
+ax = ax.ravel()
 for m in range(1, 15):
     j = m-1
     _vm = 1
@@ -156,10 +156,10 @@ for m in range(1, 15):
     rs_nintpa_blat= rs_n_intpa[:,abs(lat)>0].reshape(rs_intpa.shape[0], (nlat-1)//2, 2).mean(axis=2)
     rs_nintpq_blat= rs_n_intpq[:,abs(lat)>0].reshape(rs_intpq.shape[0], (nlat-1)//2, 2).mean(axis=2)
     ### rotation rate profile
-    # ax[j].plot(m*(om[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
-    # ax[j].plot(m*(om[r_index, :]-456.1),-latMesh, c='k', ls='--', alpha=0.7)
-    # ax[j].plot((m-1)*(om[r_index, :]-456.1)-431, latMesh, c='k', ls='--', alpha=0.7)
-    # ax[j].plot((m-1)*(om[r_index, :]-456.1)-431,-latMesh, c='k', ls='--', alpha=0.7)
+    ax[j].plot(m*(om[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
+    ax[j].plot(m*(om[r_index, :]-456.1),-latMesh, c='k', ls='--', alpha=0.7)
+    ax[j].plot((m-1)*(om[r_index, :]-456.1)-431, latMesh, c='k', ls='--', alpha=0.7)
+    ax[j].plot((m-1)*(om[r_index, :]-456.1)-431,-latMesh, c='k', ls='--', alpha=0.7)
 
     lat_mesh = np.concatenate((latMesh[:-1], -latMesh[::-1]))
 
@@ -217,31 +217,31 @@ for m in range(1, 15):
     rsq_copy[:,r_idx,:,m][~mask_2q] = 0
     rsq_m_ff = rsq_copy.real[:,r_idx,:,m]
     RSQ_M_FF += rsq_m_ff
-    # mesh = ax[j].pcolormesh(freq_sh, lat, rs_m_ff.T, cmap='bwr', shading='auto', vmin=-0.05, vmax=0.05)
-    ### ELLIPSES
-    # # ax[j].add_patch(ellipse1)
-    # # ax[j].add_patch(ellipse2)
-    # ax[j].plot(m*(np.asarray(act_range['upper']['ellipse_nu'])-456.1), act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
-    # ax[j].plot(m*(np.asarray(act_range['lower']['ellipse_nu'])-456.1), act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
+    mesh = ax[j].pcolormesh(freqa_sh, lat, rsa_m_ff.T, cmap='bwr', shading='auto', vmin=-0.05, vmax=0.05)
+    ## ELLIPSES
+    # ax[j].add_patch(ellipse1)
+    # ax[j].add_patch(ellipse2)
+    ax[j].plot(m*(np.asarray(act_range['upper']['ellipse_nu'])-456.1), act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
+    ax[j].plot(m*(np.asarray(act_range['lower']['ellipse_nu'])-456.1), act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
 
-    # plt.colorbar(mesh, ax=ax[j],location='left')
-    # ax[j].set_yticks(np.arange(-90, 91, 15))
-    # ax[j].grid(True)
-    # ax[j].axvline(0, color='k', linestyle='--', linewidth=0.5)
-    # # for nu in nu2:
-    # #     plt.axvline(nu, color='k', linestyle='-', linewidth=0.5)
-    # ax[j].set_title(f'$\Re(u_\\phi^* u_\\theta)$, $m={m}$, (m/s)$^2$nHz$^{-1}$')
-    # ax[j].set_xlabel('Frequency (nHz)')
-    # ax[j].set_ylabel('Latitude (degrees)')
-    # ax[j].set_ylim(-90, 90)
-    # # plt.title('Cross Spectrum of $u_\\phi$ and $u_\\theta$')
-    # ax[j].set_xlim(-300*m,100*m)
-    # ax[j].set_xticks(m*np.asarray([-300,-200,-100,0,100]))
-    # ax[j].yaxis.tick_right()
-    # ax[j].yaxis.set_label_position('right')
-    # plt.tight_layout()
-    # # plt.axvline(-86+31, color='k', linestyle='--', linewidth=0.5)
-    # # plt.axvline(-86-31, color='k', linestyle='--', linewidth=0.5)
+    plt.colorbar(mesh, ax=ax[j],location='left')
+    ax[j].set_yticks(np.arange(-90, 91, 15))
+    ax[j].grid(True)
+    ax[j].axvline(0, color='k', linestyle='--', linewidth=0.5)
+    # for nu in nu2:
+    #     plt.axvline(nu, color='k', linestyle='-', linewidth=0.5)
+    ax[j].set_title(f'$\Re(u_\\phi^* u_\\theta)$, $m={m}$, (m/s)$^2$nHz$^{-1}$')
+    ax[j].set_xlabel('Frequency (nHz)')
+    ax[j].set_ylabel('Latitude (degrees)')
+    ax[j].set_ylim(-90, 90)
+    # plt.title('Cross Spectrum of $u_\\phi$ and $u_\\theta$')
+    ax[j].set_xlim(-300*m,100*m)
+    ax[j].set_xticks(m*np.asarray([-300,-200,-100,0,100]))
+    ax[j].yaxis.tick_right()
+    ax[j].yaxis.set_label_position('right')
+    plt.tight_layout()
+    # plt.axvline(-86+31, color='k', linestyle='--', linewidth=0.5)
+    # plt.axvline(-86-31, color='k', linestyle='--', linewidth=0.5)
 
 # %%
 
