@@ -1,6 +1,7 @@
 # %%
 # plots for paper, import packages
 # plot_new_test.ipynb
+## for vorticity and div: change lines 113,114,292
 
 import json
 import numpy as np
@@ -110,10 +111,10 @@ pvorta, pdiva = abs(fvorta_sh)**2 * u_factora, abs(fdiva_sh)**2 * u_factora
 dfreqa = np.abs(freqa_sh[1] - freqa_sh[0])
 pvortq, pdivq = abs(fvortq_sh)**2 * u_factorq, abs(fdivq_sh)**2 * u_factorq
 dfreqq = np.abs(freqq_sh[1] - freqq_sh[0])
-# rs, rsa, rsq = pvort, pvorta, pvortq
-# fname = '/scratch/seismo/mandowara/2025_07/vort_m1-14_2D.pdf'
-rs, rsa, rsq = pdiv, pdiva, pdivq
-fname = '/scratch/seismo/mandowara/2025_07/div_m1-14_2D.pdf'
+rs, rsa, rsq = pvort, pvorta, pvortq
+fname = '/scratch/seismo/mandowara/2025_07/vort_m1-14_2D.pdf'
+# rs, rsa, rsq = pdiv, pdiva, pdivq
+# fname = '/scratch/seismo/mandowara/2025_07/div_m1-14_2D.pdf'
 
 # %%
 
@@ -289,7 +290,7 @@ for _ax, _om, _til in zip([ax[0], ax[2], ax[4]], [oma, omq, om], [_ta, _tq, _t])
     _ax.set_ylim(-90,90)
     _ax.set_ylabel(_til+'\n'+'Latitude')
 
-ax[0].set_title('$\\sum_{m=1}^{14}|\\delta_r|^2$', pad=30)
+ax[0].set_title('$\\sum_{m=1}^{14}|\\zeta_r|^2$', pad=30)
 ax[1].set_title('$\\sum_\\nu\\sum_{m=1}^{14}\\Re(u_\\phi^* u_\\theta)$', pad=30)
 ax[4].set_xlabel('Frequency [nHz]')
 ax[5].set_xlabel('[m$^2$s$^{-2}$]')
@@ -297,7 +298,7 @@ ax[4].set_xticklabels([f'${int(x)}$' for x in ax[4].get_xticks()])
 ax[5].set_xticklabels([f'${int(x)}$' for x in ax[5].get_xticks()])
 
 axc = fig.add_axes([0.13, 0.05, 0.37, 0.02])
-plt.colorbar(mesh, cax=axc, label='m$^2$s$^{-2}$nHz$^{-1}$', orientation='horizontal', pad=0.1)
+plt.colorbar(mesh, cax=axc, label='s$^{-2}$nHz$^{-1}$', orientation='horizontal', pad=0.1)
 
 ######### sum over frequency plots
 ax[1].plot(np.mean(np.nanmean(upa*uta, axis=(0,1,3))[abs(lat)<=85.].reshape((nlat-4)//3, 3), axis=-1), lat_bin, label='All frequencies')
