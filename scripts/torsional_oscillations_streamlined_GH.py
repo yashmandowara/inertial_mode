@@ -57,7 +57,8 @@ om_t = np.concatenate((om_t, om_t), axis=-1)[:,dr_sort]
 om_t = np.delete(om_t, ind_rm, axis=1)  # remove the zero latitude point to avoid duplication
 om_var = om_t - np.nanmean(om_t, axis=0)[None,:]  # remove temporal mean
 
-om_varsm = gaussian_filter(om_var, sigma=2, axes=0)#, mode='nearest')
+om_varsm = gaussian_filter(om_var, sigma=5, axes=0)
+om_varsm = gaussian_filter(om_varsm, sigma=1, axes=1)
 
 # %%
 
