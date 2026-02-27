@@ -1,6 +1,7 @@
 # %%
 # plots for paper, import packages
 # plot_new_test.ipynb
+#### Same problems as Direct_RS_calculation_2DFFT.py
 ## for vorticity and div: change lines 113,114,292
 
 import json
