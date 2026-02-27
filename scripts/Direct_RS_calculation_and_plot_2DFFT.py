@@ -1,6 +1,7 @@
 # %%
 # plots for paper, import packages
 # plot_new_test.ipynb
+#### serious errors in Direct_RS_calculation_and_plot_2DFFT.py, I will drop this approach and calculate RS using 1D FFT as in Direct_RS_calculation_and_plot_overlapm1.py, but I will keep this file for reference and potential future use.
 
 import json
 import numpy as np
@@ -142,9 +143,9 @@ for m in range(1, 15):
     # norm[:] = 1.
     # rs_norm = np.outer(np.ones(nt), norm)
     # rs_normed = rs_sym.real[:,r_idx,:,m]/rs_norm
-    x_new = freq_sh*m
-    x_newa= freqa_sh*m
-    x_newq= freqq_sh*m
+    x_new = freq_sh/m
+    x_newa= freqa_sh/m
+    x_newq= freqq_sh/m
     rs_intp = interpolate_to_new_grid(rs.real[:,r_idx,:,m], freq_sh, lat, x_new, lat)
     rs_intpa= interpolate_to_new_grid(rsa.real[:,r_idx,:,m], freqa_sh, lat, x_newa, lat)
     rs_intpq= interpolate_to_new_grid(rsq.real[:,r_idx,:,m], freqq_sh, lat, x_newq, lat)
@@ -156,10 +157,10 @@ for m in range(1, 15):
     rs_nintpa_blat= rs_n_intpa[:,abs(lat)>0].reshape(rs_intpa.shape[0], (nlat-1)//2, 2).mean(axis=2)
     rs_nintpq_blat= rs_n_intpq[:,abs(lat)>0].reshape(rs_intpq.shape[0], (nlat-1)//2, 2).mean(axis=2)
     ### rotation rate profile
-    ax[j].plot(m*(om[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
-    ax[j].plot(m*(om[r_index, :]-456.1),-latMesh, c='k', ls='--', alpha=0.7)
-    ax[j].plot((m-1)*(om[r_index, :]-456.1)-431, latMesh, c='k', ls='--', alpha=0.7)
-    ax[j].plot((m-1)*(om[r_index, :]-456.1)-431,-latMesh, c='k', ls='--', alpha=0.7)
+    ax[j].plot((om[r_index, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
+    ax[j].plot((om[r_index, :]-456.1),-latMesh, c='k', ls='--', alpha=0.7)
+    # ax[j].plot((-1)*(om[r_index, :]-456.1)-431, latMesh, c='k', ls='--', alpha=0.7)
+    # ax[j].plot((-1)*(om[r_index, :]-456.1)-431,-latMesh, c='k', ls='--', alpha=0.7)
 
     lat_mesh = np.concatenate((latMesh[:-1], -latMesh[::-1]))
 
@@ -167,14 +168,14 @@ for m in range(1, 15):
     omega_cut = 0.5*(m*(om[r_index, :]-456.1)+(m-1)*(om[r_index, :]-456.1)-431)
     omega_cut = np.concatenate((omega_cut[:-1], omega_cut[::-1]))
     omega_cut_intp = interp1d(lat_mesh, omega_cut, kind='cubic')
-    omega_cut_intp = omega_cut_intp(lat)
-    mask_1 = FREQ_SH>omega_cut_intp[None]
+    omega_cut_intp_low = omega_cut_intp(lat)
+    mask_1 = FREQ_SH>omega_cut_intp_low[None]
     omega_cut = 0.5*(m*(om[r_index, :]-456.1)+(m+1)*(om[r_index, :]-456.1)+431)
     omega_cut = np.concatenate((omega_cut[:-1], omega_cut[::-1]))
     lat_mesh = np.concatenate((latMesh[:-1], -latMesh[::-1]))
     omega_cut_intp = interp1d(lat_mesh, omega_cut, kind='cubic')
-    omega_cut_intp = omega_cut_intp(lat)
-    mask_2 = FREQ_SH<omega_cut_intp[None]
+    omega_cut_intp_high = omega_cut_intp(lat)
+    mask_2 = FREQ_SH<omega_cut_intp_high[None]
 
     FREQA_SH, LATA = np.meshgrid(freqa_sh, lat, indexing='ij')
     omega_cuta = 0.5*(m*(oma[r_index, :]-456.1)+(m-1)*(oma[r_index, :]-456.1)-431)
@@ -201,8 +202,11 @@ for m in range(1, 15):
     mask_2q = FREQQ_SH<omega_cutq_intp[None]
 
     rs_copy = rs.copy()
-    rs_copy[:,r_idx,:,m][~mask_1] = 0
-    rs_copy[:,r_idx,:,m][~mask_2] = 0
+    rs_copy = np.nanmean(rs_copy[:m*(nt//m),r_idx,:,m].reshape(nt//m, m, nlat), axis=0)
+    freq_sh_m = freq_sh[:m*(nt//m)].reshape(nt//m, m).mean(axis=1)
+    FREQ_SH_m, LAT_m = np.meshgrid(freq_sh_m, lat, indexing='ij')
+    mask = (FREQ_SH_m>omega_cut_intp_low[None]) & (FREQ_SH_m<omega_cut_intp_high[None])
+    rs_copy[~mask] = 0
     rs_m_ff = rs_copy.real[:,r_idx,:,m]
     RS_M_FF += rs_m_ff
 
@@ -217,12 +221,12 @@ for m in range(1, 15):
     rsq_copy[:,r_idx,:,m][~mask_2q] = 0
     rsq_m_ff = rsq_copy.real[:,r_idx,:,m]
     RSQ_M_FF += rsq_m_ff
-    mesh = ax[j].pcolormesh(freqa_sh, lat, rsa_m_ff.T, cmap='bwr', shading='auto', vmin=-0.05, vmax=0.05)
+    mesh = ax[j].pcolormesh(x_newa, lat, rsa_m_ff.T, cmap='bwr', shading='auto', vmin=-0.05, vmax=0.05)
     ## ELLIPSES
     # ax[j].add_patch(ellipse1)
     # ax[j].add_patch(ellipse2)
-    ax[j].plot(m*(np.asarray(act_range['upper']['ellipse_nu'])-456.1), act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
-    ax[j].plot(m*(np.asarray(act_range['lower']['ellipse_nu'])-456.1), act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
+    ax[j].plot((np.asarray(act_range['upper']['ellipse_nu'])-456.1), act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
+    ax[j].plot((np.asarray(act_range['lower']['ellipse_nu'])-456.1), act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
 
     plt.colorbar(mesh, ax=ax[j],location='left')
     ax[j].set_yticks(np.arange(-90, 91, 15))
@@ -235,8 +239,9 @@ for m in range(1, 15):
     ax[j].set_ylabel('Latitude (degrees)')
     ax[j].set_ylim(-90, 90)
     # plt.title('Cross Spectrum of $u_\\phi$ and $u_\\theta$')
-    ax[j].set_xlim(-300*m,100*m)
-    ax[j].set_xticks(m*np.asarray([-300,-200,-100,0,100]))
+    # ax[j].set_xlim(-300*m,100*m)
+    ax[j].set_xlim(-350, 250)
+    ax[j].set_xticks(np.asarray([-300,-200,-100,0,100]))
     ax[j].yaxis.tick_right()
     ax[j].yaxis.set_label_position('right')
     plt.tight_layout()
