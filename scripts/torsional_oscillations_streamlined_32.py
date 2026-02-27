@@ -28,8 +28,11 @@ t = np.load(inp+'/metadata.npz')['t_mid_dec']
 r = np.load(inp+'/metadata.npz')['r']
 
 up_stony = fits.getdata(inp+'/BBux_stony_intp.fits')
+ut_stony = -fits.getdata(inp+'/BBuy_stony_intp.fits')
+ut_stony = expand_grid_all_lats(ut_stony, lat)[0]
 up_stony, lat, colat = expand_grid_all_lats(up_stony, lat)
 up_stony[...,abs(lon_stony)>30] = np.nan
+ut_stony[...,abs(lon_stony)>30] = np.nan
 colat_rad = np.deg2rad(colat)
 nt, nr, nlat, nlon = up_stony.shape
 up_stony = up_stony[:,r_idx][:,None]
@@ -57,8 +60,8 @@ om_t = np.concatenate((om_t, om_t), axis=-1)[:,dr_sort]
 om_t = np.delete(om_t, ind_rm, axis=1)  # remove the zero latitude point to avoid duplication
 om_var = om_t - np.nanmean(om_t, axis=0)[None,:]  # remove temporal mean
 
-om_varsm = gaussian_filter(om_var, sigma=5, axes=0)
-om_varsm = gaussian_filter(om_varsm, sigma=1, axes=1)
+om_varsm = gaussian_filter(om_var, sigma=(5,1), axes=(0,1))
+# om_varsm = gaussian_filter(om_varsm, sigma=1, axes=1)
 
 # %%
 
@@ -100,8 +103,7 @@ for j in range(n_split):
 
 # %%
 
-# up_stony = (up_stony + up_stony[:,:,::-1])/2.
-osc = np.nanmean(up_stony, axis=(1,3))-np.nanmean(up_stony, axis=(0,1,3))[None]
+##### up_stony = (up_stony + up_stony[:,:,::-1])/2.
 
 def gaussian_filter_nan(data, sigma, axes):
     data_nan = np.isnan(data)
@@ -112,10 +114,29 @@ def gaussian_filter_nan(data, sigma, axes):
     filtered_data[norm==0] = np.nan
     return filtered_data
 
+#### Zonal flows from rda maps
+# up_sym = np.nanmean(np.concatenate((up_stony, up_stony[:,:,::-1]), axis=1), axis=1)
+# osc = np.nanmean(up_sym, axis=-1)-np.nanmean(up_sym, axis=(0,-1))[None]
+# osc_sm = np.nanmean(osc[:192*(nt//192)].reshape(nt//192,192,nlat), axis=1)  # average in 72-day bins
+# osc_sm = gaussian_filter_nan(osc_sm, sigma=(5,1), axes=(0,1))
+# dosc_sm = np.gradient(osc_sm, t*365.25*86400, axis=0, edge_order=2)
+
+rs_full = np.nanmean(up_stony * ut_stony, axis=(1,3))  # Reynolds stress proxy, dimensions: [t,lat]
+# mask_rsfull = np.isnan(rs_full)
+rs_full_sm1 = np.nanmean(rs_full[:192*(nt//192)].reshape(nt//192,192,nlat), axis=1)  # average in 72-day bins
+t_rsfull = np.nanmean(t[:192*(nt//192)].reshape(nt//192,192), axis=1)
+rs_full_sm = gaussian_filter_nan(rs_full_sm1, sigma=(5,1), axes=(0,1))
+
+RS_full_grad = np.zeros_like(rs_full_sm)
+for j in range(rs_full_sm.shape[0]):
+    RS_full_grad[j] = np.gradient(rs_full_sm[j]*(np.sin(colat_rad))**2, colat_rad, edge_order=1)/((np.sin(colat_rad))**2 *Rsun*r[r_idx])
+
+rs_full_sm[:, abs(lat)>80.] = np.nan
+RS_full_grad[:, abs(lat)>80.] = np.nan
 
 # %%
 
-fig, axs = plt.subplots(2, 3, figsize=(10, 14), sharex=True, sharey=True)
+fig, axs = plt.subplots(3, 2, figsize=(10, 14), sharex=True, sharey=True)
 axs = axs.ravel()
 
 _vm = 3
@@ -130,10 +151,9 @@ axs[0].set_title('Rotation rate'+'\n'+r'$\Omega/2\pi$', pad=20)
 axs[0].set_ylabel('Latitude')
 plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='(nHz)')
 
-
 axs[1].pcolormesh(tmesh_years, latMesh, 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*dom_var).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
 axs[1].set_title('Zonal Acceleration'+'\n'+r'$r\sin\theta\;\frac{\partial \Omega}{\partial t}$', pad=20)
-axs[1].set_xlabel('Time (years)')
+# axs[1].set_xlabel('Time (years)')
 axs[1].set_ylabel('Latitude')
 axs[1].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 axs[1].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
@@ -141,19 +161,28 @@ plt.colorbar(axs[1].collections[0], ax=axs[1], orientation='vertical', label='(m
 
 _vm = np.nanmax(np.abs(RS))
 axs[2].pcolormesh(t_cm, lat, RS.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
-axs[2].set_title('Reynolds Stress'+'\n'+r'$\sum_k Q_{\theta\phi,k}$', pad=20)
+axs[2].set_title('Reynolds Stress from modes'+'\n'+r'$\sum_k Q_{\theta\phi,k}$', pad=20)
 plt.colorbar(axs[2].collections[0], ax=axs[2], orientation='vertical', label='(m$^2$/s$^2$)')
 
 axs[3].pcolormesh(t_cm, lat, -(RS_grad).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
-axs[3].set_title('Reynolds Stress Acceleration'+'\n'+r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta \sum_k Q_{\theta\phi,k} \right]$', pad=20)
-axs[3].set_xlabel('Time (years)')
+axs[3].set_title('Acceleration from modes'+'\n'+r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta \sum_k Q_{\theta\phi,k} \right]$', pad=20)
+# axs[3].set_xlabel('Time (years)')
 axs[3].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 plt.colorbar(axs[3].collections[0], ax=axs[3], orientation='vertical', label='(m/s$^2$)')
 
-# axs[4].
+axs[4].pcolormesh(t_rsfull, lat, rs_full_sm.T, cmap='bwr', shading='auto', rasterized=True, vmax=_vm, vmin=-_vm)
+plt.colorbar(axs[4].collections[0], ax=axs[4], orientation='vertical', label='(m$^2$/s$^2$)')
+axs[4].set_title('Total Reynolds Stress'+'\n'+r'$\langle u_\phi u_\theta \rangle_\phi$', pad=20)
+axs[4].set_xlabel('Time (years)')
+axs[4].set_ylabel('Latitude')
+
+axs[5].pcolormesh(t_rsfull, lat, -(RS_full_grad).T, cmap='bwr', shading='auto', rasterized=True, vmax=_vm_der, vmin=-_vm_der)
+plt.colorbar(axs[5].collections[0], ax=axs[5], orientation='vertical', label='(m/s$^2$)')
+axs[5].set_title('Total Reynolds Stress Acceleration'+'\n'+r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta \langle u_\phi u_\theta \rangle_\phi \right]$', pad=20)
+axs[5].set_xlabel('Time (years)')
 
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/zonalFlows_vs_RS_GH.pdf', bbox_inches='tight')
+plt.savefig('/scratch/seismo/mandowara/2025_07/zonalFlows_vs_RS_GH32.pdf', bbox_inches='tight')
 plt.show()
 # %%
 
