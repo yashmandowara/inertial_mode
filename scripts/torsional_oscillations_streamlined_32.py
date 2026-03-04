@@ -17,7 +17,14 @@ plt.rcParams['ytick.minor.visible'] = True
 plt.rcParams['xtick.top'] = True
 plt.rcParams['ytick.right'] = True
 
-
+def gaussian_filter_nan(data, sigma, axes):
+    data_nan = np.isnan(data)
+    data[data_nan] = 0
+    filtered_data = gaussian_filter(data, sigma=sigma, axes=axes)
+    norm = gaussian_filter((~data_nan).astype(float), sigma=sigma, axes=axes)
+    filtered_data[norm>0] /= norm[norm>0]
+    filtered_data[norm==0] = np.nan
+    return filtered_data
 # %%
 
 r_idx = -1
@@ -59,11 +66,7 @@ tmesh = hdus['time'].data['tstart']  # in days since 1977-01-01
 om_t = np.concatenate((om_t, om_t), axis=-1)[:,dr_sort]
 om_t = np.delete(om_t, ind_rm, axis=1)  # remove the zero latitude point to avoid duplication
 om_var = om_t - np.nanmean(om_t, axis=0)[None,:]  # remove temporal mean
-
 om_varsm = gaussian_filter(om_var, sigma=(5,1), axes=(0,1))
-# om_varsm = gaussian_filter(om_varsm, sigma=1, axes=1)
-
-# %%
 
 # convert u10 chararray (possibly bytes) to numpy datetime64 array
 tchar = hdus['time'].data['tstart']  # u10 chararray
@@ -95,7 +98,6 @@ t_cm = data['t_cm_mavg']
 n_split = len(t_cm)
 
 ### duphi/dt = (-1/r)(2 cot_theta RS + dRS/dtheta)
-
 RS_grad = np.zeros((n_split, nlat))
 for j in range(n_split):
     RS_grad[j] = np.gradient(RS[j]*(np.sin(colat_rad))**2, colat_rad, edge_order=1)/((np.sin(colat_rad))**2 *Rsun*r[r_idx])
@@ -104,15 +106,6 @@ for j in range(n_split):
 # %%
 
 ##### up_stony = (up_stony + up_stony[:,:,::-1])/2.
-
-def gaussian_filter_nan(data, sigma, axes):
-    data_nan = np.isnan(data)
-    data[data_nan] = 0
-    filtered_data = gaussian_filter(data, sigma=sigma, axes=axes)
-    norm = gaussian_filter((~data_nan).astype(float), sigma=sigma, axes=axes)
-    filtered_data[norm>0] /= norm[norm>0]
-    filtered_data[norm==0] = np.nan
-    return filtered_data
 
 #### Zonal flows from rda maps
 # up_sym = np.nanmean(np.concatenate((up_stony, up_stony[:,:,::-1]), axis=1), axis=1)
@@ -141,7 +134,6 @@ axs = axs.ravel()
 
 _vm = 3
 _vm_der = 4e-7
-
 
 axs[0].set_ylim(-90,90)
 axs[0].pcolormesh(tmesh_years, latMesh[1:-1], (om_varsm[:,1:-1]).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
@@ -184,8 +176,3 @@ axs[5].set_xlabel('Time (years)')
 plt.tight_layout()
 plt.savefig('/scratch/seismo/mandowara/2025_07/zonalFlows_vs_RS_GH32.pdf', bbox_inches='tight')
 plt.show()
-# %%
-
-## TO DO:
-
-# %%
