@@ -129,7 +129,7 @@ RS_full_grad[:, abs(lat)>80.] = np.nan
 
 # %%
 
-fig, axs = plt.subplots(3, 2, figsize=(10, 14), sharex=True, sharey=True)
+fig, axs = plt.subplots(3, 2, figsize=(10, 12), sharex=True, sharey=True)
 axs = axs.ravel()
 
 _vm = 3

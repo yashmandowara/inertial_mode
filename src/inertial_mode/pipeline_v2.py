@@ -1131,9 +1131,6 @@ def find_crit_latitude(nu, m, r_data, O_carr=456.1):
             break
     return abs(crit_lat)
 
-def calc_SVD_weights(u):
-    '''
-    '''
 
 def calculate_spht_shtns(up, ut, colat, lon, lmmax):
     """
