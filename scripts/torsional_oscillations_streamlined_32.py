@@ -38,11 +38,11 @@ up_stony = fits.getdata(inp+'/BBux_stony_intp.fits')
 ut_stony = -fits.getdata(inp+'/BBuy_stony_intp.fits')
 ut_stony = expand_grid_all_lats(ut_stony, lat)[0]
 up_stony, lat, colat = expand_grid_all_lats(up_stony, lat)
-up_stony[...,abs(lon_stony)>30] = np.nan
-ut_stony[...,abs(lon_stony)>30] = np.nan
+# up_stony[...,abs(lon_stony)>30] = np.nan
+# ut_stony[...,abs(lon_stony)>30] = np.nan
+up_stony, ut_stony = up_stony[:,r_idx], ut_stony[:,r_idx]
 colat_rad = np.deg2rad(colat)
-nt, nr, nlat, nlon = up_stony.shape
-up_stony = up_stony[:,r_idx][:,None]
+nt, nlat, nlon = up_stony.shape
 lat_val = abs(lat)<=85.
 
 # %%
@@ -114,10 +114,23 @@ for j in range(n_split):
 # osc_sm = gaussian_filter_nan(osc_sm, sigma=(5,1), axes=(0,1))
 # dosc_sm = np.gradient(osc_sm, t*365.25*86400, axis=0, edge_order=2)
 
-rs_full = np.nanmean(up_stony * ut_stony, axis=(1,3))  # Reynolds stress proxy, dimensions: [t,lat]
+### averaging flows over small time intervals to reduce noise and contribution from things like supergranulation
+factor_syn = 4
+up_stony_new = np.nanmean(up_stony[:factor_syn*(nt//factor_syn)].reshape(nt//factor_syn, factor_syn, nlat, nlon), axis=1)
+ut_stony_new = np.nanmean(ut_stony[:factor_syn*(nt//factor_syn)].reshape(nt//factor_syn, factor_syn, nlat, nlon), axis=1)
+t_new = np.nanmean(t[:factor_syn*(nt//factor_syn)].reshape(nt//factor_syn, factor_syn), axis=1)
+nt_new = len(t_new)
+
+# ### removing longitude average to reduce the contribution from the mean flow (Zonal flows and Meridional circulation) and focus on the oscillatory component
+# up_stony_new = up_stony_new - np.nanmean(up_stony_new, axis=-1, keepdims=True)
+# ut_stony_new = ut_stony_new - np.nanmean(ut_stony_new, axis=-1, keepdims=True)
+
+rs_full = np.nanmean(up_stony_new * ut_stony_new, axis=-1)  # Reynolds stress proxy, dimensions: [t,lat]
 # mask_rsfull = np.isnan(rs_full)
-rs_full_sm1 = np.nanmean(rs_full[:192*(nt//192)].reshape(nt//192,192,nlat), axis=1)  # average in 72-day bins
-t_rsfull = np.nanmean(t[:192*(nt//192)].reshape(nt//192,192), axis=1)
+factor_72 = int(192/factor_syn)
+rs_full_sm1 = np.nanmean(rs_full[:factor_72*(nt_new//factor_72)].reshape(nt_new//factor_72,factor_72,nlat), axis=1)  # average in 72-day bins
+rs_full_sm1 = (rs_full_sm1-rs_full_sm1[:,::-1])/2.  # anti-symmetrize about the equator
+t_rsfull = np.nanmean(t_new[:factor_72*(nt_new//factor_72)].reshape(nt_new//factor_72,factor_72), axis=1)
 rs_full_sm = gaussian_filter_nan(rs_full_sm1, sigma=(5,1), axes=(0,1))
 
 RS_full_grad = np.zeros_like(rs_full_sm)
@@ -146,7 +159,6 @@ plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='(n
 axs[1].pcolormesh(tmesh_years, latMesh, 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*dom_var).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
 axs[1].set_title('Zonal Acceleration'+'\n'+r'$r\sin\theta\;\frac{\partial \Omega}{\partial t}$', pad=20)
 # axs[1].set_xlabel('Time (years)')
-axs[1].set_ylabel('Latitude')
 axs[1].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 axs[1].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 plt.colorbar(axs[1].collections[0], ax=axs[1], orientation='vertical', label='(m/s$^2$)')
@@ -155,6 +167,7 @@ _vm = np.nanmax(np.abs(RS))
 axs[2].pcolormesh(t_cm, lat, RS.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
 axs[2].set_title('Reynolds Stress from modes'+'\n'+r'$\sum_k Q_{\theta\phi,k}$', pad=20)
 plt.colorbar(axs[2].collections[0], ax=axs[2], orientation='vertical', label='(m$^2$/s$^2$)')
+axs[2].set_ylabel('Latitude')
 
 axs[3].pcolormesh(t_cm, lat, -(RS_grad).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
 axs[3].set_title('Acceleration from modes'+'\n'+r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta \sum_k Q_{\theta\phi,k} \right]$', pad=20)
@@ -176,3 +189,5 @@ axs[5].set_xlabel('Time (years)')
 plt.tight_layout()
 plt.savefig('/scratch/seismo/mandowara/2025_07/zonalFlows_vs_RS_GH32.pdf', bbox_inches='tight')
 plt.show()
+
+# %%
