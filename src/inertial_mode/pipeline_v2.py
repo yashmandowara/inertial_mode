@@ -293,8 +293,28 @@ def calculate_vort_and_div_shtns(up, ut, colat, lon, lmax, mmax, Rsun=6.9634e8):
 
     Parameters
     ----------
+    up : 4D numpy.array
+        east-west velocity as a function of (time, depth,
+        latitude, longitude)
+    ut : 4D numpy.array
+        north-south velocity as a function of (time, depth,
+        latitude, longitude)
+    colat : 1D numpy.array
+        colatitude grid in degrees
+    lon : 1D numpy.array
+        longitude grid in degrees
+    lmax : int
+        maximum spherical harmonic degree for the transform
+    mmax : int
+        maximum spherical harmonic order for the transform
+    Rsun : float
+        solar radius in meters
     Returns
     -------
+    data_vort : 4D numpy.array
+        radial vorticity in units of 1/second
+    data_div : 4D numpy.array
+        horizontal divergence in units of 1/second
     """
     # valid_points = np.isfinite(up)
     assert (np.isfinite(up)==np.isfinite(ut)).all()
