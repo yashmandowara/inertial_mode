@@ -60,9 +60,9 @@ lat_val = trim_empty_lats(up)
 
 # %%
 # ==> parameters <==
-lat_lims = [-85,85] # latitude limits for the SVD analysis, DO NOT CHANGE
+lat_lims = [-80,80] # latitude limits for the SVD analysis, Preferred ranges: HL modes: [-80,80]; other modes: [-72.5,72.5]
 m    = 2    # longitudinal wavenumber
-comp = 'p+' # 'p' or 't' for u_phi or u_theta, respectively | '-' or '+' for anti-symmetric or symmetric modes
+comp = 'p+' # 'p' or 't' for u_phi or u_theta, respectively | '-' or '+' for anti-symmetric or symmetric modes | 'p+' and 't-' are equivalent, as are 'p-' and 't+'
 filtr= 30   # frequency filter range, in nHz, DO NOT CHANGE
 nu0  = -180  # central frequency
 freq_filt = [nu0-filtr, nu0+filtr]
@@ -125,8 +125,10 @@ ut_ef2d = get_eigenfunction_2d(ut_ef[r_idx], m ,lon)
 up_ef2d = get_eigenfunction_2d(up_ef[r_idx], m ,lon)
 qxy = np.mean(ut_ef2d * up_ef2d, axis=-1)
 
+vort, div = calculate_vort_and_div_shtns(up_ef2d[None,None], ut_ef2d[None,None], 90.-lat, lon, lmmax=30, mmax=30)
+
 # save results
-np.savez(fname, up_ef=up_ef, ut_ef=ut_ef, lat=lat, lon=lon, qxy=qxy, time_dep=time_dep, s=singular_values, freq_bins=freq[freq_filt_idx], t=t, nu0=nu0, filtr=filtr, crit_lat=crit_lat, ut_ef2d=ut_ef2d, up_ef2d=up_ef2d)
+np.savez(fname, up_ef=up_ef, ut_ef=ut_ef, lat=lat, lon=lon, qxy=qxy, time_dep=time_dep, s=singular_values, freq_bins=freq[freq_filt_idx], t=t, nu0=nu0, filtr=filtr, crit_lat=crit_lat, ut_ef2d=ut_ef2d, up_ef2d=up_ef2d, vort=vort, div=div)
 print(fname, 'saved!')
 
 # %%
