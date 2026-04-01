@@ -159,54 +159,7 @@ RS_full_grad[:, abs(lat)>85.] = np.nan
 
 # %%
 ### butterfly diagram
-
-# #!/usr/bin/env python3
-# from astropy.wcs import WCS
-# from matplotlib.ticker import MaxNLocator
-
-# def imshow1(ax, img, h):
-#     ny, nx = img.shape
-#     [xl,xh], [yl,yh] = WCS(h).wcs_pix2world([0.5, nx+0.5], [0.5, ny+0.5], 1)
-#     im = ax.imshow(img, origin='lower', interpolation='nearest', aspect='auto',
-#               clim=clim, cmap='gray', extent=[xl, xh, yl, yh])
-#     print (yl, yh, xl, xh)
-#     # ax.tick_params(axis='y', which='minor', left=False, right=False)
-#     # yticks = [-90,-60,-45,-30,-15,0,15,30,45,60,90]
-#     # ax.set_yticks(np.sin(np.deg2rad(yticks)))
-#     # ax.set_yticklabels(['$%g\\degree$' % (v) for v in yticks])
-#     # ax.set_ylim(-1,1)
-#     # ax.set_ylabel('Latitude')
-#     # ax.set_title(title)
-#     # l, b, w, h = ax.get_position().bounds
-#     # cax = fig.add_axes([l+1.03*w, b, 0.02*w, h])
-#     # fig.colorbar(im, cax=cax, ticks=MaxNLocator(nbins=2, symmetric=True))
-#     # cax.set_title('$B_r$ [G]', fontsize='medium')
-
-# clim = (-10,10)
-
-# infile = '/scratch/seismo/mandowara/dwn/data/Br_reduced.fits'
-# hdus = fits.open(infile)
-
-# cdelt1_orig = 27.2753/3600
-# cdelt1_bin = 27.2753/36
-
-# # imshow1(axs[1], hdus['rebin'].data, hdus['rebin'].header,
-# #         f"Rebin $B_r$ (hmi.b_synoptic) from {cdelt1_orig:.4f} to {cdelt1_bin:.4f} day/pix\n($0.1\\degree\\rightarrow10\\degree$/pix in Carrington longitude)")
-
-# Br_syn = np.asarray(hdus['daily-sampling'].data)
-
-# x = np.linspace(2010.39, 2024.8, hdus['daily-sampling'].data.shape[1])
-# y = np.rad2deg(np.arcsin(np.linspace(-1, 1, hdus['daily-sampling'].data.shape[0])))
-# axs[2].pcolormesh(x, y, Br_syn, rasterized=True, cmap='jet', shading='auto', vmax=10, vmin=-10)
-# plt.colorbar(axs[2].collections[0], ax=axs[2], orientation='vertical', label='(G)')
-
-# # overlay contours of Br_syn on the pcolormesh in axs[2]
-# levels = np.linspace(-10, 10, 11)  # match pcolormesh vmin/vmax
-# cs = axs[2].contour(x, y, Br_syn, levels=levels, colors='k', linewidths=0.6, alpha=0.8)
-# # emphasize zero contour
-# axs[2].contour(x, y, Br_syn, levels=[0.0], colors='white', linewidths=1.2, alpha=0.9, linestyles='-')
-# # optional: label a subset of contour lines
-# axs[2].clabel(cs, fmt='%g', fontsize=8, inline=True)
+## Data from yuto
 
 npz = np.load('/data/seismo/mandowara/ext_data/bfly_smoothed.npz')
 year = npz['arr_0']
@@ -231,16 +184,12 @@ levels = [0.025]
 
 _vm = np.nanmax(np.abs(RS))
 axs[0].pcolormesh(t_cm, lat, RS.T, cmap=cmap_custom, shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
-# axs[0].set_title('(a) Reynolds Stress from modes'+'\n'+r'$Q_{\theta\phi}^{\rm mode}$', pad=20)
-# two-line title with different font sizes
 axs[0].text(0.5, 1.18, '(a) Reynolds Stress from modes', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
 axs[0].text(0.5, 1.03, r'$Q_{\theta\phi}^{\rm mode}$', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='(m$^2$/s$^2$)')
 axs[0].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
 axs[1].pcolormesh(t_cm, lat, 1e7* RS_grad.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
-# axs[1].set_title('(b) Acceleration from modes'+'\n'+r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm mode} \right]$', pad=20)
-# two-line title with different font sizes
 axs[1].text(0.5, 1.18, '(b) Acceleration from modes', transform=axs[1].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
 axs[1].text(0.5, 1.03, r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm mode} \right]$', transform=axs[1].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 axs[1].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
@@ -249,16 +198,12 @@ axs[1].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,a
 
 axs[2].pcolormesh(t_rsfull, lat, rs_full_sm.T, cmap=cmap_custom, shading='auto', rasterized=True, vmax=_vm, vmin=-_vm)
 plt.colorbar(axs[2].collections[0], ax=axs[2], orientation='vertical', label='(m$^2$/s$^2$)')
-# axs[2].set_title('(c) Total Reynolds Stress'+'\n'+r'$Q_{\theta\phi}^{\rm tot}$', pad=20)
-# two-line title with different font sizes
 axs[2].text(0.5, 1.18, '(c) Total Reynolds Stress', transform=axs[2].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
 axs[2].text(0.5, 1.03, r'$Q_{\theta\phi}^{\rm tot}$', transform=axs[2].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 axs[2].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
 axs[3].pcolormesh(t_rsfull, lat, 1e7* RS_full_grad.T, cmap='bwr', shading='auto', rasterized=True, vmax=_vm_der, vmin=-_vm_der)
 plt.colorbar(axs[3].collections[0], ax=axs[3], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
-# axs[3].set_title('(d) Total Reynolds Stress Acceleration'+'\n'+r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm tot} \right]$', pad=20)
-# two-line title with different font sizes
 axs[3].text(0.5, 1.18, '(d) Total Reynolds Stress Acceleration', transform=axs[3].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
 axs[3].text(0.5, 1.03, r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm tot} \right]$', transform=axs[3].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 axs[3].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
@@ -292,18 +237,19 @@ _vm_der = 1
 RS_mr = RS - np.nanmean(RS, axis=0)[None,:]  # remove temporal mean to focus on oscillatory component
 _vm = np.nanmax(np.abs(RS_mr))
 axs[0].pcolormesh(t_cm, lat, RS_mr.T, cmap=cmap_custom, shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
-# axs[0].set_title('Reynolds Stress from modes'+'\n'+r'$\delta_t Q_{\theta\phi}^{\rm mode}$', pad=20)
-# two-line title with different font sizes
 axs[0].text(0.5, 1.18, '(a) Reynolds Stress from modes', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
 axs[0].text(0.5, 1.03, r'$\delta_t Q_{\theta\phi}^{\rm mode}$', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='(m$^2$/s$^2$)')
 axs[0].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
+# #### the results are same, no need to do it again
+# # RS_grad_mr = np.zeros_like(RS_mr)
+# # for j in range(RS_mr.shape[0]):
+# #     RS_grad_mr[j] = -np.gradient(RS_mr[j]*(np.sin(colat_rad))**2, colat_rad, edge_order=1)/((np.sin(colat_rad))**2 *Rsun*r[r_idx])
+# # RS_grad_mr[:, abs(lat)>85.] = np.nan
 
 RS_grad_mr = RS_grad - np.nanmean(RS_grad, axis=0)[None,:]  # remove temporal mean to focus on oscillatory component
 axs[1].pcolormesh(t_cm, lat, 1e7 * RS_grad_mr.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
-# axs[1].set_title('Acceleration from modes'+'\n'+r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta \delta_t Q_{\theta\phi}^{\rm mode} \right]$', pad=20)
-# two-line title with different font sizes
 axs[1].text(0.5, 1.18, '(b) Acceleration from modes', transform=axs[1].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
 axs[1].text(0.5, 1.03, r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta \delta_t Q_{\theta\phi}^{\rm mode} \right]$', transform=axs[1].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 plt.colorbar(axs[1].collections[0], ax=axs[1], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
@@ -313,8 +259,6 @@ axs[1].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,a
 rs_full_sm_mr = rs_full_sm - np.nanmean(rs_full_sm, axis=0)[None,:]  # remove temporal mean to focus on oscillatory component
 axs[2].pcolormesh(t_rsfull, lat, rs_full_sm_mr.T, cmap=cmap_custom, shading='auto', rasterized=True, vmax=_vm, vmin=-_vm)
 plt.colorbar(axs[2].collections[0], ax=axs[2], orientation='vertical', label='(m$^2$/s$^2$)')
-# axs[2].set_title('Total Reynolds Stress'+'\n'+r'$\delta_t Q_{\theta\phi}^{\rm tot}$', pad=20)
-# two-line title with different font sizes
 axs[2].text(0.5, 1.18, '(c) Total Reynolds Stress', transform=axs[2].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
 axs[2].text(0.5, 1.03, r'$\delta_t Q_{\theta\phi}^{\rm tot}$', transform=axs[2].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 axs[2].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
@@ -323,8 +267,6 @@ axs[2].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,a
 RS_full_grad_mr = RS_full_grad - np.nanmean(RS_full_grad, axis=0)[None,:]  # remove temporal mean to focus on oscillatory component
 axs[3].pcolormesh(t_rsfull, lat, 1e7 * RS_full_grad_mr.T, cmap='bwr', shading='auto', rasterized=True, vmax=_vm_der, vmin=-_vm_der)
 plt.colorbar(axs[3].collections[0], ax=axs[3], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
-# axs[3].set_title('Total Reynolds Stress Acceleration'+'\n'+r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta\delta_t Q_{\theta\phi}^{\rm tot} \right]$', pad=20)
-# two-line title with different font sizes
 axs[3].text(0.5, 1.18, '(d) Total Reynolds Stress Acceleration', transform=axs[3].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
 axs[3].text(0.5, 1.03, r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta\delta_t Q_{\theta\phi}^{\rm tot} \right]$', transform=axs[3].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 axs[3].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
@@ -333,9 +275,6 @@ axs[3].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,a
 _vm = 4
 axs[4].set_ylim(-90,90)
 axs[4].pcolormesh(tmesh_years, latMesh[1:-1], 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*om_varsm)[:,1:-1].T, cmap='jet', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
-# axs[4].set_title('Rotation rate'+'\n'+r'$\Omega/2\pi$', pad=20)
-# axs[4].set_title('Rotation rate'+'\n'+r'$R_\odot\sin\theta \delta_t\Omega$', pad=20)
-# two-line title with different font sizes
 axs[4].text(0.5, 1.18, '(e) Zonal Flows', transform=axs[4].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
 axs[4].text(0.5, 1.03, r'$R_\odot\sin\theta \delta_t\Omega$', transform=axs[4].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 plt.colorbar(axs[4].collections[0], ax=axs[4], orientation='vertical', label='(m/s)')
@@ -344,8 +283,6 @@ axs[4].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,a
 
 dom_var_mr = dom_var - np.nanmean(dom_var, axis=0)[None,:]  # remove temporal mean to focus on oscillatory component
 axs[5].pcolormesh(tmesh_years, latMesh, 1e7 * 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*dom_var_mr).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
-# axs[5].set_title('Zonal Acceleration'+'\n'+r'$R_\odot\sin\theta\;\frac{\partial \Omega}{\partial t}$', pad=20)
-# two-line title with different font sizes
 axs[5].text(0.5, 1.18, '(f) Zonal Acceleration', transform=axs[5].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
 axs[5].text(0.5, 1.03, r'$R_\odot\sin\theta\;\frac{\partial \Omega}{\partial t}$', transform=axs[5].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 plt.colorbar(axs[5].collections[0], ax=axs[5], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
