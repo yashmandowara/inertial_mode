@@ -15,6 +15,9 @@ def math_ticklabel2(val, pos):
 def mathdegree_ticklabel(val, pos):
     return f"${val}\\degree$"
 
+def mathdegree_ticklabel0(val, pos):
+    return f"${int(val)}\\degree$"
+
 
 class MaxTwoDecimalAutoLocator(Locator):
     """
