@@ -198,7 +198,7 @@ for f in ffiles:
 
 # %%
 
-fig, axs = plt.subplots(3, 1, figsize=(5, 10), sharey=True, sharex=True)
+fig, axs = plt.subplots(3, 1, figsize=(4, 9), sharey=True, sharex=True)
 axs[0].pcolormesh(t, lat, RS_svd[:,r_idx].T, cmap='bwr', shading='auto', vmin=-80,vmax=80, rasterized=True)
 axs[0].set_title('Reynolds Stress (SVD)')
 # axs[0].set_xlabel('Time (years)')
@@ -227,7 +227,7 @@ axs[2].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 axs[2].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/modepower&RS_fromSVD_vs_Br.pdf', bbox_inches='tight')
+fig.savefig('/scratch/seismo/mandowara/2025_07/modepower&RS_fromSVD_vs_Br.pdf', bbox_inches='tight')
 plt.show()
 
 # %%
