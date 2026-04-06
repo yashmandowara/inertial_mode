@@ -198,7 +198,7 @@ for f in ffiles:
 
 # %%
 
-fig, axs = plt.subplots(3, 1, figsize=(4, 9), sharey=True, sharex=True)
+fig, axs = plt.subplots(3, 1, figsize=(4, 8), sharey=True, sharex=True)
 axs[0].pcolormesh(t, lat, RS_svd[:,r_idx].T, cmap='bwr', shading='auto', vmin=-80,vmax=80, rasterized=True)
 axs[0].set_title('Reynolds Stress (SVD)')
 # axs[0].set_xlabel('Time (years)')
@@ -228,6 +228,40 @@ axs[2].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 
 plt.tight_layout()
 fig.savefig('/scratch/seismo/mandowara/2025_07/modepower&RS_fromSVD_vs_Br.pdf', bbox_inches='tight')
+plt.show()
+
+# %%
+
+fig, axs = plt.subplots(3, 1, figsize=(4, 8), sharey=True, sharex=True)
+axs[0].pcolormesh(t, lat, RS_svd[:,r_idx].T, cmap='bwr', shading='auto', vmin=-80,vmax=80, rasterized=True)
+axs[0].set_title('Reynolds Stress (SVD)')
+# axs[0].set_xlabel('Time (years)')
+axs[0].set_ylabel('Latitude')
+plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='(m$^2$/s$^2$)')
+
+axs[1].pcolormesh(t, lat, power_svd[:,r_idx].T, cmap='Greys', shading='auto', vmin=0,vmax=500, rasterized=True)
+axs[1].set_title('Mode Power (SVD)')
+# axs[1].set_xlabel('Time (years)')
+axs[1].set_ylabel('Latitude')
+plt.colorbar(axs[1].collections[0], ax=axs[1], orientation='vertical', label='(m$^2$/s$^2$)')
+
+axs[2].pcolormesh(x, y, 0.5*(Br_syn-Br_syn[::-1]), rasterized=True, cmap='jet', shading='auto', vmax=10, vmin=-10)
+axs[2].set_title('$B_r$ Synoptic Map')
+axs[2].set_xlabel('Time (years)')
+axs[2].set_ylabel('Latitude')
+cbar = plt.colorbar(axs[2].collections[0], ax=axs[2], orientation='vertical', label='(G)')
+cbar_ticks = np.linspace(-10, 10, 5)  # choose tick locations manually
+cbar.set_ticks(cbar_ticks)
+# cbar.set_ticklabels([f"{t:.0f}" for t in cbar_ticks])
+
+axs[2].set_yticks(np.arange(-90, 91, 30))
+axs[2].set_ylim(-75,75)
+
+axs[2].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+axs[2].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+
+plt.tight_layout()
+fig.savefig('/scratch/seismo/mandowara/2025_07/modepower&RS_fromSVD_vs_Br_antisym.pdf', bbox_inches='tight')
 plt.show()
 
 # %%
