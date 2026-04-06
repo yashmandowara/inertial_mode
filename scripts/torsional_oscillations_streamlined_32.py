@@ -179,7 +179,7 @@ bfly = npz['arr_2']
 fig, axs = plt.subplots(2, 2, figsize=(10, 8), sharex=True, sharey=True)
 axs = axs.ravel()
 
-_vm_der = 4
+_vm_der = 2
 levels = [0.025]
 
 _vm = np.nanmax(np.abs(RS))
@@ -214,7 +214,7 @@ for a in axs:
                 linewidth=2, alpha=0.8, zorder=5)
     a.add_patch(ell)
 
-axs[0].set_xlim(t.min(), t.max())
+axs[0].set_xlim(t_new.min(), t_new.max())
 axs[0].set_yticks(np.arange(-90,91,30))
 axs[0].set_ylabel('Latitude')
 axs[2].set_ylabel('Latitude')
@@ -299,7 +299,7 @@ for a in [axs[1], axs[3], axs[5]]:
     a.plot([2017.5, 2024], [-30, 0], color='dimgrey', linewidth=2)
     a.plot([2014.5, 2022.5], [90, 55], color='dimgrey', linewidth=2)
 
-axs[0].set_xlim(t.min(), t.max())
+axs[0].set_xlim(t_new.min(), t_new.max())
 axs[4].set_yticks(np.arange(-90,91,30))
 axs[0].set_ylabel('Latitude')
 axs[2].set_ylabel('Latitude')
