@@ -226,5 +226,8 @@ axs[2].set_ylim(-75,75)
 axs[2].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 axs[2].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 
+plt.tight_layout()
+plt.savefig('/scratch/seismo/mandowara/2025_07/modepower&RS_fromSVD_vs_Br.pdf', bbox_inches='tight')
+plt.show()
 
 # %%
