@@ -41,21 +41,12 @@ def gaussian_filter_nan(data, sigma, axes):
 # %%
 
 r_idx = -1
-inp= '/scratch/seismo/mandowara/HMIRDA05'
-lon_stony= np.load(inp+'/metadata.npz')['loncm']
-lat = np.load(inp+'/metadata.npz')['lat']
-t = np.load(inp+'/metadata.npz')['t_mid_dec']
-r = np.load(inp+'/metadata.npz')['r']
-
-up_stony = fits.getdata(inp+'/BBux_stony_intp.fits')
-ut_stony = -fits.getdata(inp+'/BBuy_stony_intp.fits')
-ut_stony = expand_grid_all_lats(ut_stony, lat)[0]
-up_stony, lat, colat = expand_grid_all_lats(up_stony, lat)
-# up_stony[...,abs(lon_stony)>30] = np.nan
-# ut_stony[...,abs(lon_stony)>30] = np.nan
-up_stony, ut_stony = up_stony[:,r_idx], ut_stony[:,r_idx]
+up, ut, lat, lon, r, t, dt = read_flowmaps('hmi_rda_05_new_300')
+ut = expand_grid_all_lats(ut, lat)[0]
+up, lat, colat = expand_grid_all_lats(up, lat)
+up, ut, r = up[:,r_idx][:,None], ut[:,r_idx][:,None], r[r_idx][None]
 colat_rad = np.deg2rad(colat)
-nt, nlat, nlon = up_stony.shape
+nt, nr, nlat, nlon = up.shape
 lat_val = abs(lat)<=85.
 
 # %%
@@ -122,10 +113,10 @@ RS_grad[:, abs(lat)>85.] = np.nan
 
 # %%
 
-##### up_stony = (up_stony + up_stony[:,:,::-1])/2.
+##### up = (up + up[:,:,::-1])/2.
 
 #### Zonal flows from rda maps
-# up_sym = np.nanmean(np.concatenate((up_stony, up_stony[:,:,::-1]), axis=1), axis=1)
+# up_sym = np.nanmean(np.concatenate((up, up[:,:,::-1]), axis=1), axis=1)
 # osc = np.nanmean(up_sym, axis=-1)-np.nanmean(up_sym, axis=(0,-1))[None]
 # osc_sm = np.nanmean(osc[:192*(nt//192)].reshape(nt//192,192,nlat), axis=1)  # average in 72-day bins
 # osc_sm = gaussian_filter_nan(osc_sm, sigma=(5,1), axes=(0,1))
@@ -133,16 +124,16 @@ RS_grad[:, abs(lat)>85.] = np.nan
 
 ### averaging flows over small time intervals to reduce noise and contribution from things like supergranulation and torsional oscillations
 factor_syn = 4
-up_stony_new = np.nanmean(up_stony[:factor_syn*(nt//factor_syn)].reshape(nt//factor_syn, factor_syn, nlat, nlon), axis=1)
-ut_stony_new = np.nanmean(ut_stony[:factor_syn*(nt//factor_syn)].reshape(nt//factor_syn, factor_syn, nlat, nlon), axis=1)
+up_new = np.nanmean(up[:factor_syn*(nt//factor_syn)].reshape(nt//factor_syn, factor_syn, nlat, nlon), axis=1)
+ut_new = np.nanmean(ut[:factor_syn*(nt//factor_syn)].reshape(nt//factor_syn, factor_syn, nlat, nlon), axis=1)
 t_new = np.nanmean(t[:factor_syn*(nt//factor_syn)].reshape(nt//factor_syn, factor_syn), axis=1)
 nt_new = len(t_new)
 
 # ### removing longitude average to reduce the contribution from the mean flow (Zonal flows and Meridional circulation) and focus on the oscillatory component
-# up_stony_new = up_stony_new - np.nanmean(up_stony_new, axis=-1, keepdims=True)
-# ut_stony_new = ut_stony_new - np.nanmean(ut_stony_new, axis=-1, keepdims=True)
+# up_new = up_new - np.nanmean(up_new, axis=-1, keepdims=True)
+# ut_new = ut_new - np.nanmean(ut_new, axis=-1, keepdims=True)
 
-rs_full = np.nanmean(up_stony_new * ut_stony_new, axis=-1)  # Reynolds stress proxy, dimensions: [t,lat]
+rs_full = np.nanmean(up_new * ut_new, axis=-1)  # Reynolds stress proxy, dimensions: [t,lat]
 # mask_rsfull = np.isnan(rs_full)
 factor_72 = int(192/factor_syn)
 rs_full_sm1 = np.nanmean(rs_full[:factor_72*(nt_new//factor_72)].reshape(nt_new//factor_72,factor_72,nlat), axis=1)  # average in 72-day bins
@@ -179,7 +170,7 @@ bfly = npz['arr_2']
 fig, axs = plt.subplots(2, 2, figsize=(10, 8), sharex=True, sharey=True)
 axs = axs.ravel()
 
-_vm_der = 2
+_vm_der = 3
 levels = [0.025]
 
 _vm = np.nanmax(np.abs(RS))
@@ -232,7 +223,7 @@ plt.show()
 fig, axs = plt.subplots(3, 2, figsize=(10, 12), sharex=True, sharey=True)
 axs = axs.ravel()
 
-_vm_der = 1
+_vm_der = 1.5
 
 RS_mr = RS - np.nanmean(RS, axis=0)[None,:]  # remove temporal mean to focus on oscillatory component
 _vm = np.nanmax(np.abs(RS_mr))
