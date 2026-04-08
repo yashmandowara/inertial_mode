@@ -139,51 +139,7 @@ pu = pup + put
 plt.pcolormesh(t, lat, np.nanmean(pu, axis=(1,-1)).T, cmap='Greys', shading='auto', vmin=0,vmax=200, rasterized=True)
 plt.colorbar(label='(m$^2$/s$^2$)')
 
-# %%
 
-fig, axs = plt.subplots(2, 1, figsize=(5, 8), sharey=True, sharex=True)
-axs[0].pcolormesh(t, lat, np.nanmean(pu, axis=(1,-1)).T, cmap='hot_r', shading='auto', vmin=0,vmax=800, rasterized=True)
-axs[0].set_title('Mode Power')
-# axs[0].set_xlabel('Time (years)')
-axs[0].set_ylabel('Latitude')
-plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='(m$^2$/s$^2$)')
-
-axs[1].pcolormesh(x, y, Br_syn, rasterized=True, cmap='jet', shading='auto', vmax=10, vmin=-10)
-axs[1].set_title('$B_r$ Synoptic Map')
-axs[1].set_xlabel('Time (years)')
-axs[1].set_ylabel('Latitude')
-cbar = plt.colorbar(axs[1].collections[0], ax=axs[1], orientation='vertical', label='(G)')
-cbar_ticks = np.linspace(-10, 10, 5)  # choose tick locations manually
-cbar.set_ticks(cbar_ticks)
-# cbar.set_ticklabels([f"{t:.0f}" for t in cbar_ticks])
-
-axs[1].set_yticks(np.arange(-90, 91, 30))
-axs[1].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
-axs[1].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
-# %%
-
-
-fig, axs = plt.subplots(2, 1, figsize=(5, 8), sharey=True, sharex=True)
-axs[0].pcolormesh(t, lat, np.nanmean(pu, axis=(1,-1)).T, cmap='hot_r', shading='auto', vmin=0,vmax=400, rasterized=True)
-axs[0].set_title('Mode Power')
-# axs[0].set_xlabel('Time (years)')
-axs[0].set_ylabel('Latitude')
-plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='(m$^2$/s$^2$)')
-
-axs[1].pcolormesh(x, y, Br_syn, rasterized=True, cmap='jet', shading='auto', vmax=10, vmin=-10)
-axs[1].set_title('$B_r$ Synoptic Map')
-axs[1].set_xlabel('Time (years)')
-axs[1].set_ylabel('Latitude')
-cbar = plt.colorbar(axs[1].collections[0], ax=axs[1], orientation='vertical', label='(G)')
-cbar_ticks = np.linspace(-10, 10, 5)  # choose tick locations manually
-cbar.set_ticks(cbar_ticks)
-# cbar.set_ticklabels([f"{t:.0f}" for t in cbar_ticks])
-
-axs[1].set_yticks(np.arange(-90, 91, 30))
-axs[1].set_ylim(-75,75)
-
-axs[1].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
-axs[1].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 # %%
 
 RS_svd = 0
@@ -198,8 +154,16 @@ for f in ffiles:
 
 # %%
 
+bin_factor = 192 # use 192 for 72 days -- bins else 1
+RS_plot = np.nanmean(np.reshape(RS_svd[:(nt//bin_factor)*bin_factor,r_idx], (nt//bin_factor, bin_factor, nlat)), axis=(1))
+power_plot = np.nanmean(np.reshape(power_svd[:(nt//bin_factor)*bin_factor,r_idx], (nt//bin_factor, bin_factor, nlat)), axis=(1))
+t_plot = np.mean(np.reshape(t[:(nt//bin_factor)*bin_factor], (nt//bin_factor, bin_factor)), axis=1)
+
+
+# %%
+
 fig, axs = plt.subplots(3, 1, figsize=(4, 8), sharey=True, sharex=True)
-axs[0].pcolormesh(t, lat, RS_svd[:,r_idx].T, cmap='bwr', shading='auto', vmin=-80,vmax=80, rasterized=True)
+axs[0].pcolormesh(t_plot, lat, RS_plot.T, cmap='bwr', shading='auto', vmin=-80,vmax=80, rasterized=True)
 axs[0].set_title('(a) Reynolds Stress')
 # axs[0].set_xlabel('Time (years)')
 axs[0].set_ylabel('Latitude')
@@ -207,7 +171,7 @@ cbar0 = plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical')
 cbar0.set_label('(m$^2$/s$^2$)', fontsize=10)
 cbar0.ax.tick_params(labelsize=9)
 
-axs[1].pcolormesh(t, lat, power_svd[:,r_idx].T, cmap='Greys', shading='auto', vmin=0,vmax=500, rasterized=True)
+axs[1].pcolormesh(t_plot, lat, power_plot.T, cmap='Greys', shading='auto', vmin=0,vmax=500, rasterized=True)
 axs[1].set_title('(b) Mode Power')
 # axs[1].set_xlabel('Time (years)')
 axs[1].set_ylabel('Latitude')
@@ -236,7 +200,7 @@ plt.show()
 # %%
 
 fig, axs = plt.subplots(3, 1, figsize=(4, 8), sharey=True, sharex=True)
-axs[0].pcolormesh(t, lat, RS_svd[:,r_idx].T, cmap='bwr', shading='auto', vmin=-80,vmax=80, rasterized=True)
+axs[0].pcolormesh(t_plot, lat, RS_plot.T, cmap='bwr', shading='auto', vmin=-80,vmax=80, rasterized=True)
 axs[0].set_title('(a) Reynolds Stress')
 # axs[0].set_xlabel('Time (years)')
 axs[0].set_ylabel('Latitude')
@@ -244,7 +208,7 @@ cbar0 = plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical')
 cbar0.set_label('(m$^2$/s$^2$)', fontsize=10)
 cbar0.ax.tick_params(labelsize=9)
 
-axs[1].pcolormesh(t, lat, power_svd[:,r_idx].T, cmap='Greys', shading='auto', vmin=0,vmax=500, rasterized=True)
+axs[1].pcolormesh(t_plot, lat, power_plot.T, cmap='Greys', shading='auto', vmin=0,vmax=500, rasterized=True)
 axs[1].set_title('(b) Mode Power')
 # axs[1].set_xlabel('Time (years)')
 axs[1].set_ylabel('Latitude')
