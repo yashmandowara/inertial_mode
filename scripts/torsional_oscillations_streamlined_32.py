@@ -81,7 +81,37 @@ t_days = (time_dt - epoch).astype('timedelta64[D]').astype(int)
 tmesh = t_days  # in days since 1977-01-01 (replace existing tmesh if desired)
 tmesh_years = t_days / 365.25 + 1977  # in fractional years
 
-dom_var = np.gradient(om_varsm, tmesh_years*365.25*86400, axis=0, edge_order=2)  # convert from per day to per second
+# dom_var = np.gradient(om_varsm, tmesh_years*365.25*86400, axis=0, edge_order=2)
+
+# compute time step (seconds) assuming roughly uniform sampling
+Nt = om_varsm.shape[0]
+t_seconds = (tmesh_years - tmesh_years[0]) * 365.25 * 86400.0
+Dt = np.median(np.diff(t_seconds))
+# uniform_time = np.arange(Nt) * dt
+
+# # fill NaNs along time for each latitude by linear interpolation (required for FFT)
+# om_filled = om_varsm.copy().astype(float)
+# for j in range(om_filled.shape[1]):
+#     col = om_filled[:, j]
+#     good = np.isfinite(col)
+#     if good.sum() == 0:
+#         continue
+#     if good.sum() < Nt:
+#         om_filled[:, j] = np.interp(uniform_time, uniform_time[good], col[good])
+
+# FFT-based time derivative: d/dt <-> (i*omega) * FFT
+fft_data = np.fft.fft(om_var, axis=0)
+freqs = np.fft.fftfreq(Nt, d=Dt)            # cycles per second
+omega = 2.0 * np.pi * freqs                 # angular frequency (rad/s)
+deriv_fft = (1j * omega)[:, None] * fft_data
+mask = abs(freqs) <= 1/(3*365.25*86400)  # optional: low-pass filter to remove high-frequency noise (e.g., periods shorter than 5 years)
+deriv_fft[~mask, :] = 0
+
+dom_var_fft = np.fft.ifft(deriv_fft, axis=0).real  # time derivative (units: same / s)
+
+# replace/keep both versions if desired
+dom_var = dom_var_fft
+
 
 # %%
 
@@ -155,138 +185,57 @@ year = npz['arr_0']
 latdeg = npz['arr_1']
 bfly = npz['arr_2']
 
-# bfly[:, abs(latdeg)>75.] = 0.
-
-# bfly_sm = gaussian_filter(bfly, sigma=(1.4,0.7), axes=(0,1))
-# bfly_sm = gaussian_filter(bfly_sm, sigma=(500), axes=(0))
-
-# plt.pcolormesh(year,latdeg,bfly.T,cmap=cmap,vmin=0,vmax=0.6)
-
-
-# %%
-
-fig, axs = plt.subplots(2, 2, figsize=(10, 8), sharex=True, sharey=True)
-axs = axs.ravel()
-
-_vm_der = 3
-levels = [0.025]
-
-_vm = np.nanmax(np.abs(RS))
-axs[0].pcolormesh(t_cm, lat, RS.T, cmap=cmap_custom, shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
-axs[0].text(0.5, 1.18, '(a) Reynolds Stress from modes', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[0].text(0.5, 1.03, r'$Q_{\theta\phi}^{\rm mode}$', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
-plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='(m$^2$/s$^2$)')
-axs[0].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
-
-axs[1].pcolormesh(t_cm, lat, 1e7* RS_grad.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
-axs[1].text(0.5, 1.18, '(b) Acceleration from modes', transform=axs[1].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[1].text(0.5, 1.03, r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm mode} \right]$', transform=axs[1].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
-axs[1].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
-plt.colorbar(axs[1].collections[0], ax=axs[1], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
-axs[1].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
-
-axs[2].pcolormesh(t_rsfull, lat, rs_full_sm.T, cmap=cmap_custom, shading='auto', rasterized=True, vmax=_vm, vmin=-_vm)
-plt.colorbar(axs[2].collections[0], ax=axs[2], orientation='vertical', label='(m$^2$/s$^2$)')
-axs[2].text(0.5, 1.18, '(c) Total Reynolds Stress', transform=axs[2].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[2].text(0.5, 1.03, r'$Q_{\theta\phi}^{\rm tot}$', transform=axs[2].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
-axs[2].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
-
-axs[3].pcolormesh(t_rsfull, lat, 1e7* RS_full_grad.T, cmap='bwr', shading='auto', rasterized=True, vmax=_vm_der, vmin=-_vm_der)
-plt.colorbar(axs[3].collections[0], ax=axs[3], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
-axs[3].text(0.5, 1.18, '(d) Total Reynolds Stress Acceleration', transform=axs[3].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[3].text(0.5, 1.03, r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm tot} \right]$', transform=axs[3].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
-axs[3].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
-
-for a in axs:
-    ell = Ellipse((2019, 75), width=7, height=25,
-                angle=0, edgecolor='dimgrey', facecolor='none',
-                linewidth=2, alpha=0.8, zorder=5)
-    a.add_patch(ell)
-
-axs[0].set_xlim(t_new.min(), t_new.max())
-axs[0].set_yticks(np.arange(-90,91,30))
-axs[0].set_ylabel('Latitude')
-axs[2].set_ylabel('Latitude')
-axs[2].set_xlabel('Time (years)')
-axs[3].set_xlabel('Time (years)')
-axs[3].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
-axs[3].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
-
-plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/RS_derivative_22.pdf', bbox_inches='tight')
-plt.show()
-
 # %%
 
 fig, axs = plt.subplots(3, 2, figsize=(10, 12), sharex=True, sharey=True)
 axs = axs.ravel()
 
-_vm_der = 1.5
+_vm_der = 3
+levels = [0.025]
 
-RS_mr = RS - np.nanmean(RS, axis=0)[None,:]  # remove temporal mean to focus on oscillatory component
-_vm = np.nanmax(np.abs(RS_mr))
-axs[0].pcolormesh(t_cm, lat, RS_mr.T, cmap=cmap_custom, shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
-axs[0].text(0.5, 1.18, '(a) Reynolds Stress from modes', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[0].text(0.5, 1.03, r'$\delta_t Q_{\theta\phi}^{\rm mode}$', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
-plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='(m$^2$/s$^2$)')
+_vm = 4
+axs[0].pcolormesh(tmesh_years, latMesh[1:-1], 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*om_varsm)[:,1:-1].T, cmap='jet', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
+axs[0].text(0.5, 1.18, '(a) Zonal Flows', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
+axs[0].text(0.5, 1.03, r'$R_\odot\sin\theta \delta_t\Omega$', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
+plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='(m/s)')
 axs[0].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
-# #### the results are same, no need to do it again
-# # RS_grad_mr = np.zeros_like(RS_mr)
-# # for j in range(RS_mr.shape[0]):
-# #     RS_grad_mr[j] = -np.gradient(RS_mr[j]*(np.sin(colat_rad))**2, colat_rad, edge_order=1)/((np.sin(colat_rad))**2 *Rsun*r[r_idx])
-# # RS_grad_mr[:, abs(lat)>85.] = np.nan
 
-RS_grad_mr = RS_grad - np.nanmean(RS_grad, axis=0)[None,:]  # remove temporal mean to focus on oscillatory component
-axs[1].pcolormesh(t_cm, lat, 1e7 * RS_grad_mr.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
-axs[1].text(0.5, 1.18, '(b) Acceleration from modes', transform=axs[1].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[1].text(0.5, 1.03, r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta \delta_t Q_{\theta\phi}^{\rm mode} \right]$', transform=axs[1].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
+# dom_var_mr = dom_var - np.nanmean(dom_var, axis=0)[None,:]  # remove temporal mean to focus on oscillatory component
+axs[1].pcolormesh(tmesh_years, latMesh, 1e7 * 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*dom_var).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
+axs[1].text(0.5, 1.18, '(b) Zonal Acceleration', transform=axs[1].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
+axs[1].text(0.5, 1.03, r'$R_\odot\sin\theta\;\frac{\partial \Omega}{\partial t}$', transform=axs[1].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 plt.colorbar(axs[1].collections[0], ax=axs[1], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
 axs[1].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
 
-rs_full_sm_mr = rs_full_sm - np.nanmean(rs_full_sm, axis=0)[None,:]  # remove temporal mean to focus on oscillatory component
-axs[2].pcolormesh(t_rsfull, lat, rs_full_sm_mr.T, cmap=cmap_custom, shading='auto', rasterized=True, vmax=_vm, vmin=-_vm)
+
+_vm = np.nanmax(np.abs(RS))
+axs[2].pcolormesh(t_cm, lat, RS.T, cmap=cmap_custom, shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
+axs[2].text(0.5, 1.18, '(c) Reynolds Stress from modes', transform=axs[2].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
+axs[2].text(0.5, 1.03, r'$Q_{\theta\phi}^{\rm modes}$', transform=axs[2].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 plt.colorbar(axs[2].collections[0], ax=axs[2], orientation='vertical', label='(m$^2$/s$^2$)')
-axs[2].text(0.5, 1.18, '(c) Total Reynolds Stress', transform=axs[2].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[2].text(0.5, 1.03, r'$\delta_t Q_{\theta\phi}^{\rm tot}$', transform=axs[2].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 axs[2].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
-
-RS_full_grad_mr = RS_full_grad - np.nanmean(RS_full_grad, axis=0)[None,:]  # remove temporal mean to focus on oscillatory component
-axs[3].pcolormesh(t_rsfull, lat, 1e7 * RS_full_grad_mr.T, cmap='bwr', shading='auto', rasterized=True, vmax=_vm_der, vmin=-_vm_der)
+axs[3].pcolormesh(t_cm, lat, 1e7* RS_grad.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
+axs[3].text(0.5, 1.18, '(d)', transform=axs[3].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
+axs[3].text(0.5, 1.03, r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm modes} \right]$', transform=axs[3].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
+axs[3].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 plt.colorbar(axs[3].collections[0], ax=axs[3], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
-axs[3].text(0.5, 1.18, '(d) Total Reynolds Stress Acceleration', transform=axs[3].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[3].text(0.5, 1.03, r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta\delta_t Q_{\theta\phi}^{\rm tot} \right]$', transform=axs[3].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 axs[3].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
-
-_vm = 4
-axs[4].set_ylim(-90,90)
-axs[4].pcolormesh(tmesh_years, latMesh[1:-1], 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*om_varsm)[:,1:-1].T, cmap='jet', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
-axs[4].text(0.5, 1.18, '(e) Zonal Flows', transform=axs[4].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[4].text(0.5, 1.03, r'$R_\odot\sin\theta \delta_t\Omega$', transform=axs[4].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
-plt.colorbar(axs[4].collections[0], ax=axs[4], orientation='vertical', label='(m/s)')
+axs[4].pcolormesh(t_rsfull, lat, rs_full_sm.T, cmap=cmap_custom, shading='auto', rasterized=True, vmax=_vm, vmin=-_vm)
+plt.colorbar(axs[4].collections[0], ax=axs[4], orientation='vertical', label='(m$^2$/s$^2$)')
+axs[4].text(0.5, 1.18, '(e) Reynolds Stress from full map', transform=axs[4].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
+axs[4].text(0.5, 1.03, r'$Q_{\theta\phi}^{\rm tot}$', transform=axs[4].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 axs[4].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
-
-dom_var_mr = dom_var - np.nanmean(dom_var, axis=0)[None,:]  # remove temporal mean to focus on oscillatory component
-axs[5].pcolormesh(tmesh_years, latMesh, 1e7 * 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*dom_var_mr).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
-axs[5].text(0.5, 1.18, '(f) Zonal Acceleration', transform=axs[5].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[5].text(0.5, 1.03, r'$R_\odot\sin\theta\;\frac{\partial \Omega}{\partial t}$', transform=axs[5].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
+axs[5].pcolormesh(t_rsfull, lat, 1e7* RS_full_grad.T, cmap='bwr', shading='auto', rasterized=True, vmax=_vm_der, vmin=-_vm_der)
 plt.colorbar(axs[5].collections[0], ax=axs[5], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
+axs[5].text(0.5, 1.18, '(f)', transform=axs[5].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
+axs[5].text(0.5, 1.03, r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm tot} \right]$', transform=axs[5].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 axs[5].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
-for a in [axs[0], axs[2]]:
-    ell = Ellipse((2017, 77), width=9, height=23,
-                angle=0, edgecolor='dimgrey', facecolor='none',
-                linewidth=2, alpha=0.8, zorder=5)
-    a.add_patch(ell)
-
-for a in [axs[1], axs[3], axs[5]]:
-    a.plot([2017.5, 2024], [30, 0], color='dimgrey', linewidth=2)
-    a.plot([2017.5, 2024], [-30, 0], color='dimgrey', linewidth=2)
-    a.plot([2014.5, 2022.5], [90, 55], color='dimgrey', linewidth=2)
 
 axs[0].set_xlim(t_new.min(), t_new.max())
 axs[4].set_yticks(np.arange(-90,91,30))
@@ -299,7 +248,60 @@ axs[4].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 axs[4].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/zonalFlows_vs_RS_GH32.pdf', bbox_inches='tight')
+plt.savefig('/scratch/seismo/mandowara/2025_07/RS_derivative_32.pdf', bbox_inches='tight')
 plt.show()
 
+
+# %%
+
+fig, ax = plt.subplots(2, 2, figsize=(10, 8), sharex='row')
+ax = ax.ravel(order='C')
+
+qs_idx = np.argmin(abs(t_cm[1] - t_rsfull))
+qs_idx_zf = np.argmin(abs(t_cm[1] - tmesh_years))
+ax[0].plot(lat[3:-3], RS[1,3:-3], 'k-', label=r'$Q_{\theta\phi}^{\rm modes}$')
+ax[0].plot(lat[3:-3], rs_full_sm[qs_idx,3:-3], 'r-', label=r'$Q_{\theta\phi}^{\rm tot}$')
+# ax[0].plot(latMesh, 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*om_varsm[qs_idx_zf]), 'b-', label=r'$R_\odot\sin\theta\Omega$')
+ax[0].legend()
+ax[0].set_xlabel('Latitude')
+ax[0].set_title('(a) Active Sun ({:.0f})'.format(t_cm[1]))
+
+qs_idx = np.argmin(abs(t_cm[7] - t_rsfull))
+ax[1].plot(lat[3:-3], RS[7,3:-3], 'k-', label=r'$Q_{\theta\phi}^{\rm modes}$')
+ax[1].plot(lat[3:-3], rs_full_sm[qs_idx,3:-3], 'r-', label=r'$Q_{\theta\phi}^{\rm tot}$')
+ax[1].legend()
+ax[1].set_xlabel('Latitude')
+ax[1].set_title('(b) Quiet Sun ({:.0f})'.format(t_cm[7]))
+
+ax[0].set_ylabel(r'$Q_{\theta\phi}$ (m$^2$/s$^2$)')
+ax[1].set_xlim(-90, 90)
+ax[1].set_xticks(np.arange(-90,91,30))
+ax[1].xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+ax[1].yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+
+lat_foc = 7
+lat_idx = np.argmin(abs(lat[lat_foc]-latMesh))
+
+ax[2].plot(t_cm, RS[:,lat_foc], 'k.-', label=r'$Q_{\theta\phi}^{\rm modes}$')
+ax[2].plot(t_rsfull, rs_full_sm[:,lat_foc], 'r-', label=r'$Q_{\theta\phi}^{\rm tot}$')
+ax[2].plot(tmesh_years, 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh[lat_idx]))*om_varsm[:,lat_idx]), 'b-', label=r'$R_\odot\sin\theta\Omega$')
+ax[2].legend()
+ax[2].set_xlabel('Time (years)')
+ax[2].set_ylabel(r'(m$^2$/s$^2$)')
+ax[2].set_title('(c) $\\lambda={:.1f}\\degree$'.format(lat[lat_foc]))
+
+ax[3].plot(t_cm, 1e7 * RS_grad[:,lat_foc], 'k.-', label=r'$-\frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm modes} \right]$')
+ax[3].plot(t_rsfull, 1e7 * RS_full_grad[:,lat_foc], 'r-', label=r'$-\frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm tot} \right]$')
+ax[3].plot(tmesh_years, 1e7 * 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*dom_var)[:,lat_idx], 'b-', label=r'$R_\odot\sin\theta\frac{\partial}{\partial t}\Omega$')
+ax[3].legend()
+ax[3].set_xlabel('Time (years)')
+ax[3].set_ylabel(r'($10^{-7}$ m/s$^2$)')
+ax[3].set_title('(d) Gradients at $\\lambda={:.1f}\\degree$'.format(lat[lat_foc]))
+
+ax[3].set_xlim(t.min(), t.max())
+ax[3].set_xticks(np.arange(2010, 2026, 5))
+ax[3].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+plt.tight_layout()
+plt.savefig('/scratch/seismo/mandowara/2025_07/RS_cuts.pdf', bbox_inches='tight')
+plt.show()
 # %%
