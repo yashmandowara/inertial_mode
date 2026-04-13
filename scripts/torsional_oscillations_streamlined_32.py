@@ -12,11 +12,9 @@ from matplotlib.patches import Ellipse
 
 cmap_colors = [
     (0, '#0000ff'),  # blue
-    # (0.2, '#ffff00'),  # yellow
-    (0.48, "#0af0f0"),  # green
+    (0.48, "#00ff00"),  # green
     (0.5, '#ffffff'),  # white
     (0.52, "#ebef0c"),  # yellow
-    # (0.8, '#00ffff'),  # cyan
     (1, '#ff0000')  # red
 ]
 cmap_custom = LinearSegmentedColormap.from_list('custom_cmap', cmap_colors)
