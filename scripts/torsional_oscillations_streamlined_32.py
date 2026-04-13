@@ -56,7 +56,7 @@ err = np.nanmean(hdus['err'].data, axis=0)
 latMesh = hdus['latitude'].data['lat'] # one hemisphere [deg]
 theta = np.deg2rad(90-latMesh)
 r_dr = hdus['rmesh'].data['r'] # [Rsun]
-r_index = np.argmin(np.abs(r_dr - r[r_idx]))
+r_index = np.argmin(np.abs(r_dr - 1.)) # r[r_idx]
 om_t = hdus['rot_nHz'].data[:,r_index]  # [nHz], dimensions: [t,lat]
 latMesh = np.concatenate((latMesh, -latMesh))
 dr_sort = np.argsort(latMesh)
@@ -196,7 +196,7 @@ levels = [0.025]
 _vm = 4
 axs[0].pcolormesh(tmesh_years, latMesh[1:-1], 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*om_varsm)[:,1:-1].T, cmap='jet', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
 axs[0].text(0.5, 1.18, '(a) Zonal Flows', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[0].text(0.5, 1.03, r'$R_\odot\sin\theta \delta_t\Omega$', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
+axs[0].text(0.5, 1.03, r'$R_\odot\sin\theta\;\Delta\Omega$', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='(m/s)')
 axs[0].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
@@ -274,20 +274,25 @@ ax[1].set_xlabel('Latitude')
 ax[1].set_title('(b) Quiet Sun ({:.0f})'.format(t_cm[7]))
 
 ax[0].set_ylabel(r'$Q_{\theta\phi}$ (m$^2$/s$^2$)')
+ax[1].set_ylabel(r'$Q_{\theta\phi}$ (m$^2$/s$^2$)')
 ax[1].set_xlim(-90, 90)
 ax[1].set_xticks(np.arange(-90,91,30))
 ax[1].xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
-ax[1].yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 
 lat_foc = 7
 lat_idx = np.argmin(abs(lat[lat_foc]-latMesh))
 
 ax[2].plot(t_cm, RS[:,lat_foc], 'k.-', label=r'$Q_{\theta\phi}^{\rm modes}$')
 ax[2].plot(t_rsfull, rs_full_sm[:,lat_foc], 'r-', label=r'$Q_{\theta\phi}^{\rm tot}$')
-ax[2].plot(tmesh_years, 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh[lat_idx]))*om_varsm[:,lat_idx]), 'b-', label=r'$R_\odot\sin\theta\Omega$')
-ax[2].legend()
+ax2 = ax[2].twinx()
+ax2.plot(tmesh_years, 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh[lat_idx]))*om_varsm[:,lat_idx]), 'b-', label=r'$R_\odot\sin\theta\Delta\Omega$')
+ax[2].legend(loc='upper left')
 ax[2].set_xlabel('Time (years)')
 ax[2].set_ylabel(r'(m$^2$/s$^2$)')
+ax2.set_ylabel(r'$R_\odot\sin\theta\Delta\Omega$ (m/s)')
+ax2.set_ylim(-2,2)
+ax2.set_yticks([-2,-1,0,1,2])
+ax2.legend(loc='upper right')
 ax[2].set_title('(c) $\\lambda={:.1f}\\degree$'.format(lat[lat_foc]))
 
 ax[3].plot(t_cm, 1e7 * RS_grad[:,lat_foc], 'k.-', label=r'$-\frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm modes} \right]$')
@@ -301,6 +306,10 @@ ax[3].set_title('(d) Gradients at $\\lambda={:.1f}\\degree$'.format(lat[lat_foc]
 ax[3].set_xlim(t.min(), t.max())
 ax[3].set_xticks(np.arange(2010, 2026, 5))
 ax[3].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+for a in ax:
+    a.yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+ax2.yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+ax[2].set_ylim(top=60)
 plt.tight_layout()
 plt.savefig('/scratch/seismo/mandowara/2025_07/RS_cuts.pdf', bbox_inches='tight')
 plt.show()
