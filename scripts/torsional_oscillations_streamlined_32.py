@@ -22,7 +22,7 @@ cmap_custom = LinearSegmentedColormap.from_list('custom_cmap', cmap_colors)
 plt.rcParams['font.size'] = 12
 plt.rcParams['font.family'] = 'serif'
 plt.rcParams['mathtext.fontset'] = 'cm'
-plt.rcParams['figure.dpi'] = 200
+plt.rcParams['figure.dpi'] = 100
 plt.rcParams['xtick.minor.visible'] = True
 plt.rcParams['ytick.minor.visible'] = True
 plt.rcParams['xtick.top'] = True
@@ -46,12 +46,14 @@ up, ut, r = up[:,r_idx][:,None], ut[:,r_idx][:,None], r[r_idx][None]
 colat_rad = np.deg2rad(colat)
 nt, nr, nlat, nlon = up.shape
 lat_val = abs(lat)<=85.
+DT = 3840; dttt = 960
+Rsun = 6.96e8  # radius of the sun in meters
 
 # %%
 
 infile = '/data/seismo/zhichao/codes/proj_drot/dwnld-globalhs/output/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits'
 hdus = fits.open(infile)
-om = np.nanmean(hdus['rot_nHz'].data,axis=0)  # one hemisphere [nHz], dimensions: [t,r,lat]
+om = np.nanmean(hdus['rot_nHz'].data,axis=0)
 err = np.nanmean(hdus['err'].data, axis=0)
 latMesh = hdus['latitude'].data['lat'] # one hemisphere [deg]
 theta = np.deg2rad(90-latMesh)
@@ -78,55 +80,34 @@ time_dt = tstr.astype('datetime64')  # numpy array of datetime64
 # optional: days/years since 1977-01-01
 epoch = np.datetime64('1977-01-01')
 t_days = (time_dt - epoch).astype('timedelta64[D]').astype(int)
-tmesh = t_days  # in days since 1977-01-01 (replace existing tmesh if desired)
-tmesh_years = t_days / 365.25 + 1977  # in fractional years
-
-# dom_var = np.gradient(om_varsm, tmesh_years*365.25*86400, axis=0, edge_order=2)
+tmesh = t_days
+tmesh_years = t_days / 365.25 + 1977
 
 # compute time step (seconds) assuming roughly uniform sampling
 Nt = om_varsm.shape[0]
 t_seconds = (tmesh_years - tmesh_years[0]) * 365.25 * 86400.0
 Dt = np.median(np.diff(t_seconds))
-# uniform_time = np.arange(Nt) * dt
-
-# # fill NaNs along time for each latitude by linear interpolation (required for FFT)
-# om_filled = om_varsm.copy().astype(float)
-# for j in range(om_filled.shape[1]):
-#     col = om_filled[:, j]
-#     good = np.isfinite(col)
-#     if good.sum() == 0:
-#         continue
-#     if good.sum() < Nt:
-#         om_filled[:, j] = np.interp(uniform_time, uniform_time[good], col[good])
 
 # FFT-based time derivative: d/dt <-> (i*omega) * FFT
 fft_data = np.fft.fft(om_var, axis=0)
-freqs = np.fft.fftfreq(Nt, d=Dt)            # cycles per second
-omega = 2.0 * np.pi * freqs                 # angular frequency (rad/s)
+freqs = np.fft.fftfreq(Nt, d=Dt) # cycles per second
+omega = 2.0 * np.pi * freqs      # angular frequency (rad/s)
 deriv_fft = (1j * omega)[:, None] * fft_data
-mask = abs(freqs) <= 1/(3*365.25*86400)  # optional: low-pass filter to remove high-frequency noise (e.g., periods shorter than 5 years)
+mask = abs(freqs) <= 1/(3*365.25*86400)
 deriv_fft[~mask, :] = 0
-
-dom_var_fft = np.fft.ifft(deriv_fft, axis=0).real  # time derivative (units: same / s)
-
-# replace/keep both versions if desired
+dom_var_fft = np.fft.ifft(deriv_fft, axis=0).real
 dom_var = dom_var_fft
-
 
 # %%
 
 ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/*.npz')
 RS = 0
-Rsun = 6.96e8  # radius of the sun in meters
-
 ffiles_og = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/*.npz')
 
 for f in ffiles:
     data = np.load(f)
-    # rs_all = data['rs_all']
     rs_all = data['rs_sm_mavg']
     RS += rs_all
-# RS[:, ~lat_val] = np.nan
 
 t_cm = data['t_cm_mavg']
 n_split = len(t_cm)
@@ -135,20 +116,12 @@ n_split = len(t_cm)
 RS_grad = np.zeros((n_split, nlat))
 for j in range(n_split):
     RS_grad[j] = -np.gradient(RS[j]*(np.sin(colat_rad))**2, colat_rad, edge_order=1)/((np.sin(colat_rad))**2 *Rsun*r[r_idx])
+    # RS_grad[j] = -1/((np.sin(colat_rad))**2 *Rsun*r[r_idx]) * project_onto_legendre_yash_1c(RS[j]*(np.sin(colat_rad))**2, lat, symmetry='-', method='l_fix', l_cutoff=25)[0]
 
-RS[:, abs(lat)>85.] = np.nan
-RS_grad[:, abs(lat)>85.] = np.nan
+RS[:, ~lat_val] = np.nan
+RS_grad[:, ~lat_val] = np.nan
 
 # %%
-
-##### up = (up + up[:,:,::-1])/2.
-
-#### Zonal flows from rda maps
-# up_sym = np.nanmean(np.concatenate((up, up[:,:,::-1]), axis=1), axis=1)
-# osc = np.nanmean(up_sym, axis=-1)-np.nanmean(up_sym, axis=(0,-1))[None]
-# osc_sm = np.nanmean(osc[:192*(nt//192)].reshape(nt//192,192,nlat), axis=1)  # average in 72-day bins
-# osc_sm = gaussian_filter_nan(osc_sm, sigma=(5,1), axes=(0,1))
-# dosc_sm = np.gradient(osc_sm, t*365.25*86400, axis=0, edge_order=2)
 
 ### averaging flows over small time intervals to reduce noise and contribution from things like supergranulation and torsional oscillations
 factor_syn = 1
@@ -172,9 +145,10 @@ rs_full_sm = gaussian_filter_nan(rs_full_sm1, sigma=(5,1), axes=(0,1))
 RS_full_grad = np.zeros_like(rs_full_sm)
 for j in range(rs_full_sm.shape[0]):
     RS_full_grad[j] = -np.gradient(rs_full_sm[j]*(np.sin(colat_rad))**2, colat_rad, edge_order=1)/((np.sin(colat_rad))**2 *Rsun*r[r_idx])
+    # RS_full_grad[j] = -1/((np.sin(colat_rad))**2 *Rsun*r[r_idx]) * project_onto_legendre_yash_1c(rs_full_sm[j]*(np.sin(colat_rad))**2, lat, symmetry='-', method='l_fix', l_cutoff=32)[0]
 
-rs_full_sm[:, abs(lat)>85.] = np.nan
-RS_full_grad[:, abs(lat)>85.] = np.nan
+rs_full_sm[:, ~lat_val] = np.nan
+RS_full_grad[:, ~lat_val] = np.nan
 
 # %%
 ### butterfly diagram
@@ -254,64 +228,83 @@ plt.show()
 
 # %%
 
-fig, ax = plt.subplots(2, 2, figsize=(10, 8), sharex='row')
-ax = ax.ravel(order='C')
+fig, ax = plt.subplots(1, 2, figsize=(10, 4), sharex=True, sharey=True)
+ax = ax.ravel()
 
-qs_idx = np.argmin(abs(t_cm[1] - t_rsfull))
-qs_idx_zf = np.argmin(abs(t_cm[1] - tmesh_years))
-ax[0].plot(lat[3:-3], RS[1,3:-3], 'k-', label=r'$Q_{\theta\phi}^{\rm modes}$')
-ax[0].plot(lat[3:-3], rs_full_sm[qs_idx,3:-3], 'r-', label=r'$Q_{\theta\phi}^{\rm tot}$')
-# ax[0].plot(latMesh, 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*om_varsm[qs_idx_zf]), 'b-', label=r'$R_\odot\sin\theta\Omega$')
-ax[0].legend(framealpha=0, frameon=False)
+t_act = [t[1*dttt], t[1*dttt+DT]]
+t_quiet = [t[7*dttt], t[7*dttt+DT]]
+rs_full_act = np.nanmean(rs_full_sm[(t_rsfull>t_act[0]) & (t_rsfull<t_act[1])], axis=0)
+rs_full_quiet = np.nanmean(rs_full_sm[(t_rsfull>t_quiet[0]) & (t_rsfull<t_quiet[1])], axis=0)
+
+ax[0].plot(lat, RS[1], 'k-', label=r'$Q_{\theta\phi}^{\rm modes}$')
+ax[0].plot(lat, rs_full_act, 'r-', label=r'$Q_{\theta\phi}^{\rm tot}$')
+ax[0].legend(loc='upper left', framealpha=0, frameon=False)
 ax[0].set_xlabel('Latitude')
-ax[0].set_title('(a) Active Sun ({:.0f})'.format(t_cm[1]))
+ax[0].set_title('(a) Active Sun ({:.1f}-{:.1f})'.format(*t_act))
 
 qs_idx = np.argmin(abs(t_cm[7] - t_rsfull))
-ax[1].plot(lat[3:-3], RS[7,3:-3], 'k-', label=r'$Q_{\theta\phi}^{\rm modes}$')
-ax[1].plot(lat[3:-3], rs_full_sm[qs_idx,3:-3], 'r-', label=r'$Q_{\theta\phi}^{\rm tot}$')
-ax[1].legend(framealpha=0, frameon=False)
+ax[1].plot(lat, RS[7], 'k-', label=r'$Q_{\theta\phi}^{\rm modes}$')
+ax[1].plot(lat, rs_full_quiet, 'r-', label=r'$Q_{\theta\phi}^{\rm tot}$')
+ax[1].legend(loc='upper left', framealpha=0, frameon=False)
 ax[1].set_xlabel('Latitude')
-ax[1].set_title('(b) Quiet Sun ({:.0f})'.format(t_cm[7]))
+ax[1].set_title('(b) Quiet Sun ({:.1f}-{:.1f})'.format(*t_quiet))
 
 ax[0].set_ylabel(r'$Q_{\theta\phi}$ (m$^2$/s$^2$)')
 ax[1].set_ylabel(r'$Q_{\theta\phi}$ (m$^2$/s$^2$)')
 ax[1].set_xlim(-90, 90)
+ax[1].set_ylim(-70, 70)
 ax[1].set_xticks(np.arange(-90,91,30))
 ax[1].xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+for a in ax:
+    a.axhline(0, color='gray', linestyle='-', linewidth=0.8, zorder=-2)
+    a.yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+
+plt.tight_layout()
+plt.savefig('/scratch/seismo/mandowara/2025_07/RS_latcuts.pdf', bbox_inches='tight')
+plt.show()
+
+# %%
+
+fig, ax = plt.subplots(1, 2, figsize=(10, 4), sharex=True)
+ax = ax.ravel()
 
 lat_foc = 7
 lat_idx = np.argmin(abs(lat[lat_foc]-latMesh))
 
-ax[2].plot(t_cm, RS[:,lat_foc], 'k.-', label=r'$Q_{\theta\phi}^{\rm modes}$')
-ax[2].plot(t_rsfull, rs_full_sm[:,lat_foc], 'r-', label=r'$Q_{\theta\phi}^{\rm tot}$')
-ax2 = ax[2].twinx()
-ax2.plot(tmesh_years, 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh[lat_idx]))*om_varsm[:,lat_idx]), 'b-', label=r'$R_\odot\sin\theta\Delta\Omega$')
-ax[2].legend(loc='upper left', framealpha=0, frameon=False)
-ax[2].set_xlabel('Time (years)')
-ax[2].set_ylabel(r'(m$^2$/s$^2$)')
-ax2.set_ylabel(r'$R_\odot\sin\theta\Delta\Omega$ (m/s)')
-ax2.set_ylim(-2,2)
-ax2.set_yticks([-2,-1,0,1,2])
-ax2.legend(loc='upper right', framealpha=0, frameon=False)
-ax[2].set_title('(c) $\\lambda={:.1f}\\degree$'.format(lat[lat_foc]))
+rs_full_4yr, RS_full_grad_4yr, dom_var_4yr = [], [], []
+for j in range(len(t_cm)):
+    rs_full_4yr.append(np.nanmean(rs_full_sm[(t_rsfull>t[j*dttt]) & (t_rsfull<t[j*dttt+DT]),lat_foc], axis=0))
+    RS_full_grad_4yr.append(np.nanmean(RS_full_grad[(t_rsfull>t[j*dttt]) & (t_rsfull<t[j*dttt+DT]),lat_foc], axis=0))
+    dom_var_4yr.append(np.nanmean(dom_var[(tmesh_years>t[j*dttt]) & (tmesh_years<t[j*dttt+DT]),lat_idx], axis=0))
+rs_full_4yr = np.array(rs_full_4yr)
+RS_full_grad_4yr = np.array(RS_full_grad_4yr)
+dom_var_4yr = np.array(dom_var_4yr)
 
-ax[3].plot(t_cm, 1e7 * RS_grad[:,lat_foc], 'k.-', label=r'$-\frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm modes} \right]$')
-ax[3].plot(t_rsfull, 1e7 * RS_full_grad[:,lat_foc], 'r-', label=r'$-\frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm tot} \right]$')
-ax[3].plot(tmesh_years, 1e7 * 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*dom_var)[:,lat_idx], 'b-', label=r'$R_\odot\sin\theta\frac{\partial}{\partial t}\Omega$')
-ax[3].legend(loc='upper left', framealpha=0, frameon=False)
-ax[3].set_xlabel('Time (years)')
-ax[3].set_ylabel(r'($10^{-7}$ m/s$^2$)')
-ax[3].set_title('(d) Gradients at $\\lambda={:.1f}\\degree$'.format(lat[lat_foc]))
+ax[0].plot(t_cm, RS[:,lat_foc], 'k.-', label=r'$Q_{\theta\phi}^{\rm modes}$')
+ax[0].plot(t_cm, rs_full_4yr, 'r.-', label=r'$Q_{\theta\phi}^{\rm tot}$')
+ax[0].legend(loc='upper left', framealpha=0, frameon=False)
+ax[0].set_xlabel('Time (years)')
+ax[0].set_ylabel(r'$Q_{\theta\phi}$ (m$^2$/s$^2$)')
+ax[0].set_title('(a) $\\lambda={:.1f}\\degree$'.format(lat[lat_foc]))
 
-ax[3].set_xlim(t.min(), t.max())
-ax[3].set_xticks(np.arange(2010, 2026, 5))
-ax[3].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+ax[1].plot(t_cm, 1e7 * RS_grad[:,lat_foc], 'k.-', label=r'$-\frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm modes} \right]$')
+ax[1].plot(t_cm, 1e7 * RS_full_grad_4yr, 'r.-', label=r'$-\frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm tot} \right]$')
+ax[1].plot(t_cm, 1e7 * 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh[lat_idx]))*dom_var_4yr), 'b.-', label=r'$R_\odot\sin\theta\frac{\partial}{\partial t}\Omega$')
+ax[1].legend(loc='upper left', framealpha=0, frameon=False)
+ax[1].set_xlabel('Time (years)')
+ax[1].set_ylabel(r'($10^{-7}$ m/s$^2$)')
+ax[1].set_title('(b) Gradients at $\\lambda={:.1f}\\degree$'.format(lat[lat_foc]))
+
+ax[1].set_xlim(t.min(), t.max())
+ax[1].set_xticks(np.arange(2010, 2026, 5))
+ax[1].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 for a in ax:
+    a.axhline(0, color='gray', linestyle='-', linewidth=0.8)
     a.yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
-ax[3].set_ylim(-2.5, 4.5)
-ax2.yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
-ax[2].set_ylim(top=60)
+ax[1].set_ylim(-2.5, 4.5)
+ax[0].set_ylim(top=60)
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/RS_cuts.pdf', bbox_inches='tight')
+plt.savefig('/scratch/seismo/mandowara/2025_07/RS_timecuts.pdf', bbox_inches='tight')
 plt.show()
+
 # %%
