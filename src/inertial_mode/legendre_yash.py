@@ -90,7 +90,7 @@ def project_onto_legendre_yash(ef_uphi, ef_uthe, lats, symmetryuphi='-', percent
         samples_rs.append(0.5 * ((uphi_smooth.real + uphi_samples_real[j]) * (uthe_smooth.real + uthe_samples_real[j]) + (uphi_smooth.imag + uphi_samples_imag[j]) * (uthe_smooth.imag + uthe_samples_imag[j])))
     rs_error = np.std(samples_rs, axis=0)
 
-    return uphi_smooth, uthe_smooth, uphi_error_real, uphi_error_imag, uthe_error_real, uthe_error_imag, rs_smooth, rs_error, l_array, l_array, fl_uphi_sym, fl_uthe_sym, keep_mask, keep_mask
+    return uphi_smooth, uthe_smooth, uphi_error_real, uphi_error_imag, uthe_error_real, uthe_error_imag, rs_smooth, rs_error, l_array, fl_uphi_sym, fl_uthe_sym, keep_mask
 
 
 
@@ -127,27 +127,15 @@ def project_onto_legendre_yash_rs(ef_uphi, ef_uthe, lats, symmetryuphi='-', perc
             fl_uphi_sym[1::2] = 0.
             fl_uthe_sym[0::2] = 0.
     fl_rs_sym[0::2] = 0.
-    power_rs = np.abs(fl_rs_sym)**2
 
-    def filter_l_yash(power):
-        total_power = np.sum(power)
-        cumulative_power = np.cumsum(power) / total_power
-        idx_percentile = np.argmax(cumulative_power >= percentile)
-        mask_percentile = np.arange(len(power)) <= idx_percentile
-        return mask_percentile
-
-    keep_mask = filter_l_yash(power_rs)
-    if np.sum(~keep_mask)==0:
-        keep_mask[-1] = False
+    keep_mask = l_array <= 25
 
     l_keep = l_array[keep_mask]
     l_discard = l_array[~keep_mask]
     fl_uphi_keep = fl_uphi_sym[keep_mask]
     fl_uthe_keep = fl_uthe_sym[keep_mask]
-    fl_rs_keep = fl_rs_sym[keep_mask]
     fl_uphi_discard = fl_uphi_sym[~keep_mask]
     fl_uthe_discard = fl_uthe_sym[~keep_mask]
-    fl_rs_discard = fl_rs_sym[~keep_mask]
 
     P_keep = np.array([
         np.sqrt((2 * l + 1) / 2) * legendre(l)(np.cos(theta)) for l in l_keep
@@ -194,7 +182,7 @@ def project_onto_legendre_yash_rs(ef_uphi, ef_uthe, lats, symmetryuphi='-', perc
 
 
 
-def project_onto_legendre_yash_1c(ef, lats, symmetry='-', percentile=0.95):
+def project_onto_legendre_yash_1c(ef, lats, symmetry='-', percentile=0.95, method='power', l_cutoff=25):
     theta = np.deg2rad(90 - lats)
     dtheta = theta[1] - theta[0]
     cos_theta = np.cos(theta)
@@ -228,16 +216,26 @@ def project_onto_legendre_yash_1c(ef, lats, symmetry='-', percentile=0.95):
         mask_percentile = np.arange(len(power)) <= idx_percentile
         return mask_percentile
 
-    keep_mask = filter_l_yash(power)
-    if np.sum(~keep_mask)==0:
-        keep_mask[-1] = False
+    if method=='power':
+        keep_mask = filter_l_yash(power)
+        if np.sum(~keep_mask)==0:
+            keep_mask[-1] = False
 
-    l_keep = l[keep_mask]
-    fl_keep = fl_sym[keep_mask]
+        l_keep = l[keep_mask]
+        fl_keep = fl_sym[keep_mask]
 
-    P_keep = np.array([
-        np.sqrt((2 * l + 1) / 2) * legendre(l)(np.cos(theta)) for l in l_keep
-    ])
-    u_smooth = np.sum(fl_keep[:, None] * P_keep, axis=0)
+        P_keep = np.array([
+            np.sqrt((2 * l + 1) / 2) * legendre(l)(np.cos(theta)) for l in l_keep
+        ])
+        u_smooth = np.sum(fl_keep[:, None] * P_keep, axis=0)
+    elif method=='l_fix':
+        keep_mask = l <= l_cutoff
+        l_keep = l[keep_mask]
+        fl_keep = fl_sym[keep_mask]
+
+        P_keep = np.array([
+            np.sqrt((2 * l + 1) / 2) * legendre(l)(np.cos(theta)) for l in l_keep
+        ])
+        u_smooth = np.sum(fl_keep[:, None] * P_keep, axis=0)
 
     return u_smooth, l, fl, keep_mask
