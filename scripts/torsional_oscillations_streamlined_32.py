@@ -228,7 +228,7 @@ plt.show()
 
 # %%
 
-fig, ax = plt.subplots(1, 2, figsize=(10, 4), sharex=True, sharey=True)
+fig, ax = plt.subplots(1, 2, figsize=(10, 4), sharex=True)
 ax = ax.ravel()
 
 t_act = [t[1*dttt], t[1*dttt+DT]]
@@ -252,10 +252,10 @@ ax[1].set_title('(b) Quiet Sun ({:.1f}-{:.1f})'.format(*t_quiet))
 ax[0].set_ylabel(r'$Q_{\theta\phi}$ (m$^2$/s$^2$)')
 ax[1].set_ylabel(r'$Q_{\theta\phi}$ (m$^2$/s$^2$)')
 ax[1].set_xlim(-90, 90)
-ax[1].set_ylim(-70, 70)
 ax[1].set_xticks(np.arange(-90,91,30))
 ax[1].xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 for a in ax:
+    a.set_ylim(-70, 70)
     a.axhline(0, color='gray', linestyle='-', linewidth=0.8, zorder=-2)
     a.yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 
