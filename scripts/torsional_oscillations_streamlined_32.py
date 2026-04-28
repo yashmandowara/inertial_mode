@@ -10,12 +10,23 @@ from inertial_mode import *
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Ellipse
 
+# cmap_colors = [
+#     (0, '#0000ff'),  # blue
+#     (0.48, "#00ff00"),  # green
+#     (0.5, '#ffffff'),  # white
+#     (0.52, "#ebef0c"),  # yellow
+#     (1, '#ff0000')  # red
+# ]
 cmap_colors = [
-    (0, '#0000ff'),  # blue
-    (0.48, "#00ff00"),  # green
-    (0.5, '#ffffff'),  # white
-    (0.52, "#ebef0c"),  # yellow
-    (1, '#ff0000')  # red
+    (0,    '#08306b'),  # dark navy
+    (0.15, '#2166ac'),  # blue
+    (0.35, '#4dac26'),  # green  ← distinct hue jump
+    (0.48, '#b8e186'),  # pale green
+    (0.5,  '#f7f7f7'),  # off-white
+    (0.52, '#f1b6da'),  # pale pink
+    (0.65, '#d01c8b'),  # magenta ← distinct hue jump
+    (0.85, '#ca0020'),  # red
+    (1,    '#67001f'),  # dark maroon
 ]
 cmap_custom = LinearSegmentedColormap.from_list('custom_cmap', cmap_colors)
 
