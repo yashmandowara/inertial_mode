@@ -169,16 +169,16 @@ levels = [0.025]
 
 _vm = 4
 axs[0].pcolormesh(tmesh_years, latMesh[1:-1], 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*om_varsm)[:,1:-1].T, cmap='jet', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
-axs[0].text(0.5, 1.18, '(a) Zonal Flows', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[0].text(0.5, 1.03, r'$R_\odot\sin\theta\;\Delta\Omega$', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
-plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='(m/s)')
+# axs[0].text(0.5, 1.18, '(a) Zonal Flows', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
+axs[0].text(0.5, 1.03, r'(a) $R_\odot\sin\theta\;\Delta\Omega$', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
+plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='$v_\\phi$ (m/s)')
 axs[0].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
 
 # dom_var_mr = dom_var - np.nanmean(dom_var, axis=0)[None,:]  # remove temporal mean to focus on oscillatory component
 axs[1].pcolormesh(tmesh_years, latMesh, 1e7 * 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*dom_var).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
-axs[1].text(0.5, 1.18, '(b) Zonal Acceleration', transform=axs[1].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[1].text(0.5, 1.03, r'$R_\odot\sin\theta\;\frac{\partial \Omega}{\partial t}$', transform=axs[1].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
+# axs[1].text(0.5, 1.18, '(b) Zonal Acceleration', transform=axs[1].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
+axs[1].text(0.5, 1.03, r'(b) $R_\odot\sin\theta\;\frac{\partial \Omega}{\partial t}$', transform=axs[1].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 plt.colorbar(axs[1].collections[0], ax=axs[1], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
 axs[1].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
@@ -186,28 +186,28 @@ axs[1].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,a
 
 _vm = np.nanmax(np.abs(RS))
 axs[2].pcolormesh(t_cm, lat, RS.T, cmap=cmap_custom, shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
-axs[2].text(0.5, 1.18, '(c) Reynolds Stress from modes', transform=axs[2].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[2].text(0.5, 1.03, r'$Q_{\theta\phi}^{\rm modes}$', transform=axs[2].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
+# axs[2].text(0.5, 1.18, '(c) Reynolds Stress from modes', transform=axs[2].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
+axs[2].text(0.5, 1.03, r'(c) $Q_{\theta\phi}^{\rm modes}$', transform=axs[2].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 plt.colorbar(axs[2].collections[0], ax=axs[2], orientation='vertical', label='(m$^2$/s$^2$)')
 axs[2].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
 axs[3].pcolormesh(t_cm, lat, 1e7* RS_grad.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
-axs[3].text(0.5, 1.18, '(d)', transform=axs[3].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[3].text(0.5, 1.03, r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm modes} \right]$', transform=axs[3].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
+# axs[3].text(0.5, 1.18, '(d)', transform=axs[3].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
+axs[3].text(0.5, 1.03, r'(d) $- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm modes} \right]$', transform=axs[3].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 axs[3].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 plt.colorbar(axs[3].collections[0], ax=axs[3], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
 axs[3].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
 axs[4].pcolormesh(t_rsfull, lat, rs_full_sm.T, cmap=cmap_custom, shading='auto', rasterized=True, vmax=_vm, vmin=-_vm)
 plt.colorbar(axs[4].collections[0], ax=axs[4], orientation='vertical', label='(m$^2$/s$^2$)')
-axs[4].text(0.5, 1.18, '(e) Reynolds Stress from full map', transform=axs[4].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[4].text(0.5, 1.03, r'$Q_{\theta\phi}^{\rm tot}$', transform=axs[4].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
+# axs[4].text(0.5, 1.18, '(e) Reynolds Stress from full map', transform=axs[4].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
+axs[4].text(0.5, 1.03, r'(e) $Q_{\theta\phi}^{\rm tot}$', transform=axs[4].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 axs[4].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
 axs[5].pcolormesh(t_rsfull, lat, 1e7* RS_full_grad.T, cmap='bwr', shading='auto', rasterized=True, vmax=_vm_der, vmin=-_vm_der)
 plt.colorbar(axs[5].collections[0], ax=axs[5], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
-axs[5].text(0.5, 1.18, '(f)', transform=axs[5].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[5].text(0.5, 1.03, r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm tot} \right]$', transform=axs[5].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
+# axs[5].text(0.5, 1.18, '(f)', transform=axs[5].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
+axs[5].text(0.5, 1.03, r'(f) $- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm tot} \right]$', transform=axs[5].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 axs[5].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
 
