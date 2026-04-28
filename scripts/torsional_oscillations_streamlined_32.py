@@ -19,7 +19,7 @@ cmap_colors = [
 ]
 cmap_custom = LinearSegmentedColormap.from_list('custom_cmap', cmap_colors)
 
-plt.rcParams['font.size'] = 12
+plt.rcParams['font.size'] = 14
 plt.rcParams['font.family'] = 'serif'
 plt.rcParams['mathtext.fontset'] = 'cm'
 plt.rcParams['figure.dpi'] = 100
@@ -236,9 +236,9 @@ t_quiet = [t[7*dttt], t[7*dttt+DT]]
 rs_full_act = np.nanmean(rs_full_sm[(t_rsfull>t_act[0]) & (t_rsfull<t_act[1])], axis=0)
 rs_full_quiet = np.nanmean(rs_full_sm[(t_rsfull>t_quiet[0]) & (t_rsfull<t_quiet[1])], axis=0)
 
-ax[0].plot(lat, RS[1], 'k-', label=r'$Q_{\theta\phi}^{\rm modes}$')
+ax[0].plot(lat, RS[1], 'k-', label=r'$Q_{\theta\phi}^{\rm modes}\;\;$')
 ax[0].plot(lat, rs_full_act, 'r-', label=r'$Q_{\theta\phi}^{\rm tot}$')
-ax[0].legend(loc='upper left', framealpha=0, frameon=False)
+ax[0].legend(loc='upper right', framealpha=0, frameon=False)
 ax[0].set_xlabel('Latitude')
 ax[0].set_title('(a) Active Sun ({:.1f}-{:.1f})'.format(*t_act))
 
