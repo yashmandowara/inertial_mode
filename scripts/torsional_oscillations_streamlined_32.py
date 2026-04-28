@@ -230,21 +230,22 @@ plt.show()
 
 fig, ax = plt.subplots(1, 2, figsize=(10, 4), sharex=True)
 ax = ax.ravel()
+lat_good = abs(lat)<=80.
 
 t_act = [t[1*dttt], t[1*dttt+DT]]
 t_quiet = [t[7*dttt], t[7*dttt+DT]]
 rs_full_act = np.nanmean(rs_full_sm[(t_rsfull>t_act[0]) & (t_rsfull<t_act[1])], axis=0)
 rs_full_quiet = np.nanmean(rs_full_sm[(t_rsfull>t_quiet[0]) & (t_rsfull<t_quiet[1])], axis=0)
 
-ax[0].plot(lat, RS[1], 'k-', label=r'$Q_{\theta\phi}^{\rm modes}\;\;$')
-ax[0].plot(lat, rs_full_act, 'r-', label=r'$Q_{\theta\phi}^{\rm tot}$')
+ax[0].plot(lat[lat_good], RS[1, lat_good], 'k-', label=r'$Q_{\theta\phi}^{\rm modes}\;\;$')
+ax[0].plot(lat[lat_good], rs_full_act[lat_good], 'r-', label=r'$Q_{\theta\phi}^{\rm tot}$')
 ax[0].legend(loc='upper right', framealpha=0, frameon=False)
 ax[0].set_xlabel('Latitude')
 ax[0].set_title('(a) Active Sun ({:.1f}-{:.1f})'.format(*t_act))
 
 qs_idx = np.argmin(abs(t_cm[7] - t_rsfull))
-ax[1].plot(lat, RS[7], 'k-', label=r'$Q_{\theta\phi}^{\rm modes}$')
-ax[1].plot(lat, rs_full_quiet, 'r-', label=r'$Q_{\theta\phi}^{\rm tot}$')
+ax[1].plot(lat[lat_good], RS[7, lat_good], 'k-', label=r'$Q_{\theta\phi}^{\rm modes}$')
+ax[1].plot(lat[lat_good], rs_full_quiet[lat_good], 'r-', label=r'$Q_{\theta\phi}^{\rm tot}$')
 ax[1].legend(loc='upper left', framealpha=0, frameon=False)
 ax[1].set_xlabel('Latitude')
 ax[1].set_title('(b) Quiet Sun ({:.1f}-{:.1f})'.format(*t_quiet))
