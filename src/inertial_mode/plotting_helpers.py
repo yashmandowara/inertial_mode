@@ -1,6 +1,7 @@
 # import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.ticker import Locator
+from scipy.ndimage import gaussian_filter
 
 
 def math_ticklabel0(val, pos):
@@ -54,3 +55,13 @@ class MaxTwoDecimalAutoLocator(Locator):
         ticks = np.round(ticks, 2)
         ticks = ticks[(ticks >= vmin) & (ticks <= vmax)]
         return ticks
+
+
+def gaussian_filter_nan(data, sigma, axes):
+    data_nan = np.isnan(data)
+    data[data_nan] = 0
+    filtered_data = gaussian_filter(data, sigma=sigma, axes=axes)
+    norm = gaussian_filter((~data_nan).astype(float), sigma=sigma, axes=axes)
+    filtered_data[norm>0] /= norm[norm>0]
+    filtered_data[norm==0] = np.nan
+    return filtered_data
