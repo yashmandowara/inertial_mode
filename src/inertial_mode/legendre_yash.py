@@ -94,8 +94,8 @@ def project_onto_legendre_yash(ef_uphi, ef_uthe, lats, symmetryuphi='-', percent
 
 
 
-## focus on RS instead of individual components
-def project_onto_legendre_yash_rs(ef_uphi, ef_uthe, lats, symmetryuphi='-', percentile=0.95, num_samples=10000):
+## focus on RS instead of individual components and get cutoff an an input parameter
+def project_onto_legendre_yash_rs(ef_uphi, ef_uthe, lats, symmetryuphi='-', num_samples=10000, l_cutoff=25):
     theta = np.deg2rad(90 - lats)
     dtheta = theta[1] - theta[0]
     cos_theta = np.cos(theta)
@@ -128,7 +128,7 @@ def project_onto_legendre_yash_rs(ef_uphi, ef_uthe, lats, symmetryuphi='-', perc
             fl_uthe_sym[0::2] = 0.
     fl_rs_sym[0::2] = 0.
 
-    keep_mask = l_array <= 25
+    keep_mask = l_array <= l_cutoff
 
     l_keep = l_array[keep_mask]
     l_discard = l_array[~keep_mask]
