@@ -156,6 +156,39 @@ rs_full_sm[:, ~lat_val] = np.nan
 RS_full_grad[:, ~lat_val] = np.nan
 
 # %%
+
+### interplay of torsional oscillation/zonal flows and meridional circulation
+
+folder = '/scratch/seismo/mandowara/HMIRDA05/'
+lat_og = np.load(folder + 'metadata.npz')['lat']
+
+ut_raw = -fits.getdata(folder + 'uy_stony_raw.fits')[:,-1]
+ut_raw = expand_grid_all_lats(ut_raw, lat_og)[0]
+mc_const = np.nanmean(ut_raw, axis=(0,-1))
+
+ut_st = -fits.getdata(folder + 'BBuy_stony_intp.fits')[:,-1]
+ut_st = expand_grid_all_lats(ut_st, lat_og)[0]
+ut_mc = np.nanmean(ut_st, axis=(-1)) + mc_const
+
+up_st = fits.getdata(folder + 'BBux_stony_intp.fits')[:,-1]
+up_st = expand_grid_all_lats(up_st, lat_og)[0]
+up_zf = np.nanmean(up_st, axis=-1) - np.nanmean(up_st, axis=(0,-1))
+
+# up_raw = fits.getdata(folder + 'ux_stony_raw.fits')[:,-1]
+# up_raw_zf = up_raw - np.nanmean(up_raw, axis=(0), keepdims=True)
+
+rs_zfmc0 = ut_mc * up_zf
+rs_zfmc0_bin = np.nanmean(rs_zfmc0[:factor_72*(nt//factor_72)].reshape(nt//factor_72,factor_72,nlat), axis=1)
+rs_zfmc0_bin_sm = gaussian_filter_nan(rs_zfmc0_bin, sigma=(5,1), axes=(0,1))
+
+rs_zfmc0_grad = np.zeros_like(rs_zfmc0_bin_sm)
+for j in range(rs_zfmc0_bin_sm.shape[0]):
+    rs_zfmc0_grad[j] = -np.gradient(rs_zfmc0_bin_sm[j]*(np.sin(colat_rad))**2, colat_rad, edge_order=1)/((np.sin(colat_rad))**2 *Rsun*r[r_idx])
+
+rs_zfmc0_bin_sm[:, ~lat_val] = np.nan
+rs_zfmc0_grad[:, ~lat_val] = np.nan
+
+# %%
 ### butterfly diagram
 ## Data from yuto
 
@@ -230,6 +263,31 @@ plt.tight_layout()
 plt.savefig('/scratch/seismo/mandowara/2025_07/RS_derivative_32.pdf', bbox_inches='tight')
 plt.show()
 
+# %%
+
+# plot of RS from meridional circulation and zonal flows
+
+fig, ax = plt.subplots(1, 2, figsize=(10, 4.5), sharex=True, sharey=True)
+ax = ax.ravel()
+
+mesh = ax[0].pcolormesh(t_rsfull, lat, rs_zfmc0_bin_sm.T, cmap=cmap_custom, shading='auto', rasterized=True, vmin=-65, vmax=65)
+ax[0].set_title(r'(a) $u_{\rm MC}u_{\rm ZF}$')
+plt.colorbar(mesh, ax=ax[0], orientation='vertical', label='(m$^2$/s$^2$)')
+ax[0].set_xlabel('Time (years)')
+ax[0].set_ylabel('Latitude')
+
+mesh = ax[1].pcolormesh(t_rsfull, lat, 1e7 * rs_zfmc0_grad.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
+ax[1].set_title(r'(b) $- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta u_{\rm MC}u_{\rm ZF} \right]$')
+plt.colorbar(mesh, ax=ax[1], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
+ax[1].set_xlabel('Time (years)')
+
+ax[0].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+ax[0].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+ax[0].set_yticks(np.arange(-90,91,30))
+
+plt.tight_layout()
+plt.savefig('/scratch/seismo/mandowara/2025_07/RS_MCZF.pdf', bbox_inches='tight')
+plt.show()
 
 # %%
 
@@ -366,5 +424,6 @@ ax[0].set_ylim(top=20)
 plt.tight_layout()
 plt.savefig(f'/scratch/seismo/mandowara/2025_07/RS_timecuts_{lat[lat_foc]:.1f}.pdf', bbox_inches='tight')
 plt.show()
+
 
 # %%
