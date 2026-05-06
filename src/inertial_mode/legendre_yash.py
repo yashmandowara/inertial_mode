@@ -1,6 +1,7 @@
 import numpy as np
 from scipy import integrate
 from scipy.special import legendre
+from numpy.polynomial.legendre import legder, legval
 
 def project_onto_legendre_yash(ef_uphi, ef_uthe, lats, symmetryuphi='-', percentile=0.95, num_samples=10000):
     theta = np.deg2rad(90 - lats)
@@ -180,6 +181,25 @@ def project_onto_legendre_yash_rs(ef_uphi, ef_uthe, lats, symmetryuphi='-', num_
     return uphi_smooth, uthe_smooth, uphi_error_real, uphi_error_imag, uthe_error_real, uthe_error_imag, rs_smooth, rs_error, l_array, fl_uphi_sym, fl_uthe_sym, fl_rs_sym, keep_mask
 
 
+def derivative_legendre(ef, lats, symmetry='-', l_cutoff=25):
+
+    theta = np.deg2rad(90 - lats)
+    dtheta = theta[1] - theta[0]
+    cos_theta = np.cos(theta)
+    sin_theta = np.sin(theta)
+    ef = np.nan_to_num(ef)
+
+    l_array = np.arange(36)
+    fl = np.zeros_like(l_array, dtype=np.complex128)
+
+    for l in l_array[1:]:
+        norm = np.sqrt((2 * l + 1) / 2)
+        P_l = legendre(l)(cos_theta)
+        fl[l] = integrate.simpson(y=ef * P_l * sin_theta * norm, x=theta, dx=dtheta)
+
+    dfl = legder(fl, m=1)
+    dydt = legval(cos_theta, dfl)
+    return dydt
 
 
 def project_onto_legendre_yash_1c(ef, lats, symmetry='-', percentile=0.95, method='power', l_cutoff=25):
