@@ -236,98 +236,111 @@ latdeg = npz['arr_1']
 bfly = npz['arr_2']
 
 # %%
+## Main plot
 
-fig, axs = plt.subplots(3, 2, figsize=(10, 12), sharex=True, sharey=True)
+fig, axs = plt.subplots(4, 2, figsize=(12, 14), sharex=True, sharey=True)
 axs = axs.ravel()
 
 _vm_der = 3
-levels = [0.025]
+_vm     = 4
+levels  = [0.025]
 
-_vm = 4
-axs[0].pcolormesh(tmesh_years, latMesh[1:-1], 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*om_varsm)[:,1:-1].T, cmap='jet', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
-# axs[0].text(0.5, 1.18, '(a) Zonal Flows', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[0].text(0.5, 1.03, r'(a) $R_\odot\sin\theta\;\Delta\Omega$', transform=axs[0].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
-plt.colorbar(axs[0].collections[0], ax=axs[0], orientation='vertical', label='$v_\\phi$ (m/s)')
-axs[0].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
+im = axs[0].pcolormesh(tmesh_years, latMesh[1:-1],
+    1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*om_varsm)[:,1:-1].T,
+    cmap='RdBu_r', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
+axs[0].text(0.02, 0.96, '(a)', transform=axs[0].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
+plt.colorbar(im, ax=axs[0], label=r'$R_\odot\sin\theta\;\Delta\Omega$ (m/s)')
+axs[0].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6, alpha=0.8)
 
-
-# dom_var_mr = dom_var - np.nanmean(dom_var, axis=0)[None,:]  # remove temporal mean to focus on oscillatory component
-axs[1].pcolormesh(tmesh_years, latMesh, 1e7 * 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*dom_var).T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
-# axs[1].text(0.5, 1.18, '(b) Zonal Acceleration', transform=axs[1].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[1].text(0.5, 1.03, r'(b) $R_\odot\sin\theta\;\frac{\partial \Omega}{\partial t}$', transform=axs[1].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
-plt.colorbar(axs[1].collections[0], ax=axs[1], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
-axs[1].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
-
-
+im = axs[1].pcolormesh(tmesh_years, latMesh,
+    1e7*1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*dom_var).T,
+    cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
+axs[1].text(0.02, 0.96, '(b)', transform=axs[1].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
+plt.colorbar(im, ax=axs[1], label=r'$R_\odot\sin\theta\;\frac{\partial \Omega}{\partial t}$ ($10^{-7}$ m/s$^2$)')
+axs[1].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6, alpha=0.8)
 
 _vm = np.nanmax(np.abs(RS))
-axs[2].pcolormesh(t_cm, lat, RS.T, cmap=cmap_custom, shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
-# axs[2].text(0.5, 1.18, '(c) Reynolds Stress from modes', transform=axs[2].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[2].text(0.5, 1.03, r'(c) $Q_{\theta\phi}^{\rm modes}$', transform=axs[2].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
-plt.colorbar(axs[2].collections[0], ax=axs[2], orientation='vertical', label='(m$^2$/s$^2$)')
-axs[2].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
 
-axs[3].pcolormesh(t_cm, lat, 1e7* RS_grad.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
-# axs[3].text(0.5, 1.18, '(d)', transform=axs[3].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[3].text(0.5, 1.03, r'(d) $- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm modes} \right]$', transform=axs[3].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
-axs[3].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
-plt.colorbar(axs[3].collections[0], ax=axs[3], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
-axs[3].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
+im = axs[2].pcolormesh(t_cm, lat, RS.T,
+    cmap=cmap_custom, shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
+axs[2].text(0.02, 0.96, '(c)', transform=axs[2].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
+plt.colorbar(im, ax=axs[2], label=r'$Q_{\theta\phi}^{\rm modes}$ (m$^2$/s$^2$)')
+axs[2].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6, alpha=0.8)
 
-axs[4].pcolormesh(t_rsfull, lat, rs_full_sm.T, cmap=cmap_custom, shading='auto', rasterized=True, vmax=_vm, vmin=-_vm)
-plt.colorbar(axs[4].collections[0], ax=axs[4], orientation='vertical', label='(m$^2$/s$^2$)')
-# axs[4].text(0.5, 1.18, '(e) Reynolds Stress from full map', transform=axs[4].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[4].text(0.5, 1.03, r'(e) $Q_{\theta\phi}^{\rm tot}$', transform=axs[4].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
-axs[4].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
+im = axs[3].pcolormesh(t_cm, lat, 1e7*RS_grad.T,
+    cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
+axs[3].text(0.02, 0.96, '(d)', transform=axs[3].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
+plt.colorbar(im, ax=axs[3], label=r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm modes} \right]$ ($10^{-7}$ m/s$^2$)')
+axs[3].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6, alpha=0.8)
 
-axs[5].pcolormesh(t_rsfull, lat, 1e7* RS_full_grad.T, cmap='bwr', shading='auto', rasterized=True, vmax=_vm_der, vmin=-_vm_der)
-plt.colorbar(axs[5].collections[0], ax=axs[5], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
-# axs[5].text(0.5, 1.18, '(f)', transform=axs[5].transAxes, ha='center', va='bottom', fontsize=14, fontfamily='serif')
-axs[5].text(0.5, 1.03, r'(f) $- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm tot} \right]$', transform=axs[5].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
-axs[5].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6,alpha=0.8)
+im = axs[4].pcolormesh(t_rsfull, lat, rs_full_sm.T,
+    cmap=cmap_custom, shading='auto', rasterized=True, vmax=_vm, vmin=-_vm)
+axs[4].text(0.02, 0.96, '(e)', transform=axs[4].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
+plt.colorbar(im, ax=axs[4], label=r'$Q_{\theta\phi}^{\rm tot}$ (m$^2$/s$^2$)')
+axs[4].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6, alpha=0.8)
 
+im = axs[5].pcolormesh(t_rsfull, lat, 1e7*RS_full_grad.T,
+    cmap='bwr', shading='auto', rasterized=True, vmax=_vm_der, vmin=-_vm_der)
+axs[5].text(0.02, 0.96, '(f)', transform=axs[5].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
+plt.colorbar(im, ax=axs[5], label=r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm tot} \right]$ ($10^{-7}$ m/s$^2$)')
+axs[5].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6, alpha=0.8)
+
+im = axs[6].pcolormesh(t_rsfull, lat, rs_zfmc0_bin_sm.T,
+    cmap=cmap_custom, shading='auto', rasterized=True, vmin=-65, vmax=65)
+axs[6].text(0.02, 0.96, '(g)', transform=axs[6].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
+plt.colorbar(im, ax=axs[6], label=r'$Q_{\theta\phi}^{\rm MC}$ (m$^2$/s$^2$)')
+
+im = axs[7].pcolormesh(t_rsfull, lat, 1e7*rs_zfmc0_grad.T,
+    cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
+axs[7].text(0.02, 0.96, '(h)', transform=axs[7].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
+plt.colorbar(im, ax=axs[7], label=r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm MC} \right]$ ($10^{-7}$ m/s$^2$)')
 
 axs[0].set_xlim(t_new.min(), t_new.max())
-axs[4].set_yticks(np.arange(-90,91,30))
-axs[0].set_ylabel('Latitude')
-axs[2].set_ylabel('Latitude')
-axs[4].set_ylabel('Latitude')
-axs[4].set_xlabel('Time (years)')
-axs[5].set_xlabel('Time (years)')
-axs[4].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
-axs[4].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+axs[0].set_yticks(np.arange(-90, 91, 30))
+
+for ax in axs:
+    ax.yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+    ax.tick_params(which='major', length=7, width=1.2)
+    ax.tick_params(which='minor', length=4, width=0.9)
+
+for ax in axs[6:]:
+    ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+    ax.set_xlabel('Time (years)')
+
+for ax in axs[::2]:
+    ax.set_ylabel('Latitude')
 
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/RS_derivative_32.pdf', bbox_inches='tight')
+plt.savefig('/scratch/seismo/mandowara/2025_07/RS_derivative_42.pdf', bbox_inches='tight')
 plt.show()
 
 # %%
 
-# plot of RS from meridional circulation and zonal flows
+# # plot of RS from meridional circulation and zonal flows
 
-fig, ax = plt.subplots(1, 2, figsize=(10, 4.5), sharex=True, sharey=True)
-ax = ax.ravel()
+# fig, ax = plt.subplots(1, 2, figsize=(10, 4.5), sharex=True, sharey=True)
+# ax = ax.ravel()
 
-mesh = ax[0].pcolormesh(t_rsfull, lat, rs_zfmc0_bin_sm.T, cmap=cmap_custom, shading='auto', rasterized=True, vmin=-65, vmax=65)
-# ax[0].set_title(r'(a) $u_{\rm MC}u_{\rm ZF}$')
-ax[0].text(0.5, 1.03, r'(a) $Q_{\theta\phi}^{\rm MC}$', transform=ax[0].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
-plt.colorbar(mesh, ax=ax[0], orientation='vertical', label='(m$^2$/s$^2$)')
-ax[0].set_xlabel('Time (years)')
-ax[0].set_ylabel('Latitude')
+# mesh = ax[0].pcolormesh(t_rsfull, lat, rs_zfmc0_bin_sm.T, cmap=cmap_custom, shading='auto', rasterized=True, vmin=-65, vmax=65)
+# # ax[0].set_title(r'(a) $u_{\rm MC}u_{\rm ZF}$')
+# ax[0].text(0.5, 1.03, r'(a) $Q_{\theta\phi}^{\rm MC}$', transform=ax[0].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
+# plt.colorbar(mesh, ax=ax[0], orientation='vertical', label='(m$^2$/s$^2$)')
+# ax[0].set_xlabel('Time (years)')
+# ax[0].set_ylabel('Latitude')
 
-mesh = ax[1].pcolormesh(t_rsfull, lat, 1e7 * rs_zfmc0_grad.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
-# ax[1].set_title(r'(b) $- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta u_{\rm MC}u_{\rm ZF} \right]$')
-ax[1].text(0.5, 1.03, r'(b) $- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm MC} \right]$', transform=ax[1].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
-plt.colorbar(mesh, ax=ax[1], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
-ax[1].set_xlabel('Time (years)')
+# mesh = ax[1].pcolormesh(t_rsfull, lat, 1e7 * rs_zfmc0_grad.T, cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
+# # ax[1].set_title(r'(b) $- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta u_{\rm MC}u_{\rm ZF} \right]$')
+# ax[1].text(0.5, 1.03, r'(b) $- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q_{\theta\phi}^{\rm MC} \right]$', transform=ax[1].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
+# plt.colorbar(mesh, ax=ax[1], orientation='vertical', label='($10^{-7}$ m/s$^2$)')
+# ax[1].set_xlabel('Time (years)')
 
-ax[0].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
-ax[0].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
-ax[0].set_yticks(np.arange(-90,91,30))
+# ax[0].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+# ax[0].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+# ax[0].set_yticks(np.arange(-90,91,30))
 
-plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/RS_MCZF.pdf', bbox_inches='tight')
-plt.show()
+# plt.tight_layout()
+# plt.savefig('/scratch/seismo/mandowara/2025_07/RS_MCZF.pdf', bbox_inches='tight')
+# plt.show()
 
 # %%
 
