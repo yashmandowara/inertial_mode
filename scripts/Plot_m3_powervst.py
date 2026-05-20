@@ -94,16 +94,37 @@ m8_eq_vort = np.array(m8_eq_vort)
 t_cm = np.array(t_cm)
 
 # %%
+j = 0
+n_cm = []
+while (True):
+    _c = np.ones_like(t) * np.nan
+    _c[j*dt:j*dt+DT] = 1.
+    if np.nansum(_c)!=DT:
+        break
+    t_ss_s, t_ss_e = t[j*dt], t[j*dt+DT]
+    n_ss_c = n_ss[(t_ss>=t_ss_s) & (t_ss<t_ss_e)]
+    n_cm.append(np.mean(n_ss_c))
+    j += 1
 
-plt.figure(figsize=(5, 5))
+n_cm = np.array(n_cm)
+
+# %%
+
+plt.figure(figsize=(6, 5))
 plt.plot(t_cm, m1_hl_vort, label='m=1 HL', marker='o')
 plt.plot(t_cm, m2_hl_vort, label='m=2 HL', marker='o')
 plt.plot(t_cm, m3_hl_vort, label='m=3 HL', marker='o')
 plt.plot(t_cm, m3_eq_vort, label='m=3 EQ', marker='o')
 plt.plot(t_cm, m8_eq_vort, label='m=8 EQ', marker='o')
-plt.xlabel('Time (days)')
+plt.plot(t_cm, n_cm*3e-2, 'k-', label='SSN', alpha=0.5)
+plt.xlim(t.min(), t.max())
+plt.ylim(0, 1.3*np.nanmax(m1_hl_vort))
+plt.xlabel('Year')
+plt.xticks(np.arange(2010, 2025+1, 3))
 plt.ylabel('Vorticity power (s$^{-2}$)')
-plt.legend()
+plt.legend(ncol=3)
 # plt.title('RMS Vorticity of Inertial Modes Over Time')
+
+plt.savefig('/scratch/seismo/mandowara/2025_07/m3_powervst.pdf', bbox_inches='tight')
 
 # %%
