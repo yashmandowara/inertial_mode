@@ -36,14 +36,52 @@ nt, nr, nlat, nlon = up.shape
 lat_anchor = 0
 u_factor = 2e-9 * dtt / (nt * nlon * nlon)
 
-# %%
-
 ac_type= 'old'
 DT = 3840; dt = 960
 
 lat_eq = (abs(lat)<=15) & (abs(lat)>=0)
 lat_ml = (abs(lat)<=60) & (abs(lat)>30)
 lat_hl = (abs(lat)<=75) & (abs(lat)>60)
+
+# %%
+## plot latitudinally average power spectrum of velocity components as a function of m and freq.
+
+# fvort = calculate_fft_custom_window(vort, 'none', ac_type)
+# fvort_sh = np.fft.fftshift(fvort, axes=0)
+fut = calculate_fft_custom_window(ut, 'none', ac_type)
+fut_sh = np.fft.fftshift(fut, axes=0)
+fup = calculate_fft_custom_window(up, 'none', ac_type)
+fup_sh = np.fft.fftshift(fup, axes=0)
+freq = calculate_frequency(nt, dtt)
+freq_sh = np.fft.fftshift(freq)
+
+# %%
+fig, ax = plt.subplots(1, 2, figsize=(8, 4))
+m = np.arange(nlon)
+
+# im = ax[0].pcolormesh(m, freq_sh, abs(np.nanmean(fut_sh[:,r_idx,lat_eq,:], axis=(1)))**2 * u_factor, shading='auto', cmap='Greys', vmin=0, vmax=0.08, rasterized=True)
+im = ax[0].pcolormesh(m, freq_sh, np.nanmean(abs(fut_sh[:,r_idx,lat_eq,:])**2, axis=(1)) * u_factor, shading='auto', cmap='Greys', vmin=0, vmax=0.1, rasterized=True)
+ax[0].set_ylim(-350, 50)
+ax[0].set_xlim(0, 20)
+ax[0].set_xlabel('Azimuthal order $m$')
+ax[0].set_ylabel('Frequency [nHz]')
+ax[0].set_title(r'$u_\theta\;(|\lambda|\leq 15^\circ)$', pad=10)
+plt.colorbar(im, ax=ax[0], pad=0.01, label='$u_\\theta$ power [m$^2$s$^{-2}$]')
+
+im = ax[1].pcolormesh(m, freq_sh, np.nanmean(abs(fup_sh[:,r_idx,lat_hl,:])**2, axis=(1)) * u_factor, shading='auto', cmap='Greys', vmin=0, vmax=0.5, rasterized=True)
+ax[1].set_ylim(-350, 50)
+ax[1].set_xlim(0, 10)
+ax[1].set_xticks(np.arange(0, 11, 2))
+ax[1].set_xlabel('Azimuthal order $m$')
+ax[1].set_ylabel('Frequency [nHz]')
+ax[1].set_title(r'$u_\phi\;(60^\circ\leq|\lambda|\leq 75^\circ)$', pad=10)
+plt.colorbar(im, ax=ax[1], pad=0.01, label='$u_\\phi$ power [m$^2$s$^{-2}$]')
+
+plt.tight_layout()
+plt.savefig('/scratch/seismo/mandowara/2025_07/powervsm.pdf', bbox_inches='tight')
+plt.show()
+
+# %%
 
 # freq_m1 = [-89-18, -89+18]
 # freq_m2 = [-180-76, -180+76]

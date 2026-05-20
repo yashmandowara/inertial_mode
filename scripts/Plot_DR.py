@@ -55,7 +55,6 @@ ax2.legend(title='Latitude')
 ax2.set_xlabel('$r/R_\\odot$')
 ax2.set_ylabel('Rotation rate [nHz]')
 plt.tight_layout()
-plt.show()
 
 plt.savefig('/scratch/seismo/mandowara/2025_07/DR_hmi.v_sht_2drls.pdf', bbox_inches='tight')
 
