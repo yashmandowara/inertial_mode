@@ -3,7 +3,13 @@
 import numpy as np
 from inertial_mode import *
 # import matplotlib.pyplot as plt
-import glob, os
+plt.rcParams['font.size'] = 12
+plt.rcParams['font.family'] = 'serif'
+plt.rcParams['mathtext.fontset'] = 'cm'
+plt.rcParams['xtick.minor.visible'] = True
+plt.rcParams['ytick.minor.visible'] = True
+plt.rcParams['xtick.top'] = True
+plt.rcParams['ytick.right'] = True
 
 infile = '/data/seismo/zhichao/codes/proj_drot/dwnld-globalhs/output/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits'
 hdus = fits.open(infile)
@@ -16,6 +22,41 @@ r_index = np.argmin(np.abs(r_dr - 1))
 
 # %%
 
-plt.figure()
-plt.pcolormesh(latMesh, r_dr, om, shading='auto')
+# Radial cutoff
+r_min = 0.6
+r_mask = r_dr >= r_min
+r_plot = r_dr[r_mask]
+
+R, THETA = np.meshgrid(r_plot, theta, indexing='ij')
+
+fig = plt.figure(figsize=(8, 4))
+ax = fig.add_subplot(121, projection='polar')
+mesh = ax.pcolormesh(np.pi/2-THETA, R, om[r_mask], shading='auto', cmap='RdBu_r', rasterized=True)
+plt.colorbar(mesh, ax=ax, pad=0.08, label='Rotation rate [nHz]')
+
+ax.set_xlabel('$r/R_\\odot$', labelpad=20, loc='right')
+ax.set_xlim(0,0.5*np.pi)
+ax.set_ylim(0.6,1)
+ax.set_rorigin(0)
+ax.set_thetagrids([30, 60, 90], labels=['30°', '60°', '90°'])
+ax.set_rticks([0.6, 0.8, 1], labels=['0.6', '0.8', '1'])
+
+# add a label following the outer edge of the polar plot
+theta_mid = 0.25 * np.pi  # middle of 0..pi/2
+rmax = ax.get_ylim()[1]
+ax.text(theta_mid, rmax + 0.03, 'Latitude', ha='center', va='bottom', fontsize=12, rotation=-40)
+
+ax2 = fig.add_subplot(122)
+
+for lat_interest in [0, 15, 30, 45, 60, 75]:
+    lat_idx = np.argmin(np.abs(latMesh - lat_interest))
+    ax2.plot(r_dr, om[:,lat_idx], label=f'{latMesh[lat_idx]:.1f}°')
+ax2.legend(title='Latitude')
+ax2.set_xlabel('$r/R_\\odot$')
+ax2.set_ylabel('Rotation rate [nHz]')
+plt.tight_layout()
+plt.show()
+
+plt.savefig('/scratch/seismo/mandowara/2025_07/DR_hmi.v_sht_2drls.pdf', bbox_inches='tight')
+
 # %%
