@@ -1,0 +1,110 @@
+# %%
+
+import glob, os
+
+import numpy as np
+import cartopy.crs as ccrs
+import matplotlib.pyplot as plt
+import matplotlib.gridspec as gridspec
+import matplotlib.ticker as mticker
+import matplotlib.gridspec as gridspec
+from inertial_mode import *
+
+plt.rcParams['font.size'] = 12
+plt.rcParams['font.family'] = 'serif'
+plt.rcParams['mathtext.fontset'] = 'cm'
+plt.rcParams['xtick.minor.visible'] = True
+plt.rcParams['ytick.minor.visible'] = True
+plt.rcParams['xtick.top'] = True
+plt.rcParams['ytick.right'] = True
+
+ffiles = [f'/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_{f}.npz' for f in [1, 4, 6, 11]]
+
+proj_n30 = ccrs.Orthographic(central_longitude=0, central_latitude=30)
+
+# %%
+
+_vm_arr = [2.5, 1, 4, 3]
+_scale = [1e-7, 1e-7, 1e-8, 1e-8]
+lmax = 30
+#### mode k 1-4 figure:{f:ef1-4}
+fig = plt.figure(figsize=(8, 10))
+gs = gridspec.GridSpec(4, 4, width_ratios=[1, 1, 1, 0.05], figure=fig, wspace=0.05, hspace=0.1)
+axs  = np.array([[fig.add_subplot(gs[i, j], projection=proj_n30) for j in range(3)] for i in range(4)])
+caxs = [fig.add_subplot(gs[i, 3]) for i in range(4)]
+for i in np.arange(4):
+    f = ffiles[i]
+    data = np.load(f)
+    crit_lat = data['crit_lat_surf']
+    lat = data['lat']
+    lat_val = abs(lat)<=85.
+    lon = data['lon']
+    filtr = data['filtr']
+    colat_rad = np.deg2rad(90 - lat)
+    p = data['pfit']
+    freq = data['freq']
+    freq_fit = data['freq_fit']
+    A, B, gamma, nu0 = data['A'], data['B'], data['gamma'], data['nu0']
+    do_fit = data['do_fit']
+    freq_filt = data['freq_filt']
+    m = data['m']
+    lat_val = abs(lat) <= 85
+    modetype = data['modetype']
+    sym_p, sym_t = data['sym_p'], data['sym_t']
+    y_1d = data['y_1d']
+
+    up_sm2d = data['up_sm2d']
+    ut_sm2d = data['ut_sm2d']
+    upa_sm2d = data['upa_sm2d']
+    uta_sm2d = data['uta_sm2d']
+    upq_sm2d = data['upq_sm2d']
+    utq_sm2d = data['utq_sm2d']
+
+    ## black fillings for no data
+    lat1 = 90 * np.ones_like(lon)
+    lat2 = 86.25 * np.ones_like(lon)
+    polygon_lons = np.concatenate([lon, lon[::-1]])
+    polygon_lats = np.concatenate([lat1, lat2[::-1]])
+
+    vort = calculate_vort_and_div_shtns(up_sm2d[None], ut_sm2d[None], 90.-lat, lon, lmax, lmax)[0][0]
+    im = axs[i, 0].pcolormesh(lon, lat[lat_val], vort[-1,lat_val]/_scale[i], transform=ccrs.PlateCarree(), cmap='bwr', rasterized=True, vmin=-_vm_arr[i], vmax=_vm_arr[i])
+    axs[i, 0].fill(polygon_lons, polygon_lats, color='k', alpha=1, transform=ccrs.PlateCarree())
+    axs[i, 0].plot(np.linspace(-180,180,1000), [abs(crit_lat)]*1000, color='magenta', linestyle='--', linewidth=1.5, transform=ccrs.Geodetic())
+    axs[i, 0].plot(np.linspace(-180,180,1000), [-abs(crit_lat)]*1000, color='magenta', linestyle='--', linewidth=1.5, transform=ccrs.Geodetic())
+    gl = axs[i, 0].gridlines(crs=ccrs.PlateCarree(),draw_labels=False,linewidth=0.35,color='k',linestyle='-')
+    gl.xlocator = plt.MultipleLocator(60)
+    gl.ylocator = mticker.FixedLocator([-60, -30,  0, 30, 60])
+
+    vorta = calculate_vort_and_div_shtns(upa_sm2d[None], uta_sm2d[None], 90.-lat, lon, lmax, lmax)[0][0]
+    axs[i, 1].pcolormesh(lon, lat[lat_val], vorta[-1,lat_val]/_scale[i], transform=ccrs.PlateCarree(), cmap='bwr', rasterized=True, vmin=-_vm_arr[i], vmax=_vm_arr[i])
+    axs[i, 1].fill(polygon_lons, polygon_lats, color='k', alpha=1, transform=ccrs.PlateCarree())
+    axs[i, 1].plot(np.linspace(-180,180,1000), [abs(crit_lat)]*1000, color='magenta', linestyle='--', linewidth=1.5, transform=ccrs.Geodetic())
+    axs[i, 1].plot(np.linspace(-180,180,1000), [-abs(crit_lat)]*1000, color='magenta', linestyle='--', linewidth=1.5, transform=ccrs.Geodetic())
+    gl = axs[i, 1].gridlines(crs=ccrs.PlateCarree(),draw_labels=False,linewidth=0.35,color='k',linestyle='-')
+    gl.xlocator = plt.MultipleLocator(60)
+    gl.ylocator = mticker.FixedLocator([-60, -30,  0, 30, 60])
+
+    vortq = calculate_vort_and_div_shtns(upq_sm2d[None], utq_sm2d[None], 90.-lat, lon, lmax, lmax)[0][0]
+    axs[i, 2].pcolormesh(lon, lat[lat_val], vortq[-1,lat_val]/_scale[i], transform=ccrs.PlateCarree(), cmap='bwr', rasterized=True, vmin=-_vm_arr[i], vmax=_vm_arr[i])
+    axs[i, 2].fill(polygon_lons, polygon_lats, color='k', alpha=1, transform=ccrs.PlateCarree())
+    axs[i, 2].plot(np.linspace(-180,180,1000), [abs(crit_lat)]*1000, color='magenta', linestyle='--', linewidth=1.5, transform=ccrs.Geodetic())
+    axs[i, 2].plot(np.linspace(-180,180,1000), [-abs(crit_lat)]*1000, color='magenta', linestyle='--', linewidth=1.5, transform=ccrs.Geodetic())
+    gl = axs[i, 2].gridlines(crs=ccrs.PlateCarree(),draw_labels=False,linewidth=0.35,color='k',linestyle='-')
+    gl.xlocator = plt.MultipleLocator(60)
+    gl.ylocator = mticker.FixedLocator([-60, -30,  0, 30, 60])
+
+    axs[i, 0].text(-0.08, 0.5, f'$m={m}$\n{modetype}', transform=axs[i, 0].transAxes, ha='right', va='center', fontsize=14)
+
+    if _scale[i] == 1e-7:
+        fig.colorbar(im, cax=caxs[i], label=r'$\zeta_r$ [$10^{-7}$ s$^{-1}$]', shrink=0.9)
+    elif _scale[i] == 1e-8:
+        fig.colorbar(im, cax=caxs[i], label=r'$\zeta_r$ [$10^{-8}$ s$^{-1}$]', shrink=0.9)
+
+axs[0, 0].set_title(r'$2010-25$', pad=10, fontsize=14)
+axs[0, 1].set_title(r'$2012-14$', pad=10, fontsize=14)
+axs[0, 2].set_title(r'$2018-20$', pad=10, fontsize=14)
+
+plt.savefig('/scratch/seismo/mandowara/2025_07/ef_m1238.pdf', bbox_inches='tight')
+
+
+# %%
