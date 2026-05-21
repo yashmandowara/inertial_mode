@@ -26,6 +26,8 @@ n_ss = np.asarray(f_ss[3])
 r_idx       = -1
 dataset     = 'hmi_rda_05_new_300'
 up, ut, lat, lon, r, t, dtt = read_flowmaps(dataset)
+## r is the fraction of solar radius
+## dtt is in seconds, the cadence of the data
 up, ut, r = up[:,r_idx], ut[:,r_idx], r[r_idx]
 up, ut, r = up[:,None], ut[:, None], r[None]
 up = expand_grid_all_lats(up, lat)[0]
@@ -79,6 +81,74 @@ plt.colorbar(im, ax=ax[1], pad=0.01, label='$u_\\phi$ power [m$^2$s$^{-2}$]')
 
 plt.tight_layout()
 plt.savefig('/scratch/seismo/mandowara/2025_07/powervsm.pdf', bbox_inches='tight')
+plt.show()
+
+# %%
+ac_type = 'old'
+# fvort = calculate_fft_custom_window(vort, 'none', ac_type)
+# fvort_sh = np.fft.fftshift(fvort, axes=0)
+fvortp = calculate_fft_custom_window(vort, '+', ac_type)
+fvortm = calculate_fft_custom_window(vort, '-', ac_type)
+fvortp_sh = np.fft.fftshift(fvortp, axes=0)
+fvortm_sh = np.fft.fftshift(fvortm, axes=0)
+freq = calculate_frequency(nt, dtt)
+freq_sh = np.fft.fftshift(freq)
+
+# %%
+
+## change_of_frame
+
+nu0 = -88.6 ## nHz
+nu_shift = nu0
+ac = find_amplitude_correction_old(ut)
+ac = (ac+ac[:,:,::-1])/2.
+M = np.fft.fftfreq(up.shape[-1], 1/up.shape[-1])
+frame_shift = np.exp(1j*M[None,:]*(2*np.pi*(nu_shift)*1e-9*(t*365.25*24*3600))[:,None])[:,None,None,:]
+
+vp = (np.nan_to_num(vort) + np.nan_to_num(vort)[:,:,::-1,:]) / 2
+fvp = np.fft.fft(np.nan_to_num(vp), axis=-1)
+fvp = fvp * frame_shift
+fvp = np.fft.fft(fvp, axis=0) * ac
+
+vm = (np.nan_to_num(vort) - np.nan_to_num(vort)[:,:,::-1,:]) / 2
+fvm = np.fft.fft(np.nan_to_num(vm), axis=-1)
+fvm = fvm * frame_shift
+fvm = np.fft.fft(fvm, axis=0) * ac
+
+fvp_sh = np.fft.fftshift(fvp, axes=0)
+fvm_sh = np.fft.fftshift(fvm, axes=0)
+
+# %%
+
+lat_hml = (abs(lat)<=75) & (abs(lat)>=60)
+fig, ax = plt.subplots(1,2, figsize=(8, 4), sharey=True)
+
+ax[0].plot(freq_sh, 1e15* np.nanmean(abs(fvortp_sh[:,r_idx,lat_hml,1])**2, axis=(1)) * u_factor, 'b-', label='m=1')
+ax[0].axvline(nu0, color='b', linestyle='--', alpha=0.5)
+ax[0].plot(freq_sh, 1e15* np.nanmean(abs(fvortm_sh[:,r_idx,lat_hml,2])**2, axis=(1)) * u_factor *5, 'g-', label='m=2')
+ax[0].axvline(2*nu0, color='g', linestyle='--', alpha=0.5)
+ax[0].plot(freq_sh, 1e15* np.nanmean(abs(fvortp_sh[:,r_idx,lat_hml,3])**2, axis=(1)) * u_factor *5, 'r-', label='m=3')
+ax[0].axvline(3*nu0, color='r', linestyle='--', alpha=0.5)
+ax[0].annotate('x 5', xy=(2*nu0, 0.8), xytext=(2*nu0+5, 1), fontsize=10)
+ax[0].annotate('x 5', xy=(3*nu0, 0.5), xytext=(3*nu0+10, 0.5), fontsize=10)
+ax[0].set_ylim(0, 2)
+ax[0].set_xlim(-350, 0)
+ax[0].set_xlabel('Frequency [nHz]')
+ax[0].set_ylabel(r'$\zeta_r$ power [$10^{-15}$s$^{-2}$]')
+ax[0].legend()
+
+ax[1].plot(freq_sh, 1e15* np.nanmean(abs(fvp_sh[:,r_idx,lat_hml,1])**2, axis=(1)) * u_factor, 'b-', label='m=1')
+ax[1].plot(freq_sh, 1e15* np.nanmean(abs(fvm_sh[:,r_idx,lat_hml,2])**2, axis=(1)) * u_factor *5, 'g-', label='m=2')
+ax[1].plot(freq_sh, 1e15* np.nanmean(abs(fvp_sh[:,r_idx,lat_hml,3])**2, axis=(1)) * u_factor *5, 'r-', label='m=3')
+ax[1].set_ylim(0,2)
+ax[1].set_xlim(-100, 100)
+ax[1].set_xlabel('Frequency [nHz]')
+# ax[1].set_ylabel(r'$\zeta_r$ power [$10^{-15}$s$^{-2}$]')
+# ax[1].set_title('Vorticity Power Spectrum for m=1,2,3', pad=10)
+ax[1].legend()
+
+plt.tight_layout()
+plt.savefig('/scratch/seismo/mandowara/2025_07/vort_1Dpower.pdf', bbox_inches='tight')
 plt.show()
 
 # %%
@@ -165,4 +235,19 @@ plt.legend(ncol=3)
 
 plt.savefig('/scratch/seismo/mandowara/2025_07/m3_powervst.pdf', bbox_inches='tight')
 
+# %%
+
+# import glob, os
+# ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/hmi_rda_05_new_300*.npz')
+# ffiles = sorted(ffiles, key=os.path.getmtime)
+# # ffiles = ffiles[-5:] + ffiles[:-5] ##temporary fix to move last 5 files to top
+# print(ffiles[0], '\n', np.load(ffiles[0]).files)
+# for f in ffiles:
+#     # print(f[-16:-4])
+#     data = np.load(f)
+#     beta = data['B']/data['A']
+#     gamma = data['gamma']
+#     dfreq = abs(freq[0] - freq[1])
+#     nu_err = np.sqrt(1+beta) * (np.sqrt(1+beta) + np.sqrt(beta))**3 * (gamma * dfreq) / (4*np.pi)
+#     print(f[-16:-4], f'{nu_err:.2f} nHz, {gamma/dfreq}')
 # %%
