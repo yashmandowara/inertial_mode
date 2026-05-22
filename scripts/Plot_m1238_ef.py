@@ -1,7 +1,5 @@
 # %%
 
-import glob, os
-
 import numpy as np
 import cartopy.crs as ccrs
 import matplotlib.pyplot as plt
@@ -93,7 +91,7 @@ for i in np.arange(4):
     gl.xlocator = plt.MultipleLocator(60)
     gl.ylocator = mticker.FixedLocator([-60, -30,  0, 30, 60])
 
-    axs[i, 0].text(-0.08, 0.5, f'$m={m}$\n{modetype}', transform=axs[i, 0].transAxes, ha='right', va='center', fontsize=14)
+    axs[i, 0].text(-0.08, 0.5, f'$m={m}$ {modetype}\n$\\nu={np.round(nu0,1)}$ nHz', transform=axs[i, 0].transAxes, ha='right', va='center', fontsize=14, rotation=90)
 
     if _scale[i] == 1e-7:
         fig.colorbar(im, cax=caxs[i], label=r'$\zeta_r$ [$10^{-7}$ s$^{-1}$]', shrink=0.9)
@@ -105,6 +103,3 @@ axs[0, 1].set_title(r'$2012-14$', pad=10, fontsize=14)
 axs[0, 2].set_title(r'$2018-20$', pad=10, fontsize=14)
 
 plt.savefig('/scratch/seismo/mandowara/2025_07/ef_m1238.pdf', bbox_inches='tight')
-
-
-# %%
