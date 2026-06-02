@@ -169,12 +169,18 @@ freq_filt_m2 = (freq >= freq_m2[0]) & (freq <= freq_m2[1])
 freq_filt_m3 = (freq >= freq_m3[0]) & (freq <= freq_m3[1])
 freq_filt_m8 = (freq >= freq_m8[0]) & (freq <= freq_m8[1])
 
+bg_lim = 200
+freq_m1_bg = (freq >= freq_m1[0]-bg_lim) & (freq <= freq_m1[1]+bg_lim) & ~freq_filt_m1
+freq_m2_bg = (freq >= freq_m2[0]-bg_lim) & (freq <= freq_m2[1]+bg_lim) & ~freq_filt_m2
+freq_m3_bg = (freq >= freq_m3[0]-bg_lim) & (freq <= freq_m3[1]+bg_lim) & ~freq_filt_m3
+freq_m8_bg = (freq >= freq_m8[0]-bg_lim) & (freq <= freq_m8[1]+bg_lim) & ~freq_filt_m8
+
 t_cm = []
-m1_hl_vort = []
-m2_hl_vort = []
-m3_hl_vort = []
-m3_eq_vort = []
-m8_eq_vort = []
+m1_hl_vort, m1_hl_bg = [], []
+m2_hl_vort, m2_hl_bg = [], []
+m3_hl_vort, m3_hl_bg = [], []
+m3_eq_vort, m3_eq_bg = [], []
+m8_eq_vort, m8_eq_bg = [], []
 
 j = 0
 while (True):
@@ -187,11 +193,17 @@ while (True):
     fvortp_c = calculate_fft_custom_window(vort_c, '+', ac_type)
     fvortm_c = calculate_fft_custom_window(vort_c, '-', ac_type)
 
-    m1_hl_vort.append(np.sqrt(np.mean(abs(fvortp_c[freq_filt_m1][:,r_idx,lat_hl,1])**2 * u_factor) * 2 * np.sum(freq_filt_m1) * dfreq))
-    m2_hl_vort.append(np.sqrt(np.mean(abs(fvortm_c[freq_filt_m2][:,r_idx,lat_hl,2])**2 * u_factor) * 2 * np.sum(freq_filt_m2) * dfreq))
-    m3_hl_vort.append(np.sqrt(np.mean(abs(fvortp_c[freq_filt_m3][:,r_idx,lat_hl,3])**2 * u_factor) * 2 * np.sum(freq_filt_m3) * dfreq))
-    m3_eq_vort.append(np.sqrt(np.mean(abs(fvortp_c[freq_filt_m3][:,r_idx,lat_eq,3])**2 * u_factor) * 2 * np.sum(freq_filt_m3) * dfreq))
-    m8_eq_vort.append(np.sqrt(np.mean(abs(fvortp_c[freq_filt_m8][:,r_idx,lat_eq,8])**2 * u_factor) * 2 * np.sum(freq_filt_m8) * dfreq))
+    ## compute the background outside the mode filtering range and remove its median from each bin of power considered mode power
+    m1_hl_vort.append(np.mean(abs(fvortp_c[freq_filt_m1][:,r_idx,lat_hl,1])**2 * u_factor) * 2 * np.sum(freq_filt_m1) * dfreq)
+    m1_hl_bg.append(np.median(abs(fvortp_c[freq_m1_bg][:,r_idx,lat_hl,1])**2 * u_factor) * 2 * np.sum(freq_filt_m1) * dfreq)
+    m2_hl_vort.append(np.mean(abs(fvortm_c[freq_filt_m2][:,r_idx,lat_hl,2])**2 * u_factor) * 2 * np.sum(freq_filt_m2) * dfreq)
+    m2_hl_bg.append(np.median(abs(fvortm_c[freq_m2_bg][:,r_idx,lat_hl,2])**2 * u_factor) * 2 * np.sum(freq_filt_m2) * dfreq)
+    m3_hl_vort.append(np.mean(abs(fvortp_c[freq_filt_m3][:,r_idx,lat_hl,3])**2 * u_factor) * 2 * np.sum(freq_filt_m3) * dfreq)
+    m3_hl_bg.append(np.median(abs(fvortp_c[freq_m3_bg][:,r_idx,lat_hl,3])**2 * u_factor) * 2 * np.sum(freq_filt_m3) * dfreq)
+    m3_eq_vort.append(np.mean(abs(fvortp_c[freq_filt_m3][:,r_idx,lat_eq,3])**2 * u_factor) * 2 * np.sum(freq_filt_m3) * dfreq)
+    m3_eq_bg.append(np.median(abs(fvortp_c[freq_m3_bg][:,r_idx,lat_eq,3])**2 * u_factor) * 2 * np.sum(freq_filt_m3) * dfreq)
+    m8_eq_vort.append(np.mean(abs(fvortp_c[freq_filt_m8][:,r_idx,lat_eq,8])**2 * u_factor) * 2 * np.sum(freq_filt_m8) * dfreq)
+    m8_eq_bg.append(np.median(abs(fvortp_c[freq_m8_bg][:,r_idx,lat_eq,8])**2 * u_factor) * 2 * np.sum(freq_filt_m8) * dfreq)
     j += 1
 
 m1_hl_vort = np.array(m1_hl_vort)
@@ -199,7 +211,18 @@ m2_hl_vort = np.array(m2_hl_vort)
 m3_hl_vort = np.array(m3_hl_vort)
 m3_eq_vort = np.array(m3_eq_vort)
 m8_eq_vort = np.array(m8_eq_vort)
+m1_hl_bg = np.array(m1_hl_bg)
+m2_hl_bg = np.array(m2_hl_bg)
+m3_hl_bg = np.array(m3_hl_bg)
+m3_eq_bg = np.array(m3_eq_bg)
+m8_eq_bg = np.array(m8_eq_bg)
 t_cm = np.array(t_cm)
+
+m1_hl_vort_clean = m1_hl_vort - m1_hl_bg
+m2_hl_vort_clean = m2_hl_vort - m2_hl_bg
+m3_hl_vort_clean = m3_hl_vort - m3_hl_bg
+m3_eq_vort_clean = m3_eq_vort - m3_eq_bg
+m8_eq_vort_clean = m8_eq_vort - m8_eq_bg
 
 # %%
 j = 0
@@ -219,20 +242,33 @@ n_cm = np.array(n_cm)
 # %%
 
 plt.figure(figsize=(6, 5))
-plt.plot(t_cm, m1_hl_vort, label='m=1 HL', marker='o')
-plt.plot(t_cm, m2_hl_vort, label='m=2 HL', marker='o')
-plt.plot(t_cm, m3_hl_vort, label='m=3 HL', marker='o')
-plt.plot(t_cm, m3_eq_vort, label='m=3 EQ', marker='o')
-plt.plot(t_cm, m8_eq_vort, label='m=8 EQ', marker='o')
-plt.plot(t_cm, n_cm*3e-2, 'k-', label='SSN', alpha=0.5)
+
+ax = plt.gca()
+# plt.plot(t_cm, m1_hl_vort, label='m=1 HL', marker='o')
+# plt.plot(t_cm, m2_hl_vort, label='m=2 HL', marker='o')
+# plt.plot(t_cm, m3_hl_vort, label='m=3 HL', marker='o')
+# plt.plot(t_cm, m3_eq_vort, label='m=3 EQ', marker='o')
+# plt.plot(t_cm, m8_eq_vort, label='m=8 EQ', marker='o')
+ax.plot(t_cm, m1_hl_vort_clean * 1e14, label='m=1', marker='o')
+ax.plot(t_cm, m2_hl_vort_clean * 1e14, label='m=2', marker='o')
+ax.plot(t_cm, m3_hl_vort_clean * 1e14, label='m=3', marker='o')
+# plt.plot(t_cm, m3_eq_vort_clean, label='m=3 EQ', marker='o')
+# plt.plot(t_cm, m8_eq_vort_clean, label='m=8 EQ', marker='o')
+ax.set_ylabel('Vorticity power ($10^{-14}$ s$^{-2}$)')
+ax.legend(ncol=2, loc='upper left', framealpha=0)
+# plt.ylim(bottom=0)
+ax.set_ylim(0, 1.1*np.nanmax(m1_hl_vort_clean * 1e14))
+
+ax2 = plt.gca().twinx()
+ax2.plot(t_cm, n_cm, 'k-', label='SSN', alpha=0.5)
+ax2.set_ylabel('Sunspot number')
+ax2.set_ylim(0, 1.1*np.nanmax(n_cm))
+
 plt.xlim(t.min(), t.max())
-plt.ylim(0, 1.3*np.nanmax(m1_hl_vort))
 plt.xlabel('Year')
 plt.xticks(np.arange(2010, 2025+1, 3))
-plt.ylabel('Vorticity power (s$^{-2}$)')
-plt.legend(ncol=3)
-# plt.title('RMS Vorticity of Inertial Modes Over Time')
 
+plt.title('Mean Vorticity of $m=1,2,3$ modes, $60^\circ\leq|\lambda|\leq 75^\circ$', pad=10)
 plt.savefig('/scratch/seismo/mandowara/2025_07/m3_powervst.pdf', bbox_inches='tight')
 
 # %%
