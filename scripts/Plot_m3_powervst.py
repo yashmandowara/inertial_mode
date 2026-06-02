@@ -286,4 +286,3 @@ plt.savefig('/scratch/seismo/mandowara/2025_07/m3_powervst.pdf', bbox_inches='ti
 #     dfreq = abs(freq[0] - freq[1])
 #     nu_err = np.sqrt(1+beta) * (np.sqrt(1+beta) + np.sqrt(beta))**3 * (gamma * dfreq) / (4*np.pi)
 #     print(f[-16:-4], f'{nu_err:.2f} nHz, {gamma/dfreq}')
-# %%
