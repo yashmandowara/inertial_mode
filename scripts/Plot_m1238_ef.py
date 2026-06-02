@@ -72,7 +72,6 @@ for i in np.arange(4):
     uta_sm2d = get_eigenfunction_2d(np.exp(1j*rot_a)* uta_sm, m, lon)
     upq_sm2d = get_eigenfunction_2d(np.exp(1j*rot_q)* upq_sm, m, lon)
     utq_sm2d = get_eigenfunction_2d(np.exp(1j*rot_q)* utq_sm, m, lon)
-    apply_rotation_factor
 
     ## black fillings for no data
     lat1 = 90 * np.ones_like(lon)
