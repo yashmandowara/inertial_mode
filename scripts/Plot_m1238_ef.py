@@ -18,8 +18,6 @@ plt.rcParams['ytick.right'] = True
 
 ffiles = [f'/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_{f}.npz' for f in [1, 4, 6, 11]]
 
-proj_n30 = ccrs.Orthographic(central_longitude=0, central_latitude=30)
-
 # %%
 
 _vm_arr = [2.5, 1, 4, 3]
@@ -28,7 +26,19 @@ lmax = 30
 #### mode k 1-4 figure:{f:ef1-4}
 fig = plt.figure(figsize=(8, 10))
 gs = gridspec.GridSpec(4, 4, width_ratios=[1, 1, 1, 0.05], figure=fig, wspace=0.05, hspace=0.1)
-axs  = np.array([[fig.add_subplot(gs[i, j], projection=proj_n30) for j in range(3)] for i in range(4)])
+
+clat = np.asarray([[60]*3, [60]*3, [60]*3, [30]*3])
+clon = np.asarray([[0]*4, [0]*4, [0]*4]).T
+axs = []
+for i in np.arange(4):
+    for j in np.arange(3):
+        ax = fig.add_subplot(gs[i, j], projection=ccrs.Orthographic(central_longitude=clon[i, j], central_latitude=clat[i, j]))
+        axs.append(ax)
+axs = np.array(axs).reshape(4, 3)
+
+rot_a = np.deg2rad(95+22)
+rot_q = np.deg2rad(-40)
+
 caxs = [fig.add_subplot(gs[i, 3]) for i in range(4)]
 for i in np.arange(4):
     f = ffiles[i]
@@ -53,10 +63,16 @@ for i in np.arange(4):
 
     up_sm2d = data['up_sm2d']
     ut_sm2d = data['ut_sm2d']
-    upa_sm2d = data['upa_sm2d']
-    uta_sm2d = data['uta_sm2d']
-    upq_sm2d = data['upq_sm2d']
-    utq_sm2d = data['utq_sm2d']
+    upa_sm = data['upa_sm']
+    uta_sm = data['uta_sm']
+    upq_sm = data['upq_sm']
+    utq_sm = data['utq_sm']
+
+    upa_sm2d = get_eigenfunction_2d(np.exp(1j*rot_a)* upa_sm, m, lon)
+    uta_sm2d = get_eigenfunction_2d(np.exp(1j*rot_a)* uta_sm, m, lon)
+    upq_sm2d = get_eigenfunction_2d(np.exp(1j*rot_q)* upq_sm, m, lon)
+    utq_sm2d = get_eigenfunction_2d(np.exp(1j*rot_q)* utq_sm, m, lon)
+    apply_rotation_factor
 
     ## black fillings for no data
     lat1 = 90 * np.ones_like(lon)
@@ -103,3 +119,5 @@ axs[0, 1].set_title(r'$2012-14$', pad=10, fontsize=14)
 axs[0, 2].set_title(r'$2018-20$', pad=10, fontsize=14)
 
 plt.savefig('/scratch/seismo/mandowara/2025_07/ef_m1238.pdf', bbox_inches='tight')
+
+# %%
