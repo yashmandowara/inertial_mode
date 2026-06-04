@@ -103,7 +103,7 @@ for jj in range(len(M)):
         lat_lims = [-60, 60]
 
     pfit = np.mean(abs(fmain[:,r_idx,lat_filt,m])**2 * u_factor, axis=-1)
-    nu0, gamma, A, B = fit_MLE_params(freq[freq_fit], pfit[freq_fit])
+    nu0, gamma, A, B, sigma_nu0, (gamma_dn, gamma_up), (A_dn, A_up), (B_dn, B_up) = fit_MLE_params(freq[freq_fit], pfit[freq_fit], estimate_errors=True)
     L_fit_values = [nu0, gamma, A, B]
     filtr = 2*gamma
     freq_filt = [nu0-filtr, nu0+filtr]
@@ -243,7 +243,8 @@ for jj in range(len(M)):
         nu0=nu0, gamma=gamma, A=A, B=B, filtr=filtr, crit_lat=crit_lat, fit_range=freq_fit_range,
         freq=freq, pfit=pfit, freq_fit=freq_fit, do_fit=do_fit, L_fit_values=L_fit_values,
         up_efa=up_efa, ut_efa=ut_efa, rs_efa=rs_a, t_efa=t_act,
-        up_efq=up_efq, ut_efq=ut_efq, rs_efq=rs_q, t_efq=t_qui)
+        up_efq=up_efq, ut_efq=ut_efq, rs_efq=rs_q, t_efq=t_qui,
+        sigma_nu0=sigma_nu0, sigma_gamma=(gamma_dn, gamma_up), sigma_A=(A_dn, A_up), sigma_B=(B_dn, B_up))
     print(ffname)
 
 # %%
