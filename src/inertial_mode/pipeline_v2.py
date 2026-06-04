@@ -1011,7 +1011,7 @@ def compute_MLE_ln(c, x, y):
     log_likelihood = np.sum(np.log(yfit) + y/yfit)
     return log_likelihood
 
-def fit_MLE_params(nu, p):
+def fit_MLE_params(nu, p, estimate_errors=False):
     '''
     Maximum likelihood estimator routine.
 
@@ -1021,6 +1021,8 @@ def fit_MLE_params(nu, p):
         frequency grid
     p : 1D numpy.array
         1D power spectrum to be fitted
+    estimate_errors : bool, optional
+        whether to estimate errors on the fitted parameters (default: False)
     Returns
     -------
     Vfit : float
@@ -1036,10 +1038,27 @@ def fit_MLE_params(nu, p):
     B = np.median(p)
     A = p.max() - B
     init = [nu0, np.log(20), np.log(A), np.log(B)]
-    res  = minimize(compute_MLE_ln, init, args=(nu, p), method='L-BFGS-B', tol=1e-12)
+    res  = minimize(compute_MLE_ln, init, args=(nu, p), method='BFGS', tol=1e-12)
     Vfit = res.x[0]
     Wfit, Afit, Bfit = np.exp(res.x[1:])
-    return Vfit, Wfit, Afit, Bfit
+
+    if estimate_errors:
+        hess_inv = res.hess_inv  # dense numpy array for BFGS
+        param_errors = np.sqrt(np.diag(hess_inv))
+        sigma_log_gamma, sigma_log_A, sigma_log_B = param_errors[1], param_errors[2], param_errors[3]
+
+        # Asymmetric errors in linear space
+        gamma_up = Wfit * (np.exp( sigma_log_gamma) - 1)
+        gamma_dn = Wfit * (1 - np.exp(-sigma_log_gamma))
+        A_up = Afit * (np.exp( sigma_log_A) - 1)
+        A_dn = Afit * (1 - np.exp(-sigma_log_A))
+        B_up = Bfit * (np.exp( sigma_log_B) - 1)
+        B_dn = Bfit * (1 - np.exp(-sigma_log_B))
+        # nu0 is fit in linear space directly — symmetric
+        sigma_nu0 = param_errors[0]
+        return Vfit, Wfit, Afit, Bfit, sigma_nu0, (gamma_dn, gamma_up), (A_dn, A_up), (B_dn, B_up)
+    else:
+        return Vfit, Wfit, Afit, Bfit
 
 def trim_empty_lats(u, r_idx=-1):
     '''
