@@ -61,7 +61,7 @@ err = np.nanmean(hdus['err'].data, axis=0)
 latMesh = hdus['latitude'].data['lat'] # one hemisphere [deg]
 theta = np.deg2rad(90-latMesh)
 r_dr = hdus['rmesh'].data['r'] # [Rsun]
-r_index = np.argmin(np.abs(r_dr - 1.)) # r[r_idx]
+r_index = np.argmin(np.abs(r_dr - r[r_idx])) # r[r_idx], 1.
 om_t = hdus['rot_nHz'].data[:,r_index]  # [nHz], dimensions: [t,lat]
 latMesh = np.concatenate((latMesh, -latMesh))
 dr_sort = np.argsort(latMesh)
@@ -204,6 +204,7 @@ lat_og = np.load(folder + 'metadata.npz')['lat']
 
 
 ## approach 4: using zonal flows from GH and MC from RDA
+## we interpolate the zonal flows to the latitude and time grid of the RDA meridional circulation, and then compute the Reynolds stress proxy from the interpolated zonal flows and the RDA meridional circulation
 ut_raw = -fits.getdata(folder + 'uy_stony_raw.fits')[:,-1]
 ut_raw = expand_grid_all_lats(ut_raw, lat_og)[0]
 ut_mc = np.nanmean(ut_raw, axis=(-1))
@@ -249,14 +250,14 @@ im = axs[0].pcolormesh(tmesh_years, latMesh[1:-1],
     1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*om_varsm)[:,1:-1].T,
     cmap='RdBu_r', shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
 axs[0].text(0.02, 0.96, '(a)', transform=axs[0].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
-plt.colorbar(im, ax=axs[0], label=r'$R_\odot\sin\theta\;\Delta\Omega$ (m/s)')
+plt.colorbar(im, ax=axs[0], label=r'$r\sin\theta\;\Delta\Omega$ (m/s)')
 axs[0].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6, alpha=0.8)
 
 im = axs[1].pcolormesh(tmesh_years, latMesh,
     1e7*1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*dom_var).T,
     cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
 axs[1].text(0.02, 0.96, '(b)', transform=axs[1].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
-plt.colorbar(im, ax=axs[1], label=r'$R_\odot\sin\theta\;\frac{\partial \Omega}{\partial t}$ ($10^{-7}$ m/s$^2$)')
+plt.colorbar(im, ax=axs[1], label=r'$r\sin\theta\;\frac{\partial \Omega}{\partial t}$ ($10^{-7}$ m/s$^2$)')
 axs[1].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6, alpha=0.8)
 
 _vm = np.nanmax(np.abs(RS))
@@ -426,8 +427,14 @@ ax[0].text(0.1, 0.9, '(a)', transform=ax[0].transAxes, ha='center', va='bottom',
 
 ax[1].plot(t_cm, 1e7 * RS_grad[:,lat_foc], 'k.-', lw=1.5, ms=10, label=r'$-\frac{1}{r\sin^2\!\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\!\theta\, Q_{\theta\phi}^{\rm modes} \right]$')
 ax[1].plot(t_cm, 1e7 * RS_full_grad_4yr, 'r.-', lw=1.5, ms=10, label=r'$-\frac{1}{r\sin^2\!\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\!\theta\, Q_{\theta\phi}^{\rm tot} \right]$')
-ax[1].plot(t_cm, 1e7 * 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh[lat_idx]))*dom_var_4yr), 'b.-', lw=1.5, ms=10, label=r'$R_\odot\sin\theta\,\frac{\partial\Omega}{\partial t}$')
 ax[1].plot(t_cm, 1e7 * rs_mc_grad_4yr, 'g.-', lw=1.5, ms=10, label=r'$-\frac{1}{r\sin^2\!\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\!\theta\, Q_{\theta\phi}^{\rm MC} \right]$')
+ax[1].plot(t_cm, 1e7 * 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh[lat_idx]))*dom_var_4yr), 'b.-', lw=1.5, ms=10, label=r'$r\sin\theta\,\frac{\partial\Omega}{\partial t}$')
+## r'$R_\odot\sin\theta\,\frac{\partial\Omega}{\partial t}$'
+
+
+# ax[1].plot(t_cm, 1e7 * (rs_mc_grad_4yr + RS_full_grad_4yr), 'b--', lw=1.5, ms=10, label=r'Sum of all contributions')
+
+
 ax[1].set_ylabel('Acceleration ($10^{-7}$ m/s$^2$)')
 ax[1].text(0.1, 0.9, '(b)', transform=ax[1].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 
@@ -466,8 +473,13 @@ ax[2].text(0.1, 0.9, '(c)', transform=ax[2].transAxes, ha='center', va='bottom',
 
 ax[3].plot(t_cm, 1e7 * RS_grad[:,lat_foc], 'k.-', lw=1.5, ms=10, label=r'$-\frac{1}{r\sin^2\!\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\!\theta\, Q_{\theta\phi}^{\rm modes} \right]$')
 ax[3].plot(t_cm, 1e7 * RS_full_grad_4yr, 'r.-', lw=1.5, ms=10, label=r'$-\frac{1}{r\sin^2\!\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\!\theta\, Q_{\theta\phi}^{\rm tot} \right]$')
-ax[3].plot(t_cm, 1e7 * 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh[lat_idx]))*dom_var_4yr), 'b.-', lw=1.5, ms=10, label=r'$R_\odot\sin\theta\,\frac{\partial\Omega}{\partial t}$')
 ax[3].plot(t_cm, 1e7 * rs_mc_grad_4yr, 'g.-', lw=1.5, ms=10, label=r'$-\frac{1}{r\sin^2\!\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\!\theta\, Q_{\theta\phi}^{\rm MC} \right]$')
+ax[3].plot(t_cm, 1e7 * 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh[lat_idx]))*dom_var_4yr), 'b.-', lw=1.5, ms=10, label=r'$R_\odot\sin\theta\,\frac{\partial\Omega}{\partial t}$')
+
+
+# ax[3].plot(t_cm, 1e7 * (rs_mc_grad_4yr + RS_full_grad_4yr), 'b--', lw=1.5, ms=10, label=r'Sum of all contributions')
+
+
 ax[3].set_xlabel('Time (years)')
 ax[3].set_ylabel('Acceleration ($10^{-7}$ m/s$^2$)')
 # ax[3].set_title('(d) Gradients at $\\lambda={:.1f}\\degree$'.format(lat[lat_foc]))
@@ -497,6 +509,5 @@ fig.legend(handles_r, labels_r,
 
 plt.savefig(f'/scratch/seismo/mandowara/2025_07/RS_timecuts.pdf', bbox_inches='tight')
 plt.show()
-
 
 # %%
