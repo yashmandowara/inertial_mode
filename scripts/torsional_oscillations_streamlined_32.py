@@ -19,15 +19,15 @@ from matplotlib.patches import Ellipse
 #     (1, '#ff0000')  # red
 # ]
 cmap_colors = [
-    (0,    '#08306b'),  # dark navy
-    (0.15, '#2166ac'),  # blue
-    (0.35, '#4dac26'),  # green  ← distinct hue jump
-    (0.48, '#b8e186'),  # pale green
+    # (0,    '#08306b'),  # dark navy
+    (0, "#1276da"),  # blue
+    # (0.35, '#4dac26'),  # green  ← distinct hue jump
+    (0.48, "#8ee984"),  # pale green
     (0.5,  '#f7f7f7'),  # off-white
-    (0.52, '#f1b6da'),  # pale pink
-    (0.65, '#d01c8b'),  # magenta ← distinct hue jump
-    (0.85, '#ca0020'),  # red
-    (1,    '#67001f'),  # dark maroon
+    (0.52, "#f0e51d"),  # pale pink
+    # (0.65, '#d01c8b'),  # magenta ← distinct hue jump
+    (1, '#ca0020'),  # red
+    # (1,    '#67001f'),  # dark maroon
 ]
 cmap_custom = LinearSegmentedColormap.from_list('custom_cmap', cmap_colors)
 
@@ -349,7 +349,7 @@ fig, ax = plt.subplots(1, 2, figsize=(10, 5), sharex=True)
 ax = ax.ravel()
 lat_good = abs(lat)<=80.
 
-t_act = [t[1*dttt], t[1*dttt+DT]]
+t_act = [t[2*dttt], t[2*dttt+DT]]
 t_quiet = [t[7*dttt], t[7*dttt+DT]]
 rs_full_act = np.nanmean(rs_full_sm[(t_rsfull>t_act[0]) & (t_rsfull<t_act[1])], axis=0)
 rs_full_quiet = np.nanmean(rs_full_sm[(t_rsfull>t_quiet[0]) & (t_rsfull<t_quiet[1])], axis=0)
@@ -359,7 +359,7 @@ rs_full_unsym_quiet = np.nanmean(rs_full_unsym[(t_rsfull>t_quiet[0]) & (t_rsfull
 rs_mc_act = np.nanmean(rs_zfmc0_bin_sm[(t_rsfull>t_act[0]) & (t_rsfull<t_act[1])], axis=0)
 rs_mc_quiet = np.nanmean(rs_zfmc0_bin_sm[(t_rsfull>t_quiet[0]) & (t_rsfull<t_quiet[1])], axis=0)
 
-ax[0].plot(lat[lat_good], RS[1, lat_good], 'k-', lw=1.5, label=r'$Q_{\theta\phi}^{\rm modes}$')
+ax[0].plot(lat[lat_good], RS[2, lat_good], 'k-', lw=1.5, label=r'$Q_{\theta\phi}^{\rm modes}$')
 ax[0].plot(lat[lat_good], rs_full_act[lat_good], 'r-', lw=1.5, label=r'$Q_{\theta\phi}^{\rm tot}$')
 ax[0].plot(lat[lat_good], rs_full_unsym_act[lat_good], 'r--', lw=1.2, alpha=0.7, label=r'$Q_{\theta\phi}^{\rm tot}$ (unsym.)')
 ax[0].plot(lat[lat_good], rs_mc_act[lat_good], 'g-', lw=1.5, label=r'$Q_{\theta\phi}^{\rm MC}$')
@@ -509,5 +509,73 @@ fig.legend(handles_r, labels_r,
 
 plt.savefig(f'/scratch/seismo/mandowara/2025_07/RS_timecuts.pdf', bbox_inches='tight')
 plt.show()
+
+# %%
+
+fig = plt.figure(figsize=(9, 9))
+gs = fig.add_gridspec(2, 2, width_ratios=[1.5, 1])
+
+ax00 = fig.add_subplot(gs[0, 0])
+ax01 = fig.add_subplot(gs[0, 1], sharey=ax00)
+ax10 = fig.add_subplot(gs[1, 0], sharex=ax00, sharey=ax00)
+ax11 = fig.add_subplot(gs[1, 1], sharex=ax01, sharey=ax00)
+
+ax = [ax00, ax01, ax10, ax11]
+cm_a, cm_q = 2, 7
+t_act = [t[cm_a*dttt], t[cm_a*dttt+DT]]
+t_quiet = [t[cm_q*dttt], t[cm_q*dttt+DT]]
+RSS = rs_full_unsym      ### rs_full_unsym, rs_full_sm
+
+rect_a = plt.Rectangle((t[cm_a*dttt], -90), t[cm_a*dttt+DT]-t[cm_a*dttt], 180, edgecolor='r', facecolor='none', alpha=1, linewidth=2)
+rect_q = plt.Rectangle((t[cm_q*dttt], -90), t[cm_q*dttt+DT]-t[cm_q*dttt], 180, edgecolor='b', facecolor='none', alpha=1, linewidth=2)
+
+_vm = 65
+mesh = ax[0].pcolormesh(t_rsfull, lat[lat_good], RSS[:,lat_good].T, cmap=cmap_custom, shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
+plt.colorbar(mesh, ax=ax[0], label=r'$Q_{\theta\phi}^{\rm tot}$ (m$^2$/s$^2$)')
+ax[0].text(0.02, 0.96, '(a)', transform=ax[0].transAxes, ha='left', va='top', fontsize=18, fontfamily='serif')
+ax[0].set_ylabel('Latitude')
+ax[0].add_patch(rect_a)
+ax[0].add_patch(rect_q)
+
+
+RSS_act = np.nanmean(RSS[(t_rsfull>t_act[0]) & (t_rsfull<t_act[1])], axis=0)
+RSS_quiet = np.nanmean(RSS[(t_rsfull>t_quiet[0]) & (t_rsfull<t_quiet[1])], axis=0)
+ax[1].plot(RSS_act[lat_good], lat[lat_good], 'r-', lw=1.5, label='Active')
+ax[1].plot(RSS_quiet[lat_good], lat[lat_good], 'b-', lw=1.5, label='Quiet')
+ax[1].text(0.02, 0.96, '(b)', transform=ax[1].transAxes, ha='left', va='top', fontsize=18, fontfamily='serif')
+ax[1].set_xlim(-90, 90)
+ax[1].axhline(0, color='k', linestyle='-', linewidth=0.8)
+ax[1].axvline(0, color='k', linestyle='-', linewidth=0.8)
+ax[1].legend(loc='lower left', fontsize=14, framealpha=0, bbox_to_anchor=(0.02, 0.2), borderpad=0)
+
+
+mesh = ax[2].pcolormesh(t_cm, lat[lat_good], RS[:,lat_good].T, cmap=cmap_custom, shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
+plt.colorbar(mesh, ax=ax[2], label=r'$Q_{\theta\phi}^{\rm modes}$ (m$^2$/s$^2$)')
+ax[2].text(0.02, 0.96, '(c)', transform=ax[2].transAxes, ha='left', va='top', fontsize=18, fontfamily='serif')
+ax[2].set_xlabel('Time (years)')
+ax[2].set_ylabel('Latitude')
+ax[2].annotate('', xy=((t[cm_a*dttt]+t[cm_a*dttt+DT])/2, 80), xytext=((t[cm_a*dttt]+t[cm_a*dttt+DT])/2, 88), arrowprops=dict(color='r', headwidth=10, headlength=10), fontsize=14, color='r')
+ax[2].annotate('', xy=((t[cm_q*dttt]+t[cm_q*dttt+DT])/2, 80), xytext=((t[cm_q*dttt]+t[cm_q*dttt+DT])/2, 88), arrowprops=dict(color='b', headwidth=10, headlength=10), fontsize=14, color='b')
+
+
+ax[3].plot(RS[cm_a,lat_good], lat[lat_good], 'r-', lw=1.5, label='Active')
+ax[3].plot(RS[cm_q,lat_good], lat[lat_good], 'b-', lw=1.5, label='Quiet')
+ax[3].text(0.02, 0.96, '(d)', transform=ax[3].transAxes, ha='left', va='top', fontsize=18, fontfamily='serif')
+ax[3].set_xlabel(' $Q_{\\theta\\phi}$ (m$^2$/s$^2$)')
+ax[3].axhline(0, color='k', linestyle='-', linewidth=0.8)
+ax[3].axvline(0, color='k', linestyle='-', linewidth=0.8)
+ax[3].legend(loc='lower right', fontsize=14, framealpha=0, borderpad=0)
+
+ax[-1].set_yticks(np.arange(-90, 91, 30))
+ax[-1].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+
+for a in ax:
+    a.set_ylim(-90, 90)
+    a.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+    a.tick_params(which='major', length=7, width=1)
+    a.tick_params(which='minor', length=4, width=0.8)
+
+plt.tight_layout(rect=[0, 0.03, 1, 1])
+plt.savefig('/scratch/seismo/mandowara/2025_07/RS_activequiet.pdf', bbox_inches='tight')
 
 # %%
