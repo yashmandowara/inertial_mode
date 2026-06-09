@@ -105,7 +105,6 @@ dom_var = dom_var_fft
 
 ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/*.npz')
 RS = 0
-ffiles_og = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/*.npz')
 
 for f in ffiles:
     data = np.load(f)

@@ -209,3 +209,5 @@ for jj in range(len(M)):
         up_efq=up_efq, ut_efq=ut_efq, rs_efq=rs_q, t_efq=t_qui,
         sigma_nu0=sigma_nu0, sigma_gamma=(gamma_dn, gamma_up), sigma_A=(A_dn, A_up), sigma_B=(B_dn, B_up))
     print(ffname)
+
+# %%
