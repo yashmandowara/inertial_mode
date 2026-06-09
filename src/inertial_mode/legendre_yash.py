@@ -120,13 +120,12 @@ def project_onto_legendre_yash_rs(ef_uphi, ef_uthe, lats, symmetryuphi='-', num_
     fl_uphi_sym = fl_uphi.copy()
     fl_uthe_sym = fl_uthe.copy()
     fl_rs_sym = fl_rs.copy()
-    if symmetryuphi is not None:
-        if symmetryuphi == '-':
-            fl_uphi_sym[0::2] = 0.
-            fl_uthe_sym[1::2] = 0.
-        elif symmetryuphi == '+':
-            fl_uphi_sym[1::2] = 0.
-            fl_uthe_sym[0::2] = 0.
+    if symmetryuphi == '-':
+        fl_uphi_sym[0::2] = 0.
+        fl_uthe_sym[1::2] = 0.
+    elif symmetryuphi == '+':
+        fl_uphi_sym[1::2] = 0.
+        fl_uthe_sym[0::2] = 0.
     fl_rs_sym[0::2] = 0.
 
     keep_mask = l_array <= l_cutoff

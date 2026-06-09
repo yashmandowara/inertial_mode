@@ -1388,6 +1388,9 @@ def noise_mc_v2(freq_filt_idx, freq, fup, fut, sym, m, lat_lims, r_idx, nlat, la
         elif (sym=='-'):
             bkgx = (rand_x + rand_x[...,::-1])/2.0 * np.sqrt(2)
             bkgy = (rand_y - rand_y[...,::-1])/2.0 * np.sqrt(2)
+        else:
+            bkgx = rand_x
+            bkgy = rand_y
 
         mod  = (np.random.normal(0,1,size=(no)) + 1j*np.random.normal(0,1,size=(no)))/np.sqrt(2)    ## mode phase
         mod *= np.sqrt(compute_lorentz_ln(freq[freq_filt_idx], nu0, np.log(gamma), np.log(A), -100))## sqrt(lorentzian) in f domain
