@@ -244,6 +244,9 @@ for I in np.arange(4):
 # %%
 ###### RRRRRRSSSSSSSS figure:{f:RS1D}
 
+# t_act = [t[1*dttt], t[1*dttt+DT]]
+# t_quiet = [t[7*dttt], t[7*dttt+DT]]
+
 fig, ax = plt.subplots(4, 4, figsize=(12, 12), sharex=True)
 
 RS = []
@@ -259,9 +262,9 @@ for j, f in enumerate(ffiles):
     RS.append(rs)
     modetype = data['modetype']
     rs_err = data['rs_err']
-    rsa = data['rsa']
+    rsa = data['rs_sm_mavg'][2]#data['rsa']
     RSA.append(rsa)
-    rsq = data['rsq']
+    rsq = data['rs_sm_mavg'][7]#data['rsq']
     RSQ.append(rsq)
     RS_ERR.append(rs_err)
     lat = data['lat']
@@ -322,9 +325,9 @@ RSQ=np.asarray(RSQ)
 
 fig, ax = plt.subplots(2, 1, figsize=(5,8))
 
-ax[0].plot(lat[lat_val], RS.sum(axis=0)[lat_val], 'k-', label='Full $(2010-25)$')
-ax[0].plot(lat[lat_val], RSA.sum(axis=0)[lat_val], 'r-', lw=1, alpha=0.7, label='Active $(2012-14)$')
-ax[0].plot(lat[lat_val], RSQ.sum(axis=0)[lat_val], 'b-', lw=1, alpha=0.7, label='Quiet $(2018-20)$')
+ax[0].plot(lat[lat_val], RS.sum(axis=0)[lat_val], 'k-', label='Full Period')
+ax[0].plot(lat[lat_val], RSA.sum(axis=0)[lat_val], 'r-', lw=1, alpha=0.7, label='Active Sun')
+ax[0].plot(lat[lat_val], RSQ.sum(axis=0)[lat_val], 'b-', lw=1, alpha=0.7, label='Quiet Sun')
 
 ax[0].legend(framealpha=1, edgecolor='none')
 # plt.grid(True, linestyle='--', alpha=0.5)
@@ -333,18 +336,20 @@ ax[0].set_xticks(np.arange(-90, 91, 45))
 ax[0].yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 ax[0].xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 ax[1].set_xlabel('Latitude', fontsize=14)
-ax[0].set_ylabel('$Q_{\\theta\\phi}^{\\rm modes}$ [m$^2$s$^{-2}$]')
+ax[0].set_ylabel('$Q_{\\theta\\phi}^{\\rm modes}$ [m$^2$s$^{-2}$]', fontsize=14)
 # ax[0].set_title('Reynolds stress of 16 modes', fontsize=14)
 ax[0].axvline(0, color='k', linestyle='--', lw=1, alpha=0.7)
 ax[0].axhline(0, color='k', linestyle='--', lw=1, alpha=0.7)
+ax[0].plot([-45, 45, 45, -45, -45], [-4, -4, 4, 4, -4], color='grey', lw=1)
 
 
 # Plot the same data in the inset
-ax[1].plot(lat[lat_val], RS.sum(axis=0)[lat_val], 'k-')
-ax[1].plot(lat[lat_val], RSA.sum(axis=0)[lat_val], 'r-', lw=1, alpha=0.7)
-ax[1].plot(lat[lat_val], RSQ.sum(axis=0)[lat_val], 'b-', lw=1, alpha=0.7)
+ax[1].plot(lat[lat_val], RS.sum(axis=0)[lat_val], 'k-', label='Full Period')
+ax[1].plot(lat[lat_val], RSA.sum(axis=0)[lat_val], 'r-', lw=1, alpha=0.7, label='Active Sun')
+ax[1].plot(lat[lat_val], RSQ.sum(axis=0)[lat_val], 'b-', lw=1, alpha=0.7, label='Quiet Sun')
 ax[1].axvline(0, color='k', linestyle='--', lw=1, alpha=0.7)
 ax[1].axhline(0, color='k', linestyle='--', lw=1, alpha=0.7)
+ax[1].legend(framealpha=1, edgecolor='none', loc='lower right', bbox_to_anchor=(1.0, 0.0), borderpad=0, fontsize=12)
 
 # Set zoomed-in limits (adjust as needed for your data)
 ax[1].set_xlim(-45, 45)
@@ -358,7 +363,12 @@ ax[1].yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 ax[1].set_xticks(np.arange(-45, 46, 15))
 ax[1].set_xticklabels(np.arange(-45, 46, 15))
 ax[1].xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel0))
-ax[1].set_ylabel('$Q_{\\theta\\phi}^{\\rm modes}$ [m$^2$s$^{-2}$]')
+ax[1].set_ylabel('$Q_{\\theta\\phi}^{\\rm modes}$ [m$^2$s$^{-2}$]', fontsize=14)
+
+for a in ax:
+    a.tick_params(which='both', direction='out', labelsize=14)
+    a.tick_params(axis='both', which='major',  length=7)
+    a.tick_params(which='minor', axis='both', length=4)
 
 
 if save_fig:
@@ -398,7 +408,6 @@ RSQ_vis[np.abs(RSQ_vis) < 1e-6] = np.nan
 _vm = 24
 
 fig, ax = plt.subplots(nrows=1, ncols=1, figsize=(5, 4), sharex=True, sharey=True)
-# mesh = ax.pcolormesh(np.arange(len(RS))+1, lat[lat_val], np.asarray(RS_vis[:,lat_val]).T, cmap=cmap, rasterized=True, vmin=-_vm, vmax=_vm)
 mesh = ax.pcolormesh(np.arange(len(RS))+1, lat[lat_val], np.asarray(RS_vis[:,lat_val]).T, cmap=cmap, rasterized=True, norm=SymLogNorm(linthresh=0.5, linscale=1, vmin=-_vm, vmax=_vm, base=10))
 ax.plot(np.arange(len(RS))+1, _cl_arr, color='magenta', linestyle='--', linewidth=1, label='Critical latitude')
 ax.plot(np.arange(len(RS))+1, -_cl_arr, color='magenta', linestyle='--', linewidth=1)
