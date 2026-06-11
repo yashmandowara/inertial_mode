@@ -1,4 +1,4 @@
-# %%
+# %% ## packages and declerations
 
 import glob
 import numpy as np
@@ -39,7 +39,7 @@ plt.rcParams['xtick.minor.visible'] = True
 plt.rcParams['ytick.minor.visible'] = True
 plt.rcParams['xtick.top'] = True
 plt.rcParams['ytick.right'] = True
-# %%
+# %% ## flowmaps
 
 r_idx = -1
 up, ut, lat, lon, r, t, dt = read_flowmaps('hmi_rda_05_new_300')
@@ -52,7 +52,7 @@ lat_val = abs(lat)<=85.
 DT = 3840; dttt = 960
 Rsun = 6.96e8  # radius of the sun in meters
 
-# %%
+# %% rotation data from GH
 
 infile = '/data/seismo/zhichao/codes/proj_drot/dwnld-globalhs/output/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits'
 hdus = fits.open(infile)
@@ -101,7 +101,7 @@ deriv_fft[~mask, :] = 0
 dom_var_fft = np.fft.ifft(deriv_fft, axis=0).real
 dom_var = dom_var_fft
 
-# %%
+# %% ## extracted modes
 
 ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/*.npz')
 RS = 0
@@ -123,7 +123,7 @@ for j in range(n_split):
 RS[:, ~lat_val] = np.nan
 RS_grad[:, ~lat_val] = np.nan
 
-# %%
+# %% ## RS_tot
 
 ### averaging flows over small time intervals to reduce noise and contribution from things like supergranulation and torsional oscillations
 factor_syn = 1
@@ -144,10 +144,6 @@ rs_full_sm1 = (rs_full_sm1-rs_full_sm1[:,::-1])/2.  # anti-symmetrize about the 
 t_rsfull = np.nanmean(t_new[:factor_72*(nt_new//factor_72)].reshape(nt_new//factor_72,factor_72), axis=1)
 rs_full_sm = gaussian_filter_nan(rs_full_sm1, sigma=(5,1), axes=(0,1))
 
-## Non symmetrized
-rs_full_unsym = np.nanmean(rs_full[:factor_72*(nt_new//factor_72)].reshape(nt_new//factor_72,factor_72,nlat), axis=1)
-rs_full_unsym = gaussian_filter_nan(rs_full_unsym, sigma=(5,1), axes=(0,1))
-
 RS_full_grad = np.zeros_like(rs_full_sm)
 for j in range(rs_full_sm.shape[0]):
     RS_full_grad[j] = -np.gradient(rs_full_sm[j]*(np.sin(colat_rad))**2, colat_rad, edge_order=1)/((np.sin(colat_rad))**2 *Rsun*r[r_idx])
@@ -155,9 +151,18 @@ for j in range(rs_full_sm.shape[0]):
 rs_full_sm[:, ~lat_val] = np.nan
 RS_full_grad[:, ~lat_val] = np.nan
 
-# %%
+## Non symmetrized
+rs_full_unsym = np.nanmean(rs_full[:factor_72*(nt_new//factor_72)].reshape(nt_new//factor_72,factor_72,nlat), axis=1)
+rs_full_unsym = gaussian_filter_nan(rs_full_unsym, sigma=(5,1), axes=(0,1))
 
-### interplay of torsional oscillation/zonal flows and meridional circulation
+RS_full_unsym_grad = np.zeros_like(rs_full_unsym)
+for j in range(rs_full_unsym.shape[0]):
+    RS_full_unsym_grad[j] = -np.gradient(rs_full_unsym[j]*(np.sin(colat_rad))**2, colat_rad, edge_order=1)/((np.sin(colat_rad))**2 *Rsun*r[r_idx])
+
+rs_full_unsym[:, ~lat_val] = np.nan
+RS_full_unsym_grad[:, ~lat_val] = np.nan
+
+# %% ### RS_MZ interplay of torsional oscillation/zonal flows and meridional circulation
 
 folder = '/scratch/seismo/mandowara/HMIRDA05/'
 lat_og = np.load(folder + 'metadata.npz')['lat']
@@ -226,8 +231,7 @@ for j in range(rs_zfmc0_bin_sm.shape[0]):
 rs_zfmc0_bin_sm[:, ~lat_val] = np.nan
 rs_zfmc0_grad[:, ~lat_val] = np.nan
 
-# %%
-### butterfly diagram
+# %% ### butterfly diagram
 ## Data from yuto
 
 npz = np.load('/data/seismo/mandowara/ext_data/bfly_smoothed.npz')
@@ -235,7 +239,7 @@ year = npz['arr_0']
 latdeg = npz['arr_1']
 bfly = npz['arr_2']
 
-# %%
+# %% ## 4x2
 ## Main plot
 
 fig, axs = plt.subplots(4, 2, figsize=(12, 14), sharex=True, sharey=True)
@@ -342,7 +346,7 @@ plt.show()
 # plt.savefig('/scratch/seismo/mandowara/2025_07/RS_MCZF.pdf', bbox_inches='tight')
 # plt.show()
 
-# %%
+# %% ## RS latcuts
 
 fig, ax = plt.subplots(1, 2, figsize=(10, 5), sharex=True)
 ax = ax.ravel()
@@ -393,7 +397,7 @@ fig.legend(handles, labels,
 plt.savefig('/scratch/seismo/mandowara/2025_07/RS_latcuts.pdf', bbox_inches='tight')
 plt.show()
 
-# %%
+# %% ## RS and dRS with time
 
 fig, ax = plt.subplots(2, 2, figsize=(10, 10), sharex=True, sharey='col')
 ax = ax.ravel()
@@ -509,7 +513,7 @@ fig.legend(handles_r, labels_r,
 plt.savefig(f'/scratch/seismo/mandowara/2025_07/RS_timecuts.pdf', bbox_inches='tight')
 plt.show()
 
-# %%
+# %% ## RS tot and modes
 
 fig = plt.figure(figsize=(9, 9))
 gs = fig.add_gridspec(2, 2, width_ratios=[1.5, 1])
@@ -577,4 +581,66 @@ for a in ax:
 plt.tight_layout(rect=[0, 0.03, 1, 1])
 plt.savefig('/scratch/seismo/mandowara/2025_07/RS_activequiet.pdf', bbox_inches='tight')
 
+# %% ## dRS/dt and latitudinal gradient of RS
+
+fig = plt.figure(figsize=(9, 9))
+gs = fig.add_gridspec(2, 2, width_ratios=[1.3, 1])
+
+ax00 = fig.add_subplot(gs[0, 0])
+ax01 = fig.add_subplot(gs[0, 1])
+ax10 = fig.add_subplot(gs[1, 0], sharex=ax00, sharey=ax00)
+ax11 = fig.add_subplot(gs[1, 1], sharex=ax01, sharey=ax01)
+
+ax = [ax00, ax01, ax10, ax11]
+rs_tot_mz = 1e7*(RS_full_unsym_grad + rs_zfmc0_grad)
+# _vmder =
+
+im = ax[0].pcolormesh(tmesh_years, latMesh,
+    1e7*1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*dom_var).T,
+    cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
+ax[0].text(0.02, 0.96, '(a)', transform=ax[0].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
+plt.colorbar(im, ax=ax[0], label=r'$r\sin\theta\;\frac{\partial \Omega}{\partial t}$ ($10^{-7}$ m/s$^2$)')
+# ax[0].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6, alpha=0.8)
+
+im = ax[2].pcolormesh(t_rsfull, lat, rs_tot_mz.T,
+    cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
+ax[2].text(0.02, 0.96, '(c)', transform=ax[2].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
+plt.colorbar(im, ax=ax[2], label=r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta (Q_{\theta\phi}^{\rm tot} + Q_{\theta\phi}^{\rm MZ}) \right]$ ($10^{-7}$ m/s$^2$)')
+# ax[2].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6, alpha=0.8)
+
+ax[2].set_xlim(t.min(), t.max())
+ax[2].set_yticks(np.arange(-90, 91, 30))
+ax[2].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+ax[2].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+
+colors = ['k', 'k', 'g', 'g'][::-1]
+
+lat_60 = [50, 70]
+lat_15 = [5, 25]
+rect_a = plt.Rectangle((t.min(), lat_60[0]), t.max()-t.min(), lat_60[1]-lat_60[0], edgecolor=colors[0], facecolor='none', alpha=1, linewidth=2)
+ax[0].add_patch(rect_a)
+rect_b = plt.Rectangle((t.min(), lat_15[0]), t.max()-t.min(), lat_15[1]-lat_15[0], edgecolor=colors[1], facecolor='none', alpha=1, linewidth=2)
+ax[0].add_patch(rect_b)
+rect_c = plt.Rectangle((t.min(), lat_60[0]), t.max()-t.min(), lat_60[1]-lat_60[0], edgecolor=colors[2], facecolor='none', alpha=1, linewidth=2)
+ax[2].add_patch(rect_c)
+rect_d = plt.Rectangle((t.min(), lat_15[0]), t.max()-t.min(), lat_15[1]-lat_15[0], edgecolor=colors[3], facecolor='none', alpha=1, linewidth=2)
+ax[2].add_patch(rect_d)
+
+
+ax[1].plot(tmesh_years, 1e7*1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*dom_var)[:, (latMesh>=lat_60[0]) & (latMesh<=lat_60[1])].mean(axis=1), color=colors[0], lw=1.5, ms=10, label=r'$\lambda={:.0f}\degree$-$\lambda={:.0f}\degree$'.format(*lat_60))
+ax[1].plot(t_rsfull, rs_tot_mz[:, (lat>=lat_60[0]) & (lat<=lat_60[1])].mean(axis=1), color=colors[2], lw=1.5, ms=10)
+ax[1].text(0.02, 0.08, f'(b) ${lat_60[0]}\\degree\\leq \\lambda\\leq {lat_60[1]}\\degree$', transform=ax[1].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
+
+
+ax[3].plot(tmesh_years, 1e7*1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh))*dom_var)[:, (latMesh>=lat_15[0]) & (latMesh<=lat_15[1])].mean(axis=1), color=colors[1], lw=1.5, ms=10, label=r'$\lambda={:.0f}\degree$-$\lambda={:.0f}\degree$'.format(*lat_15))
+ax[3].plot(t_rsfull, rs_tot_mz[:, (lat>=lat_15[0]) & (lat<=lat_15[1])].mean(axis=1), color=colors[3], lw=1.5, ms=10)
+ax[3].text(0.02, 0.96, f'(d) ${lat_15[0]}\\degree\\leq \\lambda\\leq {lat_15[1]}\\degree$', transform=ax[3].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
+
+ax[1].set_xlim(t.min(), t.max())
+ax[2].set_xlabel('Time (years)')
+ax[3].set_xlabel('Time (years)')
+
+plt.tight_layout()
+
+plt.savefig('/scratch/seismo/mandowara/2025_07/dMZ_dRSALL.pdf', bbox_inches='tight')
 # %%
