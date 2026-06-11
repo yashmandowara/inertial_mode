@@ -534,39 +534,37 @@ if save_fig:
 # %%
 ######## figure:{f:legendre_coeffs} rs
 
-try:
-    fig, ax = plt.subplots(4, 4, figsize=(10, 10), sharex=True)
-    for i in range(4):
-        ax[-1, i].set_xlabel('$l$')
-        ax[i, 0].set_ylabel('$|C_{j,l}|^2$')
-    ax = ax.ravel()
-    for j, f in enumerate(ffiles):
-        data = np.load(f)
-        m = data['m']
-        rs_err = data['rs_err']
-        modetype = data['modetype']
-        lat = data['lat']
-        lat_val = abs(lat)<=85
-        nu0 = data['nu0']
-        l_rs = data['l_arr']
-        mask = data['mask']
-        fl_rs = data['fl_rs']
-        ax[j].plot(l_rs[1::2], abs(fl_rs[1::2])**2, 'r.-', label='$\\phi$')
-        ax[j].fill_between(l_rs[mask][1::2], 0, abs(fl_rs[mask][1::2])**2, color='k', alpha=0.3)
-        ax[j].legend()
-        ax[j].grid(True, linestyle='--', alpha=0.5)
-        ax[j].set_ylim(bottom=0)
-        # ax[j].semilogy()
-        ax[j].set_xticks([0,10,20,30])
-        ax[j].minorticks_on()
-        ax[j].tick_params(which='both', direction='in')
-        ax[j].set_title(f'$k={j+1}$, $m={m}$'+'\n'+f'{modetype} $\\nu_k={np.round(nu0,1)}$ nHz', fontsize=14)
+plt.rcParams['xtick.top'] = False
+plt.rcParams['ytick.right'] = False
+fig, ax = plt.subplots(4, 4, figsize=(10, 10), sharex=True, sharey=True)
+for i in range(4):
+    ax[-1, i].set_xlabel(r'$\ell$')
+    ax[ i, 0].set_ylabel(r'$|C_{j,\ell}|^2$')
+ax = ax.ravel()
+for j, f in enumerate(ffiles):
+    data = np.load(f)
+    m = data['m']
+    rs_err = data['rs_err']
+    modetype = data['modetype']
+    lat = data['lat']
+    lat_val = abs(lat)<=85
+    nu0 = data['nu0']
+    l_rs = data['l_arr']
+    mask = data['mask']
+    fl_rs = data['fl_rs']
+    ax[j].plot(l_rs[1::2], abs(fl_rs[1::2])**2/np.max(abs(fl_rs[1::2])**2), 'r.-')
+    ax[j].fill_between(l_rs[mask][1::2], 0, abs(fl_rs[mask][1::2])**2/np.max(abs(fl_rs[1::2])**2), color='k', alpha=0.3)
+    ax[j].set_ylim(bottom=0)
+    ax[j].set_xticks([0,10,20,30])
+    ax[j].minorticks_on()
+    ax[j].tick_params(which='major', length=7)
+    ax[j].tick_params(which='minor', length=4)
+    ax[j].set_title(f'$k={j+1}$, $m={m}$'+'\n'+f'{modetype} $\\nu_k={np.round(nu0,1)}$ nHz', fontsize=14, pad=5)
 
+plt.tight_layout()
+if save_fig:
+    plt.savefig('/scratch/seismo/mandowara/2025_07/Legendre_coeffs_rs.pdf', bbox_inches='tight')
 
-    plt.tight_layout()
-    if save_fig:
-        plt.savefig('/scratch/seismo/mandowara/2025_07/Legendre_coeffs_rs.pdf', bbox_inches='tight')
-
-except:
-    print("Using the independent uphi utheta script")
-    pass
+plt.rcParams['xtick.top'] = True
+plt.rcParams['ytick.right'] = True
+# %%
