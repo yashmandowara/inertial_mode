@@ -54,5 +54,6 @@ plt.xlabel('$m$')
 plt.ylabel('$\\Gamma$')
 plt.title('Inertial mode damping rates')
 plt.grid()
+plt.savefig('/scratch/seismo/mandowara/2025_07/gamma_m.pdf')
 plt.show()
 # %%
