@@ -11,6 +11,7 @@ from astropy.io import fits
 from scipy.interpolate import RegularGridInterpolator
 from scipy.interpolate import interp1d
 import matplotlib.ticker as mticker
+from scipy.interpolate import RegularGridInterpolator as RGI
 
 from inertial_mode import *
 
@@ -43,6 +44,15 @@ def bin_1d(v1d, lat, lat_val):
     for i in range(len(v1d_binned)):
         v1d_binned[i] = np.nanmean(v1d[3*i:3*i+3])
     return v1d_binned, lat_bin
+
+def bin__1d(v, freq, bin_f):
+    # Bin v by bin_f in frequency
+    nf = len(freq)
+    freq_bin = np.reshape(freq[:bin_f*(nf//bin_f)], (-1,bin_f)).mean(axis=1)
+    v_bin = np.zeros((len(freq_bin), v.shape[1]))
+    for i in range(len(freq_bin)):
+        v_bin[i] = np.nanmean(v[bin_f*i:bin_f*(i+1)], axis=0)
+    return v_bin, freq_bin
 
 
 # %%
@@ -160,4 +170,61 @@ cb.set_label(r'$\sum_{m=%d}^{%d} \delta_h$ [m$^2$s$^{-2}$nHz$^{-1}$]'%(M_first, 
 # cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
 
-# %%
+# %% ## rescaling by m
+
+fig, ax = plt.subplots(ncols=1, nrows=3, figsize=(4.5, 9.5), sharey=True, sharex=True)
+ax = ax.ravel()
+plt.subplots_adjust(hspace=0.05, top=0.97, bottom=0.10, left=0.16, right=0.97)
+
+bina_f, binq_f, bin_f = 1, 1, 4
+_vmax = 1
+M_first = 5             ## 1, 5
+M_last = nlon//2        ## 5, nlon//2
+
+FREQ_SH, LAT = np.meshgrid(freq_sh, lat, indexing='ij')
+FREQA_SH, LATA = np.meshgrid(freqa_sh, lat, indexing='ij')
+FREQQ_SH, LATQ = np.meshgrid(freqq_sh, lat, indexing='ij')
+v = 0.
+va = 0.
+vq = 0.
+for m in range(M_first, M_last):
+    rs_bin = np.reshape(rs[:(nt//m)*m,r_idx,:,m], (nt//m, m, len(lat))).sum(axis=1)
+    freq_bin = np.reshape(freq_sh[:(nt//m)*m]/m, (nt//m, m)).mean(axis=1)
+    trs = RGI((freq_bin, lat), rs_bin, method='linear', bounds_error=False, fill_value=0.)
+    v += trs((FREQ_SH, LAT))
+    rsa_bin = np.reshape(rsa[:(nta//m)*m,r_idx,:,m], (nta//m, m, len(lat))).sum(axis=1)
+    freqa_bin = np.reshape(freqa_sh[:(nta//m)*m]/m, (nta//m, m)).mean(axis=1)
+    trsa = RGI((freqa_bin, lat), rsa_bin, method='linear', bounds_error=False, fill_value=0.)
+    va += trsa((FREQA_SH, LATA))
+    rsq_bin = np.reshape(rsq[:(ntq//m)*m,r_idx,:,m], (ntq//m, m, len(lat))).sum(axis=1)
+    freqq_bin = np.reshape(freqq_sh[:(ntq//m)*m]/m, (ntq//m, m)).mean(axis=1)
+    trsq = RGI((freqq_bin, lat), rsq_bin, method='linear', bounds_error=False, fill_value=0.)
+    vq += trsq((FREQQ_SH, LATQ))
+
+
+v_bin = bin__1d(v, freq_sh, bin_f)[0]
+freq_bin = bin__1d(v, freq_sh, bin_f)[1]
+mesh = ax[0].pcolormesh(freq_bin, lat, v_bin.T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)
+
+mesh = ax[1].pcolormesh(freqa_sh, lat, va.T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)
+
+mesh = ax[2].pcolormesh(freqq_sh, lat, vq.T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)
+
+period_labels = ['Full period\n$2010-2025$', f'Active Sun\n${tA[0]}-{tA[1]}$', f'Quiet Sun\n${tQ[0]}-{tQ[1]}$']
+panel_letters  = ['(a)', '(b)', '(c)']
+for i, a in enumerate(ax):
+    a.text(-0.2, 0.96, panel_letters[i], transform=a.transAxes, va='top', ha='left', fontweight='bold')
+    a.set_ylabel(period_labels[i] + '\nLatitude')
+
+# ax[1].set_ylabel('Latitude')
+ax[0].set_xlim(-400, 100)
+ax[0].set_yticks(np.arange(-90, 80, 30))
+ax[0].set_ylim(-90, 90)
+ax[0].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+ax[0].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+ax[2].set_xlabel('Frequency [nHz]')
+
+cb = fig.colorbar(mesh, ax=ax.tolist(), location='top', pad=0.02)
+cb.set_label(r'$\sum_{m=%d}^{%d} u_\theta^*u_\phi$ [m$^2$s$^{-2}$nHz$^{-1}$]'%(M_first, M_last-1), labelpad=14)
+# cb.ax.xaxis.set_ticks(np.arange(-0.6, 0.7, 0.2))
+cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
