@@ -433,4 +433,53 @@ cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
 fname = '/scratch/seismo/mandowara/2025_07/reynold_stress_direct_all_carr_rsmasked.pdf'
 plt.savefig(fname, bbox_inches='tight')
+# %% ## Plot total masked and rescaled RS in F-domain, across all m;; Full time only
+
+lat_plot = lat_val # abs(lat) < 84.
+FREQ_SH, LAT = np.meshgrid(freq_sh, lat, indexing='ij')
+v_tot = 0.
+_vmax = 1
+
+M_first = 1
+M_last = nlon//2      ## 3, nlon//2
+
+for m in np.arange(M_first, M_last):
+
+    rs_bin = np.reshape(rs_sh[:(nt//m)*m,r_idx,:,m][:,lat_val][::-1], (nt//m, m, len(lat[lat_val]))).sum(axis=1)
+    freq_bin = np.reshape(freq_sh[:(nt//m)*m]/m, (nt//m, m)).mean(axis=1)[::-1]
+    trs = CubicSpline(freq_bin, rs_bin, extrapolate=False, axis=0)
+    v = np.zeros((len(freq_sh), len(lat)))
+    v[:, lat_val] = trs(freq_sh)
+
+    lower_limit = (m*(DR_index_lat-456)/m + ((m-1)*(DR_index_lat-456) - 424)/m)/2
+    upper_limit = (m*(DR_index_lat-456)/m + ((m+1)*(DR_index_lat-456) + 424)/m)/2
+    mask = (FREQ_SH>lower_limit[None]) & (FREQ_SH<upper_limit[None])
+    v_masked = v.copy()
+    v_masked[~mask] = 0.
+    v_tot += v_masked
+
+fig, ax = plt.subplots(ncols=1, nrows=1, figsize=(5, 4))
+
+bin_f = 4
+v_bin = bin__1d(v_tot, freq_sh, bin_f)[0]
+freq_bin = bin__1d(v_tot, freq_sh, bin_f)[1]
+mesh = ax.pcolormesh(freq_bin, lat[lat_plot], v_bin[:, lat_plot].T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)
+ax.plot(m*(DR_index_lat-456)/m, lat, 'k--', lw=1.5)
+
+
+ax.set_ylabel('Latitude, $\\lambda$')
+ax.set_xlim(-300, 150)
+ax.set_xticks(np.arange(-300, 151, 100))
+ax.set_yticks(np.arange(-90, 80, 30))
+ax.set_ylim(-90, 90)
+ax.yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+ax.set_xlabel('Frequency, $\\nu$ [nHz]')
+
+cb = plt.colorbar(mesh, ax=ax, location='right', pad=0.02)
+cb.set_label(r'$S^{\rm tot}(\lambda, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
+cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
+
+fname = '/scratch/seismo/mandowara/2025_07/reynold_stress_direct_all_carr_rsmasked_full.pdf'
+plt.savefig(fname, bbox_inches='tight')
 # %%

@@ -1,4 +1,4 @@
-# %%
+# %% ## packages
 import glob, os
 import numpy as np
 import cartopy.crs as ccrs
@@ -17,84 +17,25 @@ plt.rcParams['ytick.right'] = True
 
 save_fig = True
 
-# %%
+# %% ## read files
 ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k*.npz')
 ffiles = sorted(ffiles, key=os.path.getmtime)
 # ffiles = ffiles[-5:] + ffiles[:-5] ##temporary fix to move last 5 files to top
 print(ffiles[0], '\n', np.load(ffiles[0]).files)
 
-# %%
-# ## for table: {t:mode params}
-# for j, f in enumerate(ffiles):
-#     data = np.load(f)
-#     up_ef = -data['up_ef']
-#     ut_ef = -data['ut_ef']
-#     crit_lat = data['crit_lat_surf']
-#     lat = data['lat']
-#     lat_val = abs(lat)<=85.
-#     lon = data['lon']
-#     filtr = data['filtr']
-#     colat_rad = np.deg2rad(90 - lat)
-#     p = data['pfit']
-#     freq = data['freq']
-#     freq_fit = data['freq_fit']
-#     A, B, gamma, nu0 = data['A'], data['B'], data['gamma'], data['nu0']
-#     do_fit = data['do_fit']
-#     freq_filt = data['freq_filt']
-#     lat_val = abs(lat) <= 85
-#     m = int(f.split('_')[-3])
-#     modetype = f.split('_')[-2]
-#     if modetype == 'hp+':
-#         modetype = 'HL$-$'
-#         sym_p, sym_t = '+', '-'
-#         y_1d = '$u_\\phi^-$, $60\\degree\\leq|\\lambda|\\leq 75\\degree$'
-#     elif modetype == 'lt+':
-#         modetype = 'ER$+$'
-#         sym_p, sym_t = '-', '+'
-#         y_1d = '$u_\\theta^+$, $|\\lambda|\\leq 15\\degree$'
-#     elif modetype == 'hp-':
-#         modetype = 'HL$+$'
-#         sym_p, sym_t = '-', '+'
-#         y_1d = '$u_\\phi^+$, $60\\degree\\leq|\\lambda|\\leq 75\\degree$'
-#     lat_val = abs(lat) <= 85
-#     up_sm, ut_sm, up_err_r, up_err_i, ut_err_r, ut_err_i, rs, rs_err = project_onto_legendre(up_ef[-1], ut_ef[-1], lat, symmetryuphi=sym_p)
-#     up_sm, ut_sm = up_sm[None], ut_sm[None]
-#     up_sm[:,~lat_val], ut_sm[:,~lat_val] = 0, 0
-#     up_sm2d = get_eigenfunction_2d(up_sm, m, lon)
-#     ut_sm2d = get_eigenfunction_2d(ut_sm, m, lon)
-#     rs_2d = ut_sm2d*up_sm2d
-#     # print(j, m, modetype, nu0, gamma, crit_lat, lat[np.argmax(up_sm2d**2 + ut_sm2d**2)])
-#     print(j+1, m, modetype, data['nu0'], data['gamma'], data['crit_lat'], abs(lat[np.unravel_index(np.argmax(np.sqrt(up_sm2d**2+ut_sm2d**2)), up_sm2d.shape)[1]]), np.max(np.sqrt(up_sm2d**2+ut_sm2d**2)), lat[np.argmax(rs.flatten())], np.max(rs))
-
-# %%
+# %% ## projections and colorbar limits
 proj_n45 = ccrs.Orthographic(central_longitude=0, central_latitude=45)
 # proj_n15 = ccrs.Orthographic(central_longitude=0, central_latitude=15)
 proj_0 = ccrs.Orthographic(central_longitude=0, central_latitude=15)
 proj_arr = [proj_n45]*5 + [proj_0]*11
 _vm_arr = [10, 4, 4, 4] + [2] + [1]*3 + [2]*8
 _rm_arr = [30, 7, 7, 7, 4, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7]
-# 44.23696156648795
-# 59.55904783278694
-# 9.066506861748033
-# 13.261394096806566
-# 5.550752391004763
-# 2.2562176955962374
-# 0.8336995308227876
-# 0.49262170679461936
-# 0.6282524259360498
-# 1.1216807692788635
-# 0.6825543345306436
-# 1.161868841283993
-# 0.6910596962620449
-# 0.7988273130848366
-# 0.6440584868126822
-# 0.695439568133371
+
 
 # %% [markdown]
 # # EF plot start
 
-# %%
-#### mode is sets of 4 figures:{f:ef1-4} .... so on
+# %% ### mode is sets of 4 figures:{f:ef1-4} .... so on
 
 # xlim_ll = []
 # xlim_ul = []
@@ -149,7 +90,7 @@ for I in np.arange(4):
             plt.scatter(nu0, A, color='orange', marker='o', s=20)
         style3 = ax.axvline(freq_filt[0], color='r', linestyle='--', linewidth=1)
         ax.axvline(freq_filt[1], color='r', linestyle='--', linewidth=1)
-        ax.text(0.02, 0.9, f'$k={i+1}$\n', transform=ax.transAxes, ha='left', va='top', fontsize=14, bbox=dict(boxstyle='round', facecolor='none', alpha=0))
+        ax.text(0.02, 0.9, f'$k={i+1}$\n$m={m}$\n{modetype}', transform=ax.transAxes, ha='left', va='top', fontsize=14, bbox=dict(boxstyle='round', facecolor='none', alpha=0))
         ax.set_xlabel('Frequency [nHz]', fontsize=12)
         ax.yaxis.set_major_locator(MaxTwoDecimalAutoLocator())
         ax.minorticks_on()
@@ -162,6 +103,10 @@ for I in np.arange(4):
             ax.set_xlim(-300, 100)
         else:
             ax.set_xlim(-500, 50)
+        if (i==2) or (i==3):
+            ax.set_xlim(-450, 100)
+        if i==4:
+            ax.set_xlim(-550, 50)
         if i>=12:
             ax.set_xlim(-450, 150)
         ax.set_ylim(0, p[freq_fit].max()*1.1)
@@ -241,8 +186,7 @@ for I in np.arange(4):
 # %% [markdown]
 # ## Eigenfunction plots done
 
-# %%
-###### RRRRRRSSSSSSSS figure:{f:RS1D}
+# %% #### RRRRRRSSSSSSSS figure:{f:RS1D}
 
 # t_act = [t[1*dttt], t[1*dttt+DT]]
 # t_quiet = [t[7*dttt], t[7*dttt+DT]]
@@ -290,7 +234,7 @@ for j, f in enumerate(ffiles):
     ax[j].yaxis.set_major_locator(MaxTwoDecimalAutoLocator())
     ax[j].yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
     if j % 4 == 0:
-        ax[j].set_ylabel('$Q_{\\theta\\phi}$ [m$^2$s$^{-2}$]', fontsize=14)
+        ax[j].set_ylabel('$Q$ [m$^2$s$^{-2}$]', fontsize=14)
     ax[j].set_title(f'$k={j+1}$, $m={m}$ {modetype}\n$\\nu_0={nu0:.1f}$ nHz', fontsize=12)
     ax[j].axvline(crit_lat, color='magenta', linestyle='--', lw=1, zorder=4)
     ax[j].axvline(-crit_lat, color='magenta', linestyle='--', lw=1, zorder=4)
@@ -317,8 +261,7 @@ if save_fig:
 # %% [markdown]
 # # RS sum modes all
 
-# %%
-###### label f:RSsum for the paper
+# %% #### label f:RSsum for the paper
 RS=np.asarray(RS)
 RSA=np.asarray(RSA)
 RSQ=np.asarray(RSQ)
@@ -336,7 +279,7 @@ ax[0].set_xticks(np.arange(-90, 91, 45))
 ax[0].yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 ax[0].xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 ax[1].set_xlabel('Latitude', fontsize=14)
-ax[0].set_ylabel('$Q_{\\theta\\phi}^{\\rm modes}$ [m$^2$s$^{-2}$]', fontsize=14)
+ax[0].set_ylabel('$Q^{\\rm modes}$ [m$^2$s$^{-2}$]', fontsize=14)
 # ax[0].set_title('Reynolds stress of 16 modes', fontsize=14)
 ax[0].axvline(0, color='k', linestyle='--', lw=1, alpha=0.7)
 ax[0].axhline(0, color='k', linestyle='--', lw=1, alpha=0.7)
@@ -363,7 +306,7 @@ ax[1].yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 ax[1].set_xticks(np.arange(-45, 46, 15))
 ax[1].set_xticklabels(np.arange(-45, 46, 15))
 ax[1].xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel0))
-ax[1].set_ylabel('$Q_{\\theta\\phi}^{\\rm modes}$ [m$^2$s$^{-2}$]', fontsize=14)
+ax[1].set_ylabel('$Q^{\\rm modes}$ [m$^2$s$^{-2}$]', fontsize=14)
 
 for a in ax:
     a.tick_params(which='both', direction='out', labelsize=14)
@@ -375,9 +318,35 @@ if save_fig:
     plt.savefig('/scratch/seismo/mandowara/2025_07/RS_1D_sum.pdf', bbox_inches='tight')
     # plt.close('all')
 
+# %% #### label f:RSsum (ER only) for the paper
 
-# %%
-### for figure:{f:rs_allto}
+fig, ax = plt.subplots(1, 1, figsize=(5,4))
+
+ax.plot(lat[lat_val], RS[8:].sum(axis=0)[lat_val], 'k-', label='Full Period')
+ax.plot(lat[lat_val], RSA[8:].sum(axis=0)[lat_val], 'r-', lw=1, alpha=0.7, label='Active Sun')
+ax.plot(lat[lat_val], RSQ[8:].sum(axis=0)[lat_val], 'b-', lw=1, alpha=0.7, label='Quiet Sun')
+
+ax.legend(framealpha=1, edgecolor='none', loc='lower right', borderpad=0)
+# plt.grid(True, linestyle='--', alpha=0.5)
+ax.set_xlim(-90, 90)
+ax.set_xticks(np.arange(-90, 91, 45))
+ax.yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+ax.xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+ax.set_xlabel('Latitude', fontsize=14)
+ax.set_ylabel('$Q^{\\rm modes}$ [m$^2$s$^{-2}$]', fontsize=14)
+ax.axvline(0, color='k', linestyle='--', lw=1, alpha=0.7)
+ax.axhline(0, color='k', linestyle='--', lw=1, alpha=0.7)
+ax.tick_params(which='both', direction='out', labelsize=14)
+ax.tick_params(axis='both', which='major',  length=7)
+ax.tick_params(which='minor', axis='both', length=4)
+ax.text(0.02, 0.9, '$6 \\leq m \\leq 13$', transform=ax.transAxes, ha='left', va='top', fontsize=14, bbox=dict(boxstyle='round', facecolor='none', alpha=0))
+
+if save_fig:
+    plt.savefig('/scratch/seismo/mandowara/2025_07/RS_1D_sum_ER.pdf', bbox_inches='tight')
+    # plt.close('all')
+
+
+# %%  ### for figure:{f:rs_allto}
 from matplotlib.colors import LinearSegmentedColormap, SymLogNorm
 from matplotlib.patches import FancyBboxPatch
 RS=np.asarray(RS)
@@ -424,7 +393,7 @@ ax.xaxis.set_minor_locator(mticker.AutoMinorLocator(2))
 ax.set_ylim(-90, 90)
 ax.set_xlim(0.5, 16.5)
 
-cb = fig.colorbar(mesh, ax=ax, label='$Q_{\\theta\\phi,k}$ [m$^2$s$^{-2}$]')
+cb = fig.colorbar(mesh, ax=ax, label='$Q$ [m$^2$s$^{-2}$]')
 cb_ticks = [-_vm, -1,  0,  1,  _vm]
 cb.locator = mticker.FixedLocator(cb_ticks)
 cb.update_ticks()
@@ -451,88 +420,67 @@ y_brace = lat[lat_val].max() + 5
 
 add_curly_brace(ax, (0, 5.5), y_brace, 'HL'+'\n'+r'$1\leq m\leq 3$', height=5, width=0.2)
 add_curly_brace(ax, (5.5, 8.5), y_brace, 'ER'+'\n'+r'$3\leq m\leq 5$', height=5, width=0.2)
-add_curly_brace(ax, (8.5, 16), y_brace, 'ER'+'\n'+r'$m\geq 6$', height=5, width=0.2)
+add_curly_brace(ax, (8.5, 16), y_brace, 'ER'+'\n'+r'$6\leq m\leq 13$', height=5, width=0.2)
 
 plt.tight_layout()
 
 if save_fig:
     plt.savefig('/scratch/seismo/mandowara/2025_07/RS_all_together.pdf', bbox_inches='tight')
 
-# %%
-RS = np.asarray(RS)
-RS_ERR = np.asarray(RS_ERR)
-RS_eq = np.sum(RS[5:], axis=0)
-rs_err_eq = np.sqrt(np.sum(RS_ERR[5:]**2, axis=0))
-plt.plot(lat[lat_val], RS_eq[lat_val], 'k-', label='equatorial sum')
-plt.fill_between(lat[lat_val], (RS_eq - rs_err_eq)[lat_val], (RS_eq + rs_err_eq)[lat_val], color='grey', alpha=0.5, label='error')
-plt.grid(True, linestyle='--', alpha=0.5)
-plt.xlim(-90, 90)
-plt.minorticks_on()
-plt.axhline(0, color='k', linestyle='-', lw=0.5)
-plt.axvline(0, color='k', linestyle='-', lw=0.5)
-plt.xticks(np.arange(-90, 91, 30))
-plt.gca().xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
-plt.gca().yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
-plt.tick_params(which='both', direction='in')
-plt.xlabel('Latitude')
-plt.ylabel(r'$Q_{\theta\phi,k}$ [m$^2$s$^{-2}$]')
-plt.title('$\sum Q_{\\theta\\phi,k}$ for Equatorial Modes', fontsize=16, pad=10)
 
-# %%
-######## figure:{f:legendre_coeffs}
+# %% ##### figure:{f:legendre_coeffs}
 
-fig, ax = plt.subplots(4, 4, figsize=(10, 10), sharex=True)
-for i in range(4):
-    ax[-1, i].set_xlabel('$l$')
-    ax[i, 0].set_ylabel('$|C_{j,l}|^2$')
-ax = ax.ravel()
-for j, f in enumerate(ffiles):
-    data = np.load(f)
-    m = data['m']
-    modetype = data['modetype']
-    nu0 = data['nu0']
-    l_up = data['l_arr']
-    l_ut = data['l_arr']
-    mask_up = data['mask']
-    mask_ut = data['mask']
-    fl_up = data['fl_up']
-    fl_ut = data['fl_ut']
-    sym_t = data['sym_t']
+# fig, ax = plt.subplots(4, 4, figsize=(10, 10), sharex=True)
+# for i in range(4):
+#     ax[-1, i].set_xlabel('$l$')
+#     ax[i, 0].set_ylabel('$|C_{j,l}|^2$')
+# ax = ax.ravel()
+# for j, f in enumerate(ffiles):
+#     data = np.load(f)
+#     m = data['m']
+#     modetype = data['modetype']
+#     nu0 = data['nu0']
+#     l_up = data['l_arr']
+#     l_ut = data['l_arr']
+#     mask_up = data['mask']
+#     mask_ut = data['mask']
+#     fl_up = data['fl_up']
+#     fl_ut = data['fl_ut']
+#     sym_t = data['sym_t']
 
-    if sym_t == '+':
-        l_up = l_up[1::2]
-        fl_up = fl_up[1::2]
-        mask_up = mask_up[1::2]
-        l_ut = l_ut[::2]
-        fl_ut = fl_ut[::2]
-        mask_ut = mask_ut[::2]
-    elif sym_t == '-':
-        l_up = l_up[0::2]
-        fl_up = fl_up[0::2]
-        mask_up = mask_up[0::2]
-        l_ut = l_ut[1::2]
-        fl_ut = fl_ut[1::2]
-        mask_ut = mask_ut[1::2]
+#     if sym_t == '+':
+#         l_up = l_up[1::2]
+#         fl_up = fl_up[1::2]
+#         mask_up = mask_up[1::2]
+#         l_ut = l_ut[::2]
+#         fl_ut = fl_ut[::2]
+#         mask_ut = mask_ut[::2]
+#     elif sym_t == '-':
+#         l_up = l_up[0::2]
+#         fl_up = fl_up[0::2]
+#         mask_up = mask_up[0::2]
+#         l_ut = l_ut[1::2]
+#         fl_ut = fl_ut[1::2]
+#         mask_ut = mask_ut[1::2]
 
-    ax[j].plot(l_up, abs(fl_up)**2, 'r.-', label='$\\phi$')
-    ax[j].plot(l_ut, abs(fl_ut)**2, 'b.-', label='$\\theta$')
-    ax[j].fill_between(l_up[mask_up], 0, abs(fl_up[mask_up])**2, color='r', alpha=0.3)
-    ax[j].fill_between(l_ut[mask_ut], 0, abs(fl_ut[mask_ut])**2, color='b', alpha=0.3)
+#     ax[j].plot(l_up, abs(fl_up)**2, 'r.-', label='$\\phi$')
+#     ax[j].plot(l_ut, abs(fl_ut)**2, 'b.-', label='$\\theta$')
+#     ax[j].fill_between(l_up[mask_up], 0, abs(fl_up[mask_up])**2, color='r', alpha=0.3)
+#     ax[j].fill_between(l_ut[mask_ut], 0, abs(fl_ut[mask_ut])**2, color='b', alpha=0.3)
 
-    ax[j].legend()
-    ax[j].grid(True, linestyle='--', alpha=0.5)
-    ax[j].semilogy()
-    ax[j].set_xticks([0,10,20,30])
-    ax[j].minorticks_on()
-    ax[j].tick_params(which='both', direction='in')
-    ax[j].set_title(f'$k={j+1}$, $m={m}$'+'\n'+f'{modetype} $\\nu_k={np.round(nu0,1)}$ nHz', fontsize=14)
+#     ax[j].legend()
+#     ax[j].grid(True, linestyle='--', alpha=0.5)
+#     ax[j].semilogy()
+#     ax[j].set_xticks([0,10,20,30])
+#     ax[j].minorticks_on()
+#     ax[j].tick_params(which='both', direction='in')
+#     ax[j].set_title(f'$k={j+1}$, $m={m}$'+'\n'+f'{modetype} $\\nu_k={np.round(nu0,1)}$ nHz', fontsize=14)
 
-plt.tight_layout()
-if save_fig:
-    plt.savefig('/scratch/seismo/mandowara/2025_07/Legendre_coeffs.pdf', bbox_inches='tight')
+# plt.tight_layout()
+# if save_fig:
+#     plt.savefig('/scratch/seismo/mandowara/2025_07/Legendre_coeffs.pdf', bbox_inches='tight')
 
-# %%
-######## figure:{f:legendre_coeffs} rs
+# %% ##### figure:{f:legendre_coeffs} rs
 
 plt.rcParams['xtick.top'] = False
 plt.rcParams['ytick.right'] = False
