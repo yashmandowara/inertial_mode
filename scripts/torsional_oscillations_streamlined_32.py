@@ -526,7 +526,7 @@ ax11 = fig.add_subplot(gs[1, 1], sharex=ax01, sharey=ax00)
 # cm_a, cm_q = 2, 7
 # t_act = [t[cm_a*dttt], t[cm_a*dttt+DT]]
 # t_quiet = [t[cm_q*dttt], t[cm_q*dttt+DT]]
-t_act = [2015, 2017]
+t_act = [2022, 2024]
 t_quiet = [2017, 2019]
 cm_a, cm_q = np.argmin(abs(t_cm-np.mean(t_act))), np.argmin(abs(t_cm-np.mean(t_quiet)))
 
@@ -572,14 +572,15 @@ ax[2].annotate('', xy=((t[cm_a*dttt]+t[cm_a*dttt+DT])/2, 80), xytext=((t[cm_a*dt
 ax[2].annotate('', xy=((t[cm_q*dttt]+t[cm_q*dttt+DT])/2, 80), xytext=((t[cm_q*dttt]+t[cm_q*dttt+DT])/2, 88), arrowprops=dict(color='b', headwidth=10, headlength=10), fontsize=14, color='b')
 
 
-ax[3].plot(RS[cm_a,lat_good], lat[lat_good], 'r-', lw=1.5, label=f'${t[cm_a*dttt]:.0f}-{t[cm_a*dttt+DT]%2000-1:.0f}$')
-ax[3].plot(RS[cm_q,lat_good], lat[lat_good], 'b-', lw=1.5, label=f'${t[cm_q*dttt]:.0f}-{t[cm_q*dttt+DT]%2000-1:.0f}$')
+ax[3].plot(RS[cm_a,lat_good], lat[lat_good], 'r-', lw=1.5, label=f'${t[cm_a*dttt]:.0f}-{t[cm_a*dttt+DT]%2000:.0f}$')
+ax[3].plot(RS[cm_q,lat_good], lat[lat_good], 'b-', lw=1.5, label=f'${t[cm_q*dttt]:.0f}-{t[cm_q*dttt+DT]%2000:.0f}$')
 ax[3].text(-0.2, 0.96, '(d)', transform=ax[3].transAxes, ha='left', va='top', fontsize=18, fontfamily='serif')
-ax[3].set_xlabel(' $Q_{\\theta\\phi}$ (m$^2$/s$^2$)')
+ax[3].set_xlabel(' $Q$ (m$^2$/s$^2$)')
 ax[3].axhline(0, color='k', linestyle='-', linewidth=0.8)
 ax[3].axvline(0, color='k', linestyle='-', linewidth=0.8)
 ax[3].legend(loc='lower right', fontsize=13, framealpha=0, borderpad=0)
 ax[3].set_ylabel('Latitude')
+ax[3].set_xticks([-80, -40, 0, 40, 80])
 
 ax[-1].set_yticks(np.arange(-90, 91, 30))
 ax[-1].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
