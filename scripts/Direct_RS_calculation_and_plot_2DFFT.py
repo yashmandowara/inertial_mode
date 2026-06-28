@@ -416,7 +416,7 @@ ax[2].set_xlabel('Frequency, $\\nu$ [nHz]')
 
 cb = plt.colorbar(mesh, cax=cax, location='top', pad=0.02)
 # cb.set_label(r'$\sum_{m=%d}^{%d} u_\theta(\lambda,m,\nu)^*u_\phi(\lambda,m,\nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]'%(M_first, M_last-1), labelpad=14)
-cb.set_label(r'$S^{\rm tot}(\lambda, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
+cb.set_label(r'$Q^{\rm unfilt}(\lambda, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
 # cb.ax.xaxis.set_ticks(np.arange(-0.6, 0.7, 0.2))
 cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
@@ -477,7 +477,7 @@ ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 ax.set_xlabel('Frequency, $\\nu$ [nHz]')
 
 cb = plt.colorbar(mesh, ax=ax, location='right', pad=0.02)
-cb.set_label(r'$S^{\rm tot}(\lambda, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
+cb.set_label(r'$Q^{\rm unfilt}(\lambda, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
 cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
 fname = '/scratch/seismo/mandowara/2025_07/reynold_stress_direct_all_carr_rsmasked_full.pdf'
