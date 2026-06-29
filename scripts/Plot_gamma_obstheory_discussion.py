@@ -43,17 +43,16 @@ this_eq_u = np.array(this_eq_u)[this_eq_sort]
 
 # %%
 
-
+plt.figure(figsize=(5, 4))
 Omega = 456
 thoery_gamma = lambda E: 2 * E * Omega * (this_eq_m * (this_eq_m + 1) - 2)
-plt.plot(this_eq_m, this_eq_gamma, 'o-', label='Observed')
-plt.plot(this_eq_m, thoery_gamma(4e-4), '-', label='E=4e-4')
-# plt.plot(this_eq_m, thoery_gamma(2e-5), '-', label='E=2e-5')
+plt.plot(this_eq_m, this_eq_gamma, 'o-', label='Observations')
+plt.plot(this_eq_m, thoery_gamma(4e-4), '-', label='2D linear theory') ##E=4e-4
 plt.legend(framealpha=1)
-plt.xlabel('$m$')
-plt.ylabel('$\\Gamma$')
-plt.title('Inertial mode damping rates')
-plt.grid()
-plt.savefig('/scratch/seismo/mandowara/2025_07/gamma_m.pdf')
+plt.xlabel('Azimuthal order, $m$')
+plt.ylabel('Mode linewidth, $\\Gamma$')
+plt.gca().tick_params(which='major', axis='both',)
+
+plt.savefig('/scratch/seismo/mandowara/2025_07/gamma_m.pdf', dpi=100, bbox_inches='tight')
 plt.show()
 # %%
