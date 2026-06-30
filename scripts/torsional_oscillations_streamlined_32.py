@@ -292,7 +292,7 @@ axs[5].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6, 
 im = axs[6].pcolormesh(t_rsfull, lat, rs_zfmc0_bin_sm.T,
     cmap=cmap_custom, shading='auto', rasterized=True, vmin=-65, vmax=65)
 axs[6].text(0.02, 0.96, '(g)', transform=axs[6].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
-plt.colorbar(im, ax=axs[6], label=r'$Q^{\rm MC}$ (m$^2$/s$^2$)')
+plt.colorbar(im, ax=axs[6], label=r'$Q^{\rm MZ}$ (m$^2$/s$^2$)')
 
 im = axs[7].pcolormesh(t_rsfull, lat, 1e7*rs_zfmc0_grad.T,
     cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
@@ -669,4 +669,19 @@ plt.axvline(0, color='k', linestyle='-', linewidth=0.8)
 plt.xlim(-90, 90)
 plt.ylim(-65, 65)
 plt.grid()
+# %%
+
+_vvm = 50
+im = plt.pcolormesh(t_rsfull, lat, rs_zfmc0_bin_sm.T,
+    cmap=cmap_custom, shading='auto', rasterized=True, vmin=-_vvm, vmax=_vvm)
+ax = plt.gca()
+plt.colorbar(im, ax=ax, label=r'$Q^{\rm MZ}$ (m$^2$/s$^2$)')
+plt.xlabel('Time (years)')
+plt.ylabel('Latitude')
+
+ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+ax.yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel0))
+
+plt.savefig('/scratch/seismo/mandowara/2025_07/Q_MZ.pdf', bbox_inches='tight')
+
 # %%
