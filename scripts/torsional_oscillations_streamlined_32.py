@@ -656,7 +656,7 @@ ax[3].set_xlabel('Time (years)')
 plt.tight_layout()
 
 plt.savefig('/scratch/seismo/mandowara/2025_07/dMZ_dRSALL.pdf', bbox_inches='tight')
-# %%
+# %% qtot- qmodes
 
 plt.plot(lat[lat_good], RSS_act[lat_good]-RS[cm_a,lat_good], label='Active')
 plt.plot(lat[lat_good], RSS_quiet[lat_good]-RS[cm_q,lat_good], label='Quiet')
@@ -669,7 +669,7 @@ plt.axvline(0, color='k', linestyle='-', linewidth=0.8)
 plt.xlim(-90, 90)
 plt.ylim(-65, 65)
 plt.grid()
-# %%
+# %% Thesis discussion QMZ
 
 _vvm = 50
 im = plt.pcolormesh(t_rsfull, lat, rs_zfmc0_bin_sm.T,

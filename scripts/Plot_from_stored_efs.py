@@ -547,3 +547,64 @@ if save_fig:
 plt.rcParams['xtick.top'] = True
 plt.rcParams['ytick.right'] = True
 # %%
+
+fig, ax = plt.subplots(4, 4, figsize=(12, 12), sharex=True, sharey=True)
+
+ax = ax.ravel()
+for j, f in enumerate(ffiles):
+    data = np.load(f)
+    m = data['m']
+    up_sm = data['up_sm']
+    ut_sm = data['ut_sm']
+    modetype = data['modetype']
+    upa = data['up_sm_mavg'][11]    #data['upa_sm']
+    upq = data['up_sm_mavg'][6]     #data['upq_sm']
+    uta = data['ut_sm_mavg'][11]    #data['uta_sm']
+    utq = data['ut_sm_mavg'][6]     #data['utq_sm']
+
+    lat = data['lat']
+    lat_val = abs(lat)<=85
+    nu0 = data['nu0']
+    crit_lat = data['crit_lat_surf']
+
+    cora = (np.conjugate(uta) * upa).real/(np.nanmax(np.abs(uta)) * np.nanmax(np.abs(upa)))
+    corq = (np.conjugate(utq) * upq).real/(np.nanmax(np.abs(utq)) * np.nanmax(np.abs(upq)))
+    cor_full = (np.conjugate(ut_sm) * up_sm).real/(np.nanmax(np.abs(ut_sm)) * np.nanmax(np.abs(up_sm)))
+
+    ax[j].plot(lat[lat_val], cora[lat_val], 'r-', lw=1, alpha=0.7, zorder=2, label='Active Sun')
+    ax[j].plot(lat[lat_val], corq[lat_val], 'b-', lw=1, alpha=0.7, zorder=2, label='Quiet Sun')
+    ax[j].plot(lat[lat_val], cor_full[-1,lat_val], 'k-', lw=1.5, zorder=3, label='Full Period')
+    ax[j].set_xlim(0, 90)
+    ax[j].set_xticks(np.arange(0, 91, 30))
+    ax[j].minorticks_on()
+    ax[j].tick_params(which='both', direction='out', labelsize=14)
+    ax[j].tick_params(which='major', length=6)
+    ax[j].tick_params(which='minor', length=3)
+    ax[j].yaxis.set_major_locator(MaxTwoDecimalAutoLocator())
+    ax[j].yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
+    ax[j].axvline(crit_lat, color='magenta', linestyle='--', lw=1, zorder=4)
+    ax[j].axvline(-crit_lat, color='magenta', linestyle='--', lw=1, zorder=4)
+    ax[j].axhline(0, color='k', linestyle='-', lw=0.5, zorder=4)
+    ax[j].set_title(f'$m={m}$ {modetype}\n$\\nu_0={nu0:.1f}$ nHz', fontsize=14, pad=5)
+    if j % 4 == 0:
+        ax[j].set_ylabel('$Q$ [m$^2$s$^{-2}$]', fontsize=14)
+    if j >= 12:
+        ax[j].set_xlabel('Latitude', fontsize=14)
+        ax[j].xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+
+# fig.supxlabel('Latitude', fontsize=14, y=0.02)
+
+legend_handles = [
+    plt.Line2D([0], [0], color='k', lw=1.5, label='Full Period'),
+    plt.Line2D([0], [0], color='r', lw=1,   label='Active Sun'),
+    plt.Line2D([0], [0], color='b', lw=1,   label='Quiet Sun'),
+    plt.matplotlib.patches.Patch(facecolor='grey', alpha=0.5, edgecolor='none', label='Errorbar'),
+    plt.Line2D([0], [0], color='magenta', ls='--', lw=1, label='Critical layer'),
+]
+fig.legend(handles=legend_handles, loc='lower center', ncols=5, bbox_to_anchor=(0.5, -0.01), framealpha=1, edgecolor='none', fontsize=13)
+plt.tight_layout(rect=[0, 0.02, 1, 1])
+if save_fig:
+    fig.savefig('/scratch/seismo/mandowara/2025_07/vel_correlations.pdf', bbox_inches='tight')
+    plt.close('all')
+
+# %%
