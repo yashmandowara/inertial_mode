@@ -24,16 +24,20 @@ this_eq_m = []
 this_eq_nu = []
 this_eq_gamma = []
 this_eq_u = []
+gl, gu = [], []
 for f in ffiles:
     data = np.load(f)
     m = data['m']
     nu0 = data['nu0']
     gamma = data['gamma']
+    (l, u) = data['sigma_gamma']
     if data['modetype'] == 'ER$+$':
         this_eq_m.append(m)
         this_eq_nu.append(nu0)
         this_eq_gamma.append(gamma)
         this_eq_u.append(np.nanmax(abs(data['ut_sm'])))
+        gl.append(l)
+        gu.append(u)
 
 this_eq_sort = np.argsort(this_eq_m)
 this_eq_m = np.array(this_eq_m)[this_eq_sort]
@@ -47,7 +51,8 @@ plt.figure(figsize=(5, 4))
 Omega = 456
 thoery_gamma = lambda E: 2 * E * Omega * (this_eq_m * (this_eq_m + 1) - 2)
 plt.plot(this_eq_m, this_eq_gamma, 'o-', label='Observations')
-plt.plot(this_eq_m, thoery_gamma(4e-4), '-', label='2D linear theory') ##E=4e-4
+# plt.errorbar(this_eq_m, this_eq_gamma, yerr=[gl, gu], fmt='none', ecolor='k', alpha=0.5, capsize=2, zorder=1)
+plt.plot(this_eq_m, thoery_gamma(4e-4), '-', label='2D linear theory')##E=4e-4
 plt.legend(framealpha=1)
 plt.xlabel('Azimuthal order, $m$')
 plt.ylabel('Mode linewidth, $\\Gamma$')

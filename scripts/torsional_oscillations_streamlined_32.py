@@ -575,7 +575,7 @@ ax[2].annotate('', xy=((t[cm_q*dttt]+t[cm_q*dttt+DT])/2, 80), xytext=((t[cm_q*dt
 ax[3].plot(RS[cm_a,lat_good], lat[lat_good], 'r-', lw=1.5, label=f'${t[cm_a*dttt]:.0f}-{t[cm_a*dttt+DT]%2000:.0f}$')
 ax[3].plot(RS[cm_q,lat_good], lat[lat_good], 'b-', lw=1.5, label=f'${t[cm_q*dttt]:.0f}-{t[cm_q*dttt+DT]%2000:.0f}$')
 ax[3].text(-0.2, 0.96, '(d)', transform=ax[3].transAxes, ha='left', va='top', fontsize=18, fontfamily='serif')
-ax[3].set_xlabel(' $Q$ (m$^2$/s$^2$)')
+ax[3].set_xlabel('$Q$ (m$^2$/s$^2$)')
 ax[3].axhline(0, color='k', linestyle='-', linewidth=0.8)
 ax[3].axvline(0, color='k', linestyle='-', linewidth=0.8)
 ax[3].legend(loc='lower right', fontsize=13, framealpha=0, borderpad=0)
@@ -593,6 +593,9 @@ for a in ax:
 
 plt.tight_layout(rect=[0, 0.03, 1, 1])
 plt.savefig('/scratch/seismo/mandowara/2025_07/RS_activequiet.pdf', bbox_inches='tight')
+
+print('Qmodes act, quiet:', np.nanmax(RS[cm_a]), np.nanmax(RS[cm_q]))
+print('Qtot act, quiet:', np.nanmax(RSS_act), np.nanmax(RSS_quiet))
 
 # %% ## dRS/dt and latitudinal gradient of RS
 

@@ -567,9 +567,12 @@ for j, f in enumerate(ffiles):
     nu0 = data['nu0']
     crit_lat = data['crit_lat_surf']
 
-    cora = (np.conjugate(uta) * upa).real/(np.nanmax(np.abs(uta)) * np.nanmax(np.abs(upa)))
-    corq = (np.conjugate(utq) * upq).real/(np.nanmax(np.abs(utq)) * np.nanmax(np.abs(upq)))
-    cor_full = (np.conjugate(ut_sm) * up_sm).real/(np.nanmax(np.abs(ut_sm)) * np.nanmax(np.abs(up_sm)))
+    # cora = (np.conjugate(uta) * upa).real/(np.nanmax(np.abs(uta)) * np.nanmax(np.abs(upa)))
+    # corq = (np.conjugate(utq) * upq).real/(np.nanmax(np.abs(utq)) * np.nanmax(np.abs(upq)))
+    # cor_full = (np.conjugate(ut_sm) * up_sm).real/(np.nanmax(np.abs(ut_sm)) * np.nanmax(np.abs(up_sm)))
+    cora = (np.conjugate(uta) * upa).real/np.nanmax(np.abs(uta) * np.abs(upa))
+    corq = (np.conjugate(utq) * upq).real/np.nanmax(np.abs(utq) * np.abs(upq))
+    cor_full = (np.conjugate(ut_sm) * up_sm).real/np.nanmax(np.abs(ut_sm) * np.abs(up_sm))
 
     ax[j].plot(lat[lat_val], cora[lat_val], 'r-', lw=1, alpha=0.7, zorder=2, label='Active Sun')
     ax[j].plot(lat[lat_val], corq[lat_val], 'b-', lw=1, alpha=0.7, zorder=2, label='Quiet Sun')

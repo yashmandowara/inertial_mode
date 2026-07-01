@@ -1,4 +1,4 @@
-# %%
+# %% ### NO SYMMETRY, DO NOT USE
 import numpy as np
 from inertial_mode import *
 from astropy.io import fits
