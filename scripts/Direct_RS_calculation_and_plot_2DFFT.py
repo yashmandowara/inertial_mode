@@ -66,10 +66,10 @@ up, ut, lat, lon, r, t, dtt = read_flowmaps(dataset)
 up, ut, r = up[:,r_idx], ut[:,r_idx], r[r_idx]
 up, ut, r = up[:,None], ut[:, None], r[None]
 
-tA = [2011, 2013]
+tA = [2021.3, 2025.3]#[2011, 2013]
 t_mask = (t>=tA[0]) & (t<=tA[1])
 upa, uta, ta = up[t_mask], ut[t_mask], t[t_mask]
-tQ = [2017, 2019]
+tQ = [2016.3, 2020.3]#[2017, 2019]
 t_mask = (t>=tQ[0]) & (t<=tQ[1])
 upq, utq, tq = up[t_mask], ut[t_mask], t[t_mask]
 
@@ -396,7 +396,7 @@ ax[1].plot(m*(DRa_index_lat-456)/m, lat, 'k--', lw=1.5)
 mesh = ax[2].pcolormesh(freqq_sh, lat[lat_plot], vq_tot[:, lat_plot].T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)
 ax[2].plot(m*(DRq_index_lat-456)/m, lat, 'k--', lw=1.5)
 
-period_labels = ['Full period\n$2010-2025$', f'Active Sun\n${tA[0]}-{tA[1]}$', f'Quiet Sun\n${tQ[0]}-{tQ[1]}$']
+period_labels = ['Full period\n$2010-2025$', f'Active Sun\n${int(tA[0])}-{int(tA[1])}$', f'Quiet Sun\n${int(tQ[0])}-{int(tQ[1])}$']
 panel_letters  = ['(a)', '(b)', '(c)']
 for i, a in enumerate(ax):
     a.text(-0.2, 0.96, panel_letters[i], transform=a.transAxes, va='top', ha='left', fontweight='bold')
@@ -416,7 +416,7 @@ ax[2].set_xlabel('Frequency, $\\nu$ [nHz]')
 
 cb = plt.colorbar(mesh, cax=cax, location='top', pad=0.02)
 # cb.set_label(r'$\sum_{m=%d}^{%d} u_\theta(\lambda,m,\nu)^*u_\phi(\lambda,m,\nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]'%(M_first, M_last-1), labelpad=14)
-cb.set_label(r'$Q^{\rm unfilt}(\lambda, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
+cb.set_label(r'$Q^\mathrm{Carr}(\lambda, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
 # cb.ax.xaxis.set_ticks(np.arange(-0.6, 0.7, 0.2))
 cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
@@ -477,9 +477,96 @@ ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 ax.set_xlabel('Frequency, $\\nu$ [nHz]')
 
 cb = plt.colorbar(mesh, ax=ax, location='right', pad=0.02)
-cb.set_label(r'$Q^{\rm unfilt}(\lambda, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
+cb.set_label(r'$Q^\mathrm{Carr}(\lambda, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
 cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
 fname = '/scratch/seismo/mandowara/2025_07/reynold_stress_direct_all_carr_rsmasked_full.pdf'
+plt.savefig(fname, bbox_inches='tight')
+# %% ## Plot Qmasked for one m
+
+cmap_colors = [
+    # (0,    '#08306b'),  # dark navy
+    (0, "#0000ff"),  # blue
+    # (0.35, '#4dac26'),  # green  ← distinct hue jump
+    (0.48, "#6feebfbd"),  # pale green
+    (0.5,  '#f7f7f7'),  # off-white
+    (0.52, "#f0e51d"),  # pale pink
+    # (0.65, '#d01c8b'),  # magenta ← distinct hue jump
+    (1, '#ca0020'),  # red
+    # (1,    '#67001f'),  # dark maroon
+]
+cmap_custom = LinearSegmentedColormap.from_list('custom_cmap', cmap_colors)
+
+lat_plot = lat_val # abs(lat) < 84.
+FREQ_SH, LAT = np.meshgrid(freq_sh, lat, indexing='ij')
+FREQA_SH, LATA = np.meshgrid(freqa_sh, lat, indexing='ij')
+FREQQ_SH, LATQ = np.meshgrid(freqq_sh, lat, indexing='ij')
+v_tot = 0.
+va_tot = 0.
+vq_tot = 0.
+_vmax = 0.4
+
+m = 2
+# rs_bin = np.reshape(rs_sh[:(nt//m)*m,r_idx,:,m][:,lat_val][::-1], (nt//m, m, len(lat[lat_val]))).sum(axis=1)
+# freq_bin = np.reshape(freq_sh[:(nt//m)*m]/m, (nt//m, m)).mean(axis=1)[::-1]
+# trs = CubicSpline(freq_bin, rs_bin, extrapolate=False, axis=0)
+# v = np.zeros((len(freq_sh), len(lat)))
+# v[:, lat_val] = trs(freq_sh)
+
+rot_m = m*(DR_index_lat-456)
+rot_mu = ((m+1)*(DR_index_lat-456) + 424)
+rot_md = ((m-1)*(DR_index_lat-456) - 424)
+
+
+lower_limit = (rot_m + rot_md)/2
+upper_limit = (rot_m + rot_mu)/2
+mask = (FREQ_SH>lower_limit[None]) & (FREQ_SH<upper_limit[None])
+
+v_tot = rs_sh[:,r_idx,:,m]
+
+
+fig, ax = plt.subplots(figsize=(8,4))
+bin_f = 4
+v_bin = bin__1d(v_tot, freq_sh, bin_f)[0]
+freq_bin = bin__1d(v_tot, freq_sh, bin_f)[1]
+mesh = ax.pcolormesh(freq_bin, lat[lat_plot], v_bin[:, lat_plot].T, shading='auto', cmap=cmap_custom, vmin=-_vmax, vmax=_vmax, rasterized=True)
+ax.plot(rot_m, lat, 'k-', lw=1.5)
+ax.plot(rot_mu, lat, 'k--', lw=1.5)
+ax.plot(rot_md, lat, 'k--', lw=1.5)
+
+ax.plot(lower_limit, lat, 'r-', lw=1.5)
+ax.plot(upper_limit, lat, 'r-', lw=1.5)
+# ax.annotate('Masked region', xy=(np.mean([lower_limit[0], upper_limit[0]]), 60), xytext=(np.mean([lower_limit[0], upper_limit[0]]), 70), arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=5), fontsize=12, ha='center')
+
+
+
+ax.set_ylabel('Latitude')
+ax.set_xlim(-300*m, 300*m)
+ax.set_xticks(np.arange(-300*m, 301*m, 100*m))
+ax.set_yticks(np.arange(-90, 91, 30))
+ax.set_ylim(-90, 90)
+ax.yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+ax.set_xlabel('Frequency, $\\nu$ [nHz]')
+
+ax.annotate('', xy=(np.mean([lower_limit[0], upper_limit[0]]), 95), xytext=(np.mean([lower_limit[0], upper_limit[0]]), 105),arrowprops=dict(arrowstyle='-[, widthB=2.6, lengthB=0.5', lw=1.5, color='r'), annotation_clip=False)
+ax.text(np.mean([lower_limit[0], upper_limit[0]]), 110, r'$Q^\mathrm{masked}(\lambda, m, \nu)$', fontsize=15, ha='center', color='r')
+
+lat30 = np.argmin(np.abs(lat - 30))
+ax.annotate('', xy=(rot_mu[lat30], 30), xytext=(350, 60),arrowprops=dict(arrowstyle='->', lw=1.5, color='k'), annotation_clip=False)
+ax.annotate('Sidelobes', xy=(rot_md[lat30], 30), xytext=(350, 60),arrowprops=dict(arrowstyle='->', lw=1.5, color='k'), annotation_clip=False)
+
+ax.annotate(r'$m(\Omega-\Omega_\mathrm{Carr})/2\pi$', xy=(rot_m[lat30], -30), xytext=(200, -75),arrowprops=dict(arrowstyle='->', lw=1.5, color='k'), annotation_clip=False)
+
+ax.annotate('Leakage of\n$m=1$ HL+ mode', xy=(-500, 75), xytext=(350, 99),arrowprops=dict(arrowstyle='->', lw=1, color='k'), annotation_clip=False)
+
+cb = plt.colorbar(mesh, ax=ax, pad=0.02)
+# cb.set_label(r'$\sum_{m=%d}^{%d} u_\theta(\lambda,m,\nu)^*u_\phi(\lambda,m,\nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]'%(M_first, M_last-1), labelpad=14)
+cb.set_label(r'$Q(\lambda, m, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
+# cb.ax.xaxis.set_ticks(np.arange(-0.6, 0.7, 0.2))
+cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
+
+
+fname = f'/scratch/seismo/mandowara/2025_07/qmasked_m{m}.pdf'
 plt.savefig(fname, bbox_inches='tight')
 # %%

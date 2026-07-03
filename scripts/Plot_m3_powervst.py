@@ -123,11 +123,11 @@ fvm_sh = np.fft.fftshift(fvm, axes=0)
 lat_hml = (abs(lat)<=75) & (abs(lat)>=60)
 fig, ax = plt.subplots(1,2, figsize=(8, 4), sharey=True)
 
-ax[0].plot(freq_sh, 1e15* np.nanmean(abs(fvortp_sh[:,r_idx,lat_hml,1])**2, axis=(1)) * u_factor, 'b-', label='m=1')
+ax[0].plot(freq_sh, 1e15* np.nanmean(abs(fvortp_sh[:,r_idx,lat_hml,1])**2, axis=(1)) * u_factor, 'b-', label=r'$m=1~\zeta+$')
 ax[0].axvline(nu0, color='b', linestyle='--', alpha=0.5)
-ax[0].plot(freq_sh, 1e15* np.nanmean(abs(fvortm_sh[:,r_idx,lat_hml,2])**2, axis=(1)) * u_factor *5, 'g-', label='m=2')
+ax[0].plot(freq_sh, 1e15* np.nanmean(abs(fvortm_sh[:,r_idx,lat_hml,2])**2, axis=(1)) * u_factor *5, 'g-', label=r'$m=2~\zeta-$')
 ax[0].axvline(2*nu0, color='g', linestyle='--', alpha=0.5)
-ax[0].plot(freq_sh, 1e15* np.nanmean(abs(fvortp_sh[:,r_idx,lat_hml,3])**2, axis=(1)) * u_factor *5, 'r-', label='m=3')
+ax[0].plot(freq_sh, 1e15* np.nanmean(abs(fvortp_sh[:,r_idx,lat_hml,3])**2, axis=(1)) * u_factor *5, 'r-', label=r'$m=3~\zeta+$')
 ax[0].axvline(3*nu0, color='r', linestyle='--', alpha=0.5)
 ax[0].annotate('x 5', xy=(2*nu0, 0.8), xytext=(2*nu0+5, 1), fontsize=10)
 ax[0].annotate('x 5', xy=(3*nu0, 0.5), xytext=(3*nu0+10, 0.5), fontsize=10)
@@ -135,14 +135,14 @@ ax[0].set_ylim(0, 2)
 ax[0].set_xlim(-350, 0)
 ax[0].set_yticks(np.arange(0, 2.2, 0.5))
 ax[0].set_xlabel(r'Frequency, $\nu$ [nHz]')
-ax[0].set_ylabel(r'$\zeta_r$ power, $P_m(\nu)$ [$10^{-15}$s$^{-2}$]')
+ax[0].set_ylabel(r'$\zeta$ power, $P^\pm_m(\nu)$ [$10^{-15}$s$^{-2}$]')
 ax[0].legend(framealpha=1)
 ax[0].tick_params(axis='both', which='major', direction='out', length=6)
 ax[0].tick_params(axis='both', which='minor', direction='out', length=3)
 
-ax[1].plot(freq_sh, 1e15* np.nanmean(abs(fvp_sh[:,r_idx,lat_hml,1])**2, axis=(1)) * u_factor, 'b-', label='m=1')
-ax[1].plot(freq_sh, 1e15* np.nanmean(abs(fvm_sh[:,r_idx,lat_hml,2])**2, axis=(1)) * u_factor *5, 'g-', label='m=2')
-ax[1].plot(freq_sh, 1e15* np.nanmean(abs(fvp_sh[:,r_idx,lat_hml,3])**2, axis=(1)) * u_factor *5, 'r-', label='m=3')
+ax[1].plot(freq_sh, 1e15* np.nanmean(abs(fvp_sh[:,r_idx,lat_hml,1])**2, axis=(1)) * u_factor, 'b-', label=r'$m=1~\zeta+$')
+ax[1].plot(freq_sh, 1e15* np.nanmean(abs(fvm_sh[:,r_idx,lat_hml,2])**2, axis=(1)) * u_factor *5, 'g-', label=r'$m=2~\zeta-$')
+ax[1].plot(freq_sh, 1e15* np.nanmean(abs(fvp_sh[:,r_idx,lat_hml,3])**2, axis=(1)) * u_factor *5, 'r-', label=r'$m=3~\zeta+$')
 ax[1].tick_params(axis='both', which='major', direction='out', length=6)
 ax[1].tick_params(axis='both', which='minor', direction='out', length=3)
 ax[1].set_ylim(0,2)
@@ -164,6 +164,15 @@ data = np.load('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_6.npz')
 freq_m3 = [data['nu0']-2*data['gamma'], data['nu0']+2*data['gamma']]
 data = np.load('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_11.npz')
 freq_m8 = [data['nu0']-2*data['gamma'], data['nu0']+2*data['gamma']]
+
+data_m1o = np.load('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_2.npz')
+freq_m1o = [data_m1o['nu0']-2*data_m1o['gamma'], data_m1o['nu0']+2*data_m1o['gamma']]
+data_m2o = np.load('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_3.npz')
+freq_m2o = [data_m2o['nu0']-2*data_m2o['gamma'], data_m2o['nu0']+2*data_m2o['gamma']]
+data_m3o = np.load('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_5.npz')
+freq_m3o = [data_m3o['nu0']-2*data_m3o['gamma'], data_m3o['nu0']+2*data_m3o['gamma']]
+
+
 # freq_m1 = [-87-16, -87+16]
 # freq_m2 = [-172-60, -172+60]
 # freq_m3 = [-265-20, -265+20]
@@ -176,11 +185,19 @@ freq_filt_m2 = (freq >= freq_m2[0]) & (freq <= freq_m2[1])
 freq_filt_m3 = (freq >= freq_m3[0]) & (freq <= freq_m3[1])
 freq_filt_m8 = (freq >= freq_m8[0]) & (freq <= freq_m8[1])
 
+freq_filt_m1o = (freq >= freq_m1o[0]) & (freq <= freq_m1o[1])
+freq_filt_m2o = (freq >= freq_m2o[0]) & (freq <= freq_m2o[1])
+freq_filt_m3o = (freq >= freq_m3o[0]) & (freq <= freq_m3o[1])
+
 bg_lim = 200
 freq_m1_bg = (freq >= freq_m1[0]-bg_lim) & (freq <= freq_m1[1]+bg_lim) & ~freq_filt_m1
 freq_m2_bg = (freq >= freq_m2[0]-bg_lim) & (freq <= freq_m2[1]+bg_lim) & ~freq_filt_m2
 freq_m3_bg = (freq >= freq_m3[0]-bg_lim) & (freq <= freq_m3[1]+bg_lim) & ~freq_filt_m3
 freq_m8_bg = (freq >= freq_m8[0]-bg_lim) & (freq <= freq_m8[1]+bg_lim) & ~freq_filt_m8
+
+freq_m1o_bg = (freq >= freq_m1o[0]-bg_lim) & (freq <= freq_m1o[1]+bg_lim) & ~freq_filt_m1o
+freq_m2o_bg = (freq >= freq_m2o[0]-bg_lim) & (freq <= freq_m2o[1]+bg_lim) & ~freq_filt_m2o
+freq_m3o_bg = (freq >= freq_m3o[0]-bg_lim) & (freq <= freq_m3o[1]+bg_lim) & ~freq_filt_m3o
 
 t_cm = []
 m1_hl_vort, m1_hl_bg = [], []
@@ -188,6 +205,10 @@ m2_hl_vort, m2_hl_bg = [], []
 m3_hl_vort, m3_hl_bg = [], []
 m3_eq_vort, m3_eq_bg = [], []
 m8_eq_vort, m8_eq_bg = [], []
+
+m1o_hl_vort, m1o_hl_bg = [], []
+m2o_hl_vort, m2o_hl_bg = [], []
+m3o_hl_vort, m3o_hl_bg = [], []
 
 j = 0
 while (True):
@@ -211,6 +232,13 @@ while (True):
     m3_eq_bg.append(np.median(abs(fvortp_c[freq_m3_bg][:,r_idx,lat_eq,3])**2 * u_factor) * np.sum(freq_filt_m3) * dfreq)
     m8_eq_vort.append(np.mean(abs(fvortp_c[freq_filt_m8][:,r_idx,lat_eq,8])**2 * u_factor) * np.sum(freq_filt_m8) * dfreq)
     m8_eq_bg.append(np.median(abs(fvortp_c[freq_m8_bg][:,r_idx,lat_eq,8])**2 * u_factor) * np.sum(freq_filt_m8) * dfreq)
+
+    m1o_hl_vort.append(np.mean(abs(fvortm_c[freq_filt_m1o][:,r_idx,lat_hl,1])**2 * u_factor) * np.sum(freq_filt_m1o) * dfreq)
+    m1o_hl_bg.append(np.median(abs(fvortm_c[freq_m1o_bg][:,r_idx,lat_hl,1])**2 * u_factor) * np.sum(freq_filt_m1o) * dfreq)
+    m2o_hl_vort.append(np.mean(abs(fvortp_c[freq_filt_m2o][:,r_idx,lat_hl,2])**2 * u_factor) * np.sum(freq_filt_m2o) * dfreq)
+    m2o_hl_bg.append(np.median(abs(fvortp_c[freq_m2o_bg][:,r_idx,lat_hl,2])**2 * u_factor) * np.sum(freq_filt_m2o) * dfreq)
+    m3o_hl_vort.append(np.mean(abs(fvortm_c[freq_filt_m3o][:,r_idx,lat_hl,3])**2 * u_factor) * np.sum(freq_filt_m3o) * dfreq)
+    m3o_hl_bg.append(np.median(abs(fvortm_c[freq_m3o_bg][:,r_idx,lat_hl,3])**2 * u_factor) * np.sum(freq_filt_m3o) * dfreq)
     j += 1
 
 m1_hl_vort = np.array(m1_hl_vort)
@@ -225,11 +253,22 @@ m3_eq_bg = np.array(m3_eq_bg)
 m8_eq_bg = np.array(m8_eq_bg)
 t_cm = np.array(t_cm)
 
+m1o_hl_vort = np.array(m1o_hl_vort)
+m2o_hl_vort = np.array(m2o_hl_vort)
+m3o_hl_vort = np.array(m3o_hl_vort)
+m1o_hl_bg = np.array(m1o_hl_bg)
+m2o_hl_bg = np.array(m2o_hl_bg)
+m3o_hl_bg = np.array(m3o_hl_bg)
+
 m1_hl_vort_clean = m1_hl_vort - m1_hl_bg
 m2_hl_vort_clean = m2_hl_vort - m2_hl_bg
 m3_hl_vort_clean = m3_hl_vort - m3_hl_bg
 m3_eq_vort_clean = m3_eq_vort - m3_eq_bg
 m8_eq_vort_clean = m8_eq_vort - m8_eq_bg
+
+m1o_hl_vort_clean = m1o_hl_vort - m1o_hl_bg
+m2o_hl_vort_clean = m2o_hl_vort - m2o_hl_bg
+m3o_hl_vort_clean = m3o_hl_vort - m3o_hl_bg
 
 # %%
 j = 0
@@ -248,43 +287,6 @@ n_cm = np.array(n_cm)
 
 # %%
 
-plt.figure(figsize=(6, 5))
-
-ax = plt.gca()
-# plt.plot(t_cm, m1_hl_vort, label='m=1 HL', marker='o')
-# plt.plot(t_cm, m2_hl_vort, label='m=2 HL', marker='o')
-# plt.plot(t_cm, m3_hl_vort, label='m=3 HL', marker='o')
-# plt.plot(t_cm, m3_eq_vort, label='m=3 EQ', marker='o')
-# plt.plot(t_cm, m8_eq_vort, label='m=8 EQ', marker='o')
-ax.plot(t_cm, m1_hl_vort_clean * 1e15, label='$p_1$', marker='o')
-ax.plot(t_cm, m2_hl_vort_clean * 1e15 * 2, label='$2p_2$', marker='o')
-ax.plot(t_cm, m3_hl_vort_clean * 1e15 * 8, label='$8p_3$', marker='o')
-# plt.plot(t_cm, m3_eq_vort_clean, label='m=3 EQ', marker='o')
-# plt.plot(t_cm, m8_eq_vort_clean, label='m=8 EQ', marker='o')
-ax.set_ylabel('Vorticity power, $p_m$ ($10^{-15}$ s$^{-2}$)')
-ax.legend(ncol=3, loc='lower left', framealpha=0, borderpad=0)
-# plt.ylim(bottom=0)
-ax.set_ylim(0, 1.1*np.nanmax(m1_hl_vort_clean * 1e15))
-ax.tick_params(axis='both', which='major', direction='out', length=7, width=1)
-ax.tick_params(axis='both', which='minor', direction='out', length=3)
-
-ax2 = ax.twinx()
-ax2.plot(t_cm, n_cm, 'k-', label='SSN', alpha=0.5)
-ax2.set_ylabel('Sunspot number (SSN)')
-ax2.legend(loc='lower right', framealpha=0, borderpad=0)
-ax2.set_ylim(0, 1.1*np.nanmax(n_cm))
-ax2.tick_params(axis='both', which='major', direction='out', length=7, width=1)
-ax2.tick_params(axis='both', which='minor', direction='out', length=3)
-
-plt.xlim(t.min(), t.max())
-plt.xlabel('Year')
-plt.xticks(np.arange(2011, 2025+1, 4))
-
-plt.title(r'$p_m$ for $m=1,2,3$ modes, $60^\circ\leq|\lambda|\leq 75^\circ$', pad=15)
-plt.savefig('/scratch/seismo/mandowara/2025_07/m3_powervst.pdf', bbox_inches='tight')
-
-# %%
-
 # import glob, os
 # ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/hmi_rda_05_new_300*.npz')
 # ffiles = sorted(ffiles, key=os.path.getmtime)
@@ -298,3 +300,52 @@ plt.savefig('/scratch/seismo/mandowara/2025_07/m3_powervst.pdf', bbox_inches='ti
 #     dfreq = abs(freq[0] - freq[1])
 #     nu_err = np.sqrt(1+beta) * (np.sqrt(1+beta) + np.sqrt(beta))**3 * (gamma * dfreq) / (4*np.pi)
 #     print(f[-16:-4], f'{nu_err:.2f} nHz, {gamma/dfreq}')
+
+# %%
+
+fig, ax = plt.subplots(nrows=2, ncols=1, figsize=(5.5, 8), sharex=True, sharey=True)
+
+ax[0].plot(t_cm, m1_hl_vort_clean * 1e15, label='$E^+_1$', marker='o')
+ax[0].plot(t_cm, m2_hl_vort_clean * 1e15 * 2, label='$2E^-_2$', marker='o')
+ax[0].plot(t_cm, m3_hl_vort_clean * 1e15 * 8, label='$8E^+_3$', marker='o')
+ax[0].set_ylabel('Vorticity power, $E^\pm_m$ ($10^{-15}$ s$^{-2}$)')
+ax[0].legend(ncol=3, loc='lower left', framealpha=0, borderpad=0)
+# plt.ylim(bottom=0)
+ax[0].set_ylim(0, 1.1*np.nanmax(m1_hl_vort_clean * 1e15))
+ax[0].tick_params(axis='both', which='major', direction='out', length=7, width=1)
+ax[0].tick_params(axis='both', which='minor', direction='out', length=4)
+ax[0].text(0.02, 0.95, '(a)', transform=ax[0].transAxes, fontsize=16, verticalalignment='top', bbox=dict(boxstyle='round', facecolor='white', alpha=0.5, edgecolor='none'))
+
+ax2 = ax[0].twinx()
+ax2.plot(t_cm, n_cm, 'k-', label='SSN', alpha=0.5)
+ax2.set_ylabel('Sunspot number (SSN)')
+ax2.legend(loc='lower right', framealpha=0, borderpad=0)
+ax2.set_ylim(0, 1.1*np.nanmax(n_cm))
+ax2.tick_params(axis='both', which='major', direction='out', length=7, width=1)
+ax2.tick_params(axis='both', which='minor', direction='out', length=4)
+
+ax[0].set_title(r'$E^\pm_m$ for $m=1,2,3$ modes, $60^\circ\leq|\lambda|\leq 75^\circ$', pad=15)
+
+
+ax[1].plot(t_cm, m1o_hl_vort_clean * 1e15 *6, label='$6E^-_1$', marker='s')
+ax[1].plot(t_cm, m2o_hl_vort_clean * 1e15 *2, label='$2E^+_2$', marker='s')
+ax[1].plot(t_cm, m3o_hl_vort_clean * 1e15 *4, label='$4E^-_3$', marker='s')
+ax[1].set_ylabel('Vorticity power, $E^\pm_m$ ($10^{-15}$ s$^{-2}$)')
+ax[1].legend(ncol=3, loc='lower left', framealpha=0, borderpad=0)
+ax[1].tick_params(axis='both', which='major', direction='out', length=7, width=1)
+ax[1].tick_params(axis='both', which='minor', direction='out', length=4)
+ax[1].text(0.02, 0.95, '(b)', transform=ax[1].transAxes, fontsize=16, verticalalignment='top', bbox=dict(boxstyle='round', facecolor='white', alpha=0.5, edgecolor='none'))
+ax2 = ax[1].twinx()
+ax2.plot(t_cm, n_cm, 'k-', label='SSN', alpha=0.5)
+ax2.set_ylabel('Sunspot number (SSN)')
+ax2.legend(loc='lower right', framealpha=0, borderpad=0)
+ax2.set_ylim(0, 1.1*np.nanmax(n_cm))
+ax2.tick_params(axis='both', which='major', direction='out', length=7, width=1)
+ax2.tick_params(axis='both', which='minor', direction='out', length=4)
+
+ax[0].set_xlim(t.min(), t.max())
+ax[0].set_xlabel('Year')
+ax[0].set_xticks(np.arange(2011, 2025+1, 4))
+
+plt.savefig('/scratch/seismo/mandowara/2025_07/m3_powervst_o.pdf', bbox_inches='tight')
+# %%

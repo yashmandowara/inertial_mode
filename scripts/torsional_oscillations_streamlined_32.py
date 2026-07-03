@@ -523,12 +523,12 @@ ax01 = fig.add_subplot(gs[0, 1], sharey=ax00)
 ax10 = fig.add_subplot(gs[1, 0], sharex=ax00, sharey=ax00)
 ax11 = fig.add_subplot(gs[1, 1], sharex=ax01, sharey=ax00)
 
-# cm_a, cm_q = 2, 7
-# t_act = [t[cm_a*dttt], t[cm_a*dttt+DT]]
-# t_quiet = [t[cm_q*dttt], t[cm_q*dttt+DT]]
-t_act = [2022, 2024]
-t_quiet = [2017, 2019]
-cm_a, cm_q = np.argmin(abs(t_cm-np.mean(t_act))), np.argmin(abs(t_cm-np.mean(t_quiet)))
+cm_a, cm_q = 11, 6
+t_act = [t[cm_a*dttt], t[cm_a*dttt+DT]]
+t_quiet = [t[cm_q*dttt], t[cm_q*dttt+DT]]
+# t_act = [2022, 2024]
+# t_quiet = [2017, 2019]
+# cm_a, cm_q = np.argmin(abs(t_cm-np.mean(t_act))), np.argmin(abs(t_cm-np.mean(t_quiet)))
 
 ax = [ax00, ax01, ax10, ax11]
 RSS = rs_full_sm      ### rs_full_unsym, rs_full_sm, rs_full_sm1
@@ -536,8 +536,8 @@ RSS = rs_full_sm      ### rs_full_unsym, rs_full_sm, rs_full_sm1
 # rect_a = plt.Rectangle((t[cm_a*dttt], -90), t[cm_a*dttt+DT]-t[cm_a*dttt], 180, edgecolor='r', facecolor='none', alpha=1, linewidth=2)
 # rect_q = plt.Rectangle((t[cm_q*dttt], -90), t[cm_q*dttt+DT]-t[cm_q*dttt], 180, edgecolor='b', facecolor='none', alpha=1, linewidth=2)
 
-rect_a = plt.Rectangle((t_act[0], -90), t_act[1] - t_act[0], 180, edgecolor='r', facecolor='none', alpha=1, linewidth=2)
-rect_q = plt.Rectangle((t_quiet[0], -90), t_quiet[1] - t_quiet[0], 180, edgecolor='b', facecolor='none', alpha=1, linewidth=2)
+rect_a = plt.Rectangle((t_act[0], -88), t_act[1] - t_act[0], 176, edgecolor='r', facecolor='none', alpha=1, linewidth=2)
+rect_q = plt.Rectangle((t_quiet[0], -88), t_quiet[1] - t_quiet[0], 176, edgecolor='b', facecolor='none', alpha=1, linewidth=2)
 
 _vm = 65
 mesh = ax[0].pcolormesh(t_rsfull, lat[lat_good], RSS[:,lat_good].T, cmap=cmap_custom, shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
@@ -550,8 +550,8 @@ ax[0].add_patch(rect_q)
 
 RSS_act = np.nanmean(RSS[(t_rsfull>t_act[0]) & (t_rsfull<t_act[1])], axis=0)
 RSS_quiet = np.nanmean(RSS[(t_rsfull>t_quiet[0]) & (t_rsfull<t_quiet[1])], axis=0)
-ax[1].plot(RSS_act[lat_good], lat[lat_good], 'r-', lw=1.5, label=f'${t_act[0]:.0f}-{t_act[1]%2000-1:.0f}$')
-ax[1].plot(RSS_quiet[lat_good], lat[lat_good], 'b-', lw=1.5, label=f'${t_quiet[0]:.0f}-{t_quiet[1]%2000-1:.0f}$')
+ax[1].plot(RSS_act[lat_good], lat[lat_good], 'r-', lw=1.5, label=f'${t_act[0]:.0f}-{t_act[1]%2000:.0f}$')
+ax[1].plot(RSS_quiet[lat_good], lat[lat_good], 'b-', lw=1.5, label=f'${t_quiet[0]:.0f}-{t_quiet[1]%2000:.0f}$')
 ax[1].text(-0.2, 0.96, '(b)', transform=ax[1].transAxes, ha='left', va='top', fontsize=18, fontfamily='serif')
 ax[1].set_xlim(-90, 90)
 ax[1].axhline(0, color='k', linestyle='-', linewidth=0.8)
@@ -687,4 +687,32 @@ ax.yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel0))
 
 plt.savefig('/scratch/seismo/mandowara/2025_07/Q_MZ.pdf', bbox_inches='tight')
 
+# %%
+
+fig, ax = plt.subplots(1, 1, figsize=(5,4), sharex=True, sharey='col')
+
+lat_foc = 72.5
+lat_foc = np.argmin(abs(lat-lat_foc))
+lat_idx = np.argmin(abs(lat[lat_foc]-latMesh))
+
+rs_full_4yr = []
+for j in range(len(t_cm)):
+    rs_full_4yr.append(np.nanmean(rs_full_sm[(t_rsfull>t[j*dttt]) & (t_rsfull<t[j*dttt+DT]),lat_foc], axis=0))
+
+ax.plot(t_cm, RS[:,lat_foc], 'k.--', lw=1.5, ms=10, label=r'$Q^{\rm modes}$')
+ax.plot(t_cm, rs_full_4yr, 'r.--', lw=1.5, ms=10, label=r'$Q^{\rm tot}$')
+# ax[0].plot(t_cm, rs_mc_4yr, 'g.--', lw=1.5, ms=10, label=r'$Q^{\rm MC}$')
+ax.set_ylabel(f'$\\lambda={lat[lat_foc]:.1f}\\degree$'+'\n'+r'$Q$ (m$^2$/s$^2$)')
+
+ax.axhline(0, color='gray', linestyle='-', linewidth=0.8)
+ax.yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+ax.tick_params(which='major', length=7, width=1.2)
+ax.tick_params(which='minor', length=4, width=0.9)
+ax.set_xticks(np.arange(2010, 2026, 5))
+ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+plt.legend()
+
+plt.tight_layout()
+plt.savefig(f'/scratch/seismo/mandowara/2025_07/RS_timecuts_725.pdf', bbox_inches='tight')
+plt.show()
 # %%

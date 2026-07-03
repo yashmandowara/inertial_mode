@@ -206,9 +206,9 @@ for j, f in enumerate(ffiles):
     RS.append(rs)
     modetype = data['modetype']
     rs_err = data['rs_err']
-    rsa = data['rs_sm_mavg'][2]#data['rsa']
+    rsa = data['rs_sm_mavg'][11]#data['rsa']
     RSA.append(rsa)
-    rsq = data['rs_sm_mavg'][7]#data['rsq']
+    rsq = data['rs_sm_mavg'][6]#data['rsq']
     RSQ.append(rsq)
     RS_ERR.append(rs_err)
     lat = data['lat']
@@ -262,27 +262,23 @@ if save_fig:
     fig.savefig('/scratch/seismo/mandowara/2025_07/RS_1D.pdf', bbox_inches='tight')
     plt.close('all')
 
-# %% [markdown]
-# # RS sum modes all
+# %% f:RSsum for the paper all in one
 
-# %% #### label f:RSsum for the paper
 RS=np.asarray(RS)
 RSA=np.asarray(RSA)
 RSQ=np.asarray(RSQ)
 
-fig, ax = plt.subplots(2, 1, figsize=(5,8))
+fig, ax = plt.subplots(3, 1, figsize=(5,11))
 
 ax[0].plot(lat[lat_val], RS.sum(axis=0)[lat_val], 'k-', label='Full Period')
 ax[0].plot(lat[lat_val], RSA.sum(axis=0)[lat_val], 'r-', lw=1, alpha=0.7, label='Active Sun')
 ax[0].plot(lat[lat_val], RSQ.sum(axis=0)[lat_val], 'b-', lw=1, alpha=0.7, label='Quiet Sun')
 
-ax[0].legend(framealpha=1, edgecolor='none')
-# plt.grid(True, linestyle='--', alpha=0.5)
+
 ax[0].set_xlim(-90, 90)
 ax[0].set_xticks(np.arange(-90, 91, 45))
 ax[0].yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 ax[0].xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
-ax[1].set_xlabel('Latitude', fontsize=14)
 ax[0].set_ylabel('$Q^{\\rm modes}$ [m$^2$s$^{-2}$]', fontsize=14)
 # ax[0].set_title('Reynolds stress of 16 modes', fontsize=14)
 ax[0].axvline(0, color='k', linestyle='--', lw=1, alpha=0.7)
@@ -296,140 +292,49 @@ ax[1].plot(lat[lat_val], RSA.sum(axis=0)[lat_val], 'r-', lw=1, alpha=0.7, label=
 ax[1].plot(lat[lat_val], RSQ.sum(axis=0)[lat_val], 'b-', lw=1, alpha=0.7, label='Quiet Sun')
 ax[1].axvline(0, color='k', linestyle='--', lw=1, alpha=0.7)
 ax[1].axhline(0, color='k', linestyle='--', lw=1, alpha=0.7)
-ax[1].legend(framealpha=1, edgecolor='none', loc='lower right', bbox_to_anchor=(1.0, 0.0), borderpad=0, fontsize=12)
+
 
 # Set zoomed-in limits (adjust as needed for your data)
 ax[1].set_xlim(-45, 45)
 ax[1].set_ylim(-4,4)
-# axins.grid(True, linestyle='--', alpha=0.5)
-
-# Remove tick labels for clarity
 ax[1].set_yticks(np.arange(-4, 5, 2))
 ax[1].set_yticklabels(np.arange(-4, 5, 2))
-ax[1].yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 ax[1].set_xticks(np.arange(-45, 46, 15))
 ax[1].set_xticklabels(np.arange(-45, 46, 15))
-ax[1].xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel0))
 ax[1].set_ylabel('$Q^{\\rm modes}$ [m$^2$s$^{-2}$]', fontsize=14)
 
-for a in ax:
+
+
+ax[2].plot(lat[lat_val], RS[8:].sum(axis=0)[lat_val], 'k-', label='Full Period')
+ax[2].plot(lat[lat_val], RSA[8:].sum(axis=0)[lat_val], 'r-', lw=1, alpha=0.7, label='Active Sun')
+ax[2].plot(lat[lat_val], RSQ[8:].sum(axis=0)[lat_val], 'b-', lw=1, alpha=0.7, label='Quiet Sun')
+
+
+# plt.grid(True, linestyle='--', alpha=0.5)
+ax[2].set_xlim(-90, 90)
+ax[2].set_xticks(np.arange(-90, 91, 45))
+ax[2].set_xlabel('Latitude', fontsize=14)
+ax[2].set_ylabel('$Q^{\\rm modes}$ [m$^2$s$^{-2}$]', fontsize=14)
+ax[2].axvline(0, color='k', linestyle='--', lw=1, alpha=0.7)
+ax[2].axhline(0, color='k', linestyle='--', lw=1, alpha=0.7)
+# ax[2].text(0.98, 0.9, '$6 \\leq m \\leq 13$', transform=ax[2].transAxes, ha='right', va='top', fontsize=14, bbox=dict(boxstyle='round', facecolor='none', alpha=0))
+
+number = ['(a) All modes', '(b) All modes', '(c) $6 \\leq m \\leq 13$']
+for i, a in enumerate(ax):
     a.tick_params(which='both', direction='out', labelsize=14)
     a.tick_params(axis='both', which='major',  length=7)
     a.tick_params(which='minor', axis='both', length=4)
+    a.tick_params(top=False, which='both')
+    a.xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel0))
+    a.yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+    a.legend(framealpha=1, edgecolor='none', loc='lower right', borderpad=0)
+    a.text(0.02, 0.9, f'{number[i]}', transform=a.transAxes, ha='left', va='top', fontsize=16, bbox=dict(boxstyle='round', facecolor='none', alpha=0))
 
 
 if save_fig:
     plt.savefig('/scratch/seismo/mandowara/2025_07/RS_1D_sum.pdf', bbox_inches='tight')
-    # plt.close('all')
-
-# %% #### label f:RSsum (ER only) for the paper
-
-fig, ax = plt.subplots(1, 1, figsize=(5,4))
-
-ax.plot(lat[lat_val], RS[8:].sum(axis=0)[lat_val], 'k-', label='Full Period')
-ax.plot(lat[lat_val], RSA[8:].sum(axis=0)[lat_val], 'r-', lw=1, alpha=0.7, label='Active Sun')
-ax.plot(lat[lat_val], RSQ[8:].sum(axis=0)[lat_val], 'b-', lw=1, alpha=0.7, label='Quiet Sun')
-
-ax.legend(framealpha=1, edgecolor='none', loc='lower right', borderpad=0)
-# plt.grid(True, linestyle='--', alpha=0.5)
-ax.set_xlim(-90, 90)
-ax.set_xticks(np.arange(-90, 91, 45))
-ax.yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
-ax.xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
-ax.set_xlabel('Latitude', fontsize=14)
-ax.set_ylabel('$Q^{\\rm modes}$ [m$^2$s$^{-2}$]', fontsize=14)
-ax.axvline(0, color='k', linestyle='--', lw=1, alpha=0.7)
-ax.axhline(0, color='k', linestyle='--', lw=1, alpha=0.7)
-ax.tick_params(which='both', direction='out', labelsize=14)
-ax.tick_params(axis='both', which='major',  length=7)
-ax.tick_params(which='minor', axis='both', length=4)
-ax.text(0.02, 0.9, '$6 \\leq m \\leq 13$', transform=ax.transAxes, ha='left', va='top', fontsize=14, bbox=dict(boxstyle='round', facecolor='none', alpha=0))
-
-if save_fig:
-    plt.savefig('/scratch/seismo/mandowara/2025_07/RS_1D_sum_ER.pdf', bbox_inches='tight')
-    # plt.close('all')
 
 
-# %%  ### for figure:{f:rs_allto}
-# from matplotlib.colors import LinearSegmentedColormap, SymLogNorm
-# from matplotlib.patches import FancyBboxPatch
-# RS=np.asarray(RS)
-# RSA=np.asarray(RSA)
-# RSQ=np.asarray(RSQ)
-
-# _cl_arr = np.asarray(_cl_arr)
-# # Define the colors at various points
-# cmap_colors = [
-#     (0, "#2222ffe4"),  # blue
-#     (0.41, "#00ff00"),  # green
-#     (0.5, '#ffffff'),  # white
-#     (0.59, "#ffff00"),  # yellow
-#     (1, "#fe2f2fde")  # red
-# ]
-
-# # Create the custom colormap
-# cmap = LinearSegmentedColormap.from_list('custom_cmap', cmap_colors)
-# # cmap='bwr'
-
-# RS_vis = RS.copy()
-# RSA_vis = RSA.copy()
-# RSQ_vis = RSQ.copy()
-# # Set small values to NaN for better visualization
-# RS_vis[np.abs(RS_vis) < 1e-6] = np.nan
-# RSA_vis[np.abs(RSA_vis) < 1e-6] = np.nan
-# RSQ_vis[np.abs(RSQ_vis) < 1e-6] = np.nan
-# _vm = 24
-
-# fig, ax = plt.subplots(nrows=1, ncols=1, figsize=(5, 4), sharex=True, sharey=True)
-# mesh = ax.pcolormesh(np.arange(len(RS))+1, lat[lat_val], np.asarray(RS_vis[:,lat_val]).T, cmap=cmap, rasterized=True, norm=SymLogNorm(linthresh=0.5, linscale=1, vmin=-_vm, vmax=_vm, base=10))
-# ax.plot(np.arange(len(RS))+1, _cl_arr, color='magenta', linestyle='--', linewidth=1, label='Critical layer')
-# ax.plot(np.arange(len(RS))+1, -_cl_arr, color='magenta', linestyle='--', linewidth=1)
-# ax.axvline(5.5, color='k', linestyle='-', linewidth=1, alpha=0.7)
-# ax.axvline(8.5, color='k', linestyle='--', linewidth=1, alpha=0.7)
-# ax.xaxis.set_major_locator(mticker.MultipleLocator(2))
-# ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f'${int(x)}$'))
-# ax.set_yticks(np.arange(-90, 91, 30))
-# ax.yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
-# ax.set_ylabel('Latitude')
-# ax.set_xlabel('Index $k$')
-# ax.legend(fontsize=10)
-# ax.xaxis.set_minor_locator(mticker.AutoMinorLocator(2))
-# ax.set_ylim(-90, 90)
-# ax.set_xlim(0.5, 16.5)
-
-# cb = fig.colorbar(mesh, ax=ax, label='$Q$ [m$^2$s$^{-2}$]')
-# cb_ticks = [-_vm, -1,  0,  1,  _vm]
-# cb.locator = mticker.FixedLocator(cb_ticks)
-# cb.update_ticks()
-# cb.set_ticklabels([str(tick) for tick in cb_ticks])
-# cb.ax.yaxis.set_major_locator(mticker.FixedLocator(cb_ticks))
-# cb.ax.yaxis.set_minor_locator(mticker.NullLocator())
-# cb.ax.yaxis.set_major_formatter(mticker.FixedFormatter([f'$-{_vm}$', '$-1$', '$0$', '$1$', f'${_vm}$']))
-
-# cb.ax.yaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f'${int(x)}$'))
-
-
-# def add_curly_brace(ax, xspan, y, text, height=0.3, width=0.2, text_offset=0.1, fontsize=11):
-#     """Draw a curly brace above the plot between xspan (tuple), at height y."""
-#     x0, x1 = xspan
-#     xm = (x0 + x1) / 2
-#     # Draw the curly brace using a FancyBboxPatch with 'round' boxstyle
-#     brace = FancyBboxPatch((x0, y), x1 - x0, height, boxstyle="round,pad=0.2,rounding_size=0.15",
-#                            linewidth=1.5, edgecolor='k', facecolor='k', mutation_aspect=0.2)
-#     ax.add_patch(brace)
-#     ax.text(xm, y + height + text_offset, text, ha='center', va='bottom', fontsize=fontsize)
-
-# # Set y position above the plot (in data coordinates)
-# y_brace = lat[lat_val].max() + 5
-
-# add_curly_brace(ax, (0, 5.5), y_brace, 'HL'+'\n'+r'$1\leq m\leq 3$', height=5, width=0.2)
-# add_curly_brace(ax, (5.5, 8.5), y_brace, 'ER'+'\n'+r'$3\leq m\leq 5$', height=5, width=0.2)
-# add_curly_brace(ax, (8.5, 16), y_brace, 'ER'+'\n'+r'$6\leq m\leq 13$', height=5, width=0.2)
-
-# plt.tight_layout()
-
-# if save_fig:
-#     plt.savefig('/scratch/seismo/mandowara/2025_07/RS_all_together.pdf', bbox_inches='tight')
 
 # %%  ### for figure:{f:rs_allto} __v2
 from matplotlib.colors import LinearSegmentedColormap, SymLogNorm
@@ -590,7 +495,7 @@ for j, f in enumerate(ffiles):
     ax[j].axhline(0, color='k', linestyle='-', lw=0.5, zorder=4)
     ax[j].set_title(f'$m={m}$ {modetype}\n$\\nu_0={nu0:.1f}$ nHz', fontsize=14, pad=5)
     if j % 4 == 0:
-        ax[j].set_ylabel('$Q$ [m$^2$s$^{-2}$]', fontsize=14)
+        ax[j].set_ylabel('$\\widetilde{Q}$', fontsize=14)
     if j >= 12:
         ax[j].set_xlabel('Latitude', fontsize=14)
         ax[j].xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
@@ -601,7 +506,6 @@ legend_handles = [
     plt.Line2D([0], [0], color='k', lw=1.5, label='Full Period'),
     plt.Line2D([0], [0], color='r', lw=1,   label='Active Sun'),
     plt.Line2D([0], [0], color='b', lw=1,   label='Quiet Sun'),
-    plt.matplotlib.patches.Patch(facecolor='grey', alpha=0.5, edgecolor='none', label='Errorbar'),
     plt.Line2D([0], [0], color='magenta', ls='--', lw=1, label='Critical layer'),
 ]
 fig.legend(handles=legend_handles, loc='lower center', ncols=5, bbox_to_anchor=(0.5, -0.01), framealpha=1, edgecolor='none', fontsize=13)
