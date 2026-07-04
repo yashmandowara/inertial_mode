@@ -191,7 +191,7 @@ for I in np.arange(4):
 # t_act = [t[1*dttt], t[1*dttt+DT]]
 # t_quiet = [t[7*dttt], t[7*dttt+DT]]
 
-fig, ax = plt.subplots(4, 4, figsize=(12, 12), sharex=True)
+fig, ax = plt.subplots(4, 4, figsize=(10, 10), sharex=True)
 
 RS = []
 RSA = []
@@ -241,9 +241,9 @@ for j, f in enumerate(ffiles):
     if j % 4 == 0:
         ax[j].set_ylabel('$Q$ [m$^2$s$^{-2}$]', fontsize=14)
     if j <14:
-        ax[j].text(0.02, 0.02, f'$m={m}$ {modetype}\n$\\nu_0={nu0:.1f}$ nHz', transform=ax[j].transAxes, ha='left', va='bottom', fontsize=14, bbox=dict(boxstyle='round', facecolor='white', edgecolor='none', alpha=1, pad=0), zorder=5)
+        ax[j].text(0.02, 0.02, f'$m={m}$ {modetype}', transform=ax[j].transAxes, ha='left', va='bottom', fontsize=14, bbox=dict(boxstyle='round', facecolor='white', edgecolor='none', alpha=1, pad=0), zorder=5)
     else:
-        ax[j].text(0.98, 0.98, f'$m={m}$ {modetype}\n$\\nu_0={nu0:.1f}$ nHz', transform=ax[j].transAxes, ha='right', va='top', fontsize=14, bbox=dict(boxstyle='round', facecolor='white', edgecolor='none', alpha=1, pad=0), zorder=5)
+        ax[j].text(0.98, 0.98, f'$m={m}$ {modetype}', transform=ax[j].transAxes, ha='right', va='top', fontsize=14, bbox=dict(boxstyle='round', facecolor='white', edgecolor='none', alpha=1, pad=0), zorder=5)
     if j >= 12:
         ax[j].set_xlabel('Latitude', fontsize=14)
 
@@ -260,7 +260,7 @@ fig.legend(handles=legend_handles, loc='lower center', ncols=5, bbox_to_anchor=(
 plt.tight_layout(rect=[0, 0.02, 1, 1])
 if save_fig:
     fig.savefig('/scratch/seismo/mandowara/2025_07/RS_1D.pdf', bbox_inches='tight')
-    plt.close('all')
+    # plt.close('all')
 
 # %% f:RSsum for the paper all in one
 

@@ -277,16 +277,16 @@ axs[3].text(0.02, 0.96, '(d)', transform=axs[3].transAxes, ha='left', va='top', 
 plt.colorbar(im, ax=axs[3], label=r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q^{\rm modes} \right]$ ($10^{-7}$ m/s$^2$)')
 axs[3].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6, alpha=0.8)
 
-im = axs[4].pcolormesh(t_rsfull, lat, rs_full_sm.T,
+im = axs[4].pcolormesh(t_rsfull, lat, rs_full_sm1.T,
     cmap=cmap_custom, shading='auto', rasterized=True, vmax=_vm, vmin=-_vm)
 axs[4].text(0.02, 0.96, '(e)', transform=axs[4].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
-plt.colorbar(im, ax=axs[4], label=r'$Q^{\rm tot}$ (m$^2$/s$^2$)')
+plt.colorbar(im, ax=axs[4], label=r'$Q^{\rm fluc}$ (m$^2$/s$^2$)')
 axs[4].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6, alpha=0.8)
 
 im = axs[5].pcolormesh(t_rsfull, lat, 1e7*RS_full_grad.T,
     cmap='bwr', shading='auto', rasterized=True, vmax=_vm_der, vmin=-_vm_der)
 axs[5].text(0.02, 0.96, '(f)', transform=axs[5].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
-plt.colorbar(im, ax=axs[5], label=r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q^{\rm tot} \right]$ ($10^{-7}$ m/s$^2$)')
+plt.colorbar(im, ax=axs[5], label=r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta Q^{\rm fluc} \right]$ ($10^{-7}$ m/s$^2$)')
 axs[5].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6, alpha=0.8)
 
 im = axs[6].pcolormesh(t_rsfull, lat, rs_zfmc0_bin_sm.T,
@@ -363,16 +363,16 @@ rs_mc_act = np.nanmean(rs_zfmc0_bin_sm[(t_rsfull>t_act[0]) & (t_rsfull<t_act[1])
 rs_mc_quiet = np.nanmean(rs_zfmc0_bin_sm[(t_rsfull>t_quiet[0]) & (t_rsfull<t_quiet[1])], axis=0)
 
 ax[0].plot(lat[lat_good], RS[2, lat_good], 'k-', lw=1.5, label=r'$Q^{\rm modes}$')
-ax[0].plot(lat[lat_good], rs_full_act[lat_good], 'r-', lw=1.5, label=r'$Q^{\rm tot}$')
-ax[0].plot(lat[lat_good], rs_full_unsym_act[lat_good], 'r--', lw=1.2, alpha=0.7, label=r'$Q^{\rm tot}$ (unsym.)')
+ax[0].plot(lat[lat_good], rs_full_act[lat_good], 'r-', lw=1.5, label=r'$Q^{\rm fluc}$')
+ax[0].plot(lat[lat_good], rs_full_unsym_act[lat_good], 'r--', lw=1.2, alpha=0.7, label=r'$Q^{\rm fluc}$ (unsym.)')
 ax[0].plot(lat[lat_good], rs_mc_act[lat_good], 'g-', lw=1.5, label=r'$Q^{\rm MC}$')
 ax[0].set_xlabel('Latitude')
 ax[0].set_title('(a) Active Sun ({:.1f}-{:.1f})'.format(*t_act), pad=20)
 
 qs_idx = np.argmin(abs(t_cm[7] - t_rsfull))
 ax[1].plot(lat[lat_good], RS[7, lat_good], 'k-', lw=1.5, label=r'$Q^{\rm modes}$')
-ax[1].plot(lat[lat_good], rs_full_quiet[lat_good], 'r-', lw=1.5, label=r'$Q^{\rm tot}$')
-ax[1].plot(lat[lat_good], rs_full_unsym_quiet[lat_good], 'r--', lw=1.2, alpha=0.7, label=r'$Q^{\rm tot}$ (unsym.)')
+ax[1].plot(lat[lat_good], rs_full_quiet[lat_good], 'r-', lw=1.5, label=r'$Q^{\rm fluc}$')
+ax[1].plot(lat[lat_good], rs_full_unsym_quiet[lat_good], 'r--', lw=1.2, alpha=0.7, label=r'$Q^{\rm fluc}$ (unsym.)')
 ax[1].plot(lat[lat_good], rs_mc_quiet[lat_good], 'g-', lw=1.5, label=r'$Q^{\rm MC}$')
 ax[1].set_xlabel('Latitude')
 ax[1].set_title('(b) Quiet Sun ({:.1f}-{:.1f})'.format(*t_quiet), pad=20)
@@ -421,7 +421,7 @@ rs_mc_4yr = np.array(rs_mc_4yr)
 rs_mc_grad_4yr = np.array(rs_mc_grad_4yr)
 
 ax[0].plot(t_cm, RS[:,lat_foc], 'k.--', lw=1.5, ms=10, label=r'$Q^{\rm modes}$')
-ax[0].plot(t_cm, rs_full_4yr, 'r.--', lw=1.5, ms=10, label=r'$Q^{\rm tot}$')
+ax[0].plot(t_cm, rs_full_4yr, 'r.--', lw=1.5, ms=10, label=r'$Q^{\rm fluc}$')
 ax[0].plot(t_cm, rs_mc_4yr, 'g.--', lw=1.5, ms=10, label=r'$Q^{\rm MC}$')
 # ax[0].set_xlabel('Time (years)')
 ax[0].set_ylabel(f'$\\lambda={lat[lat_foc]:.1f}\\degree$'+'\n'+r'$Q$ (m$^2$/s$^2$)')
@@ -429,7 +429,7 @@ ax[0].set_ylabel(f'$\\lambda={lat[lat_foc]:.1f}\\degree$'+'\n'+r'$Q$ (m$^2$/s$^2
 ax[0].text(0.1, 0.9, '(a)', transform=ax[0].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 
 ax[1].plot(t_cm, 1e7 * RS_grad[:,lat_foc], 'k.-', lw=1.5, ms=10, label=r'$-\frac{1}{r\sin^2\!\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\!\theta\, Q^{\rm modes} \right]$')
-ax[1].plot(t_cm, 1e7 * RS_full_grad_4yr, 'r.-', lw=1.5, ms=10, label=r'$-\frac{1}{r\sin^2\!\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\!\theta\, Q^{\rm tot} \right]$')
+ax[1].plot(t_cm, 1e7 * RS_full_grad_4yr, 'r.-', lw=1.5, ms=10, label=r'$-\frac{1}{r\sin^2\!\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\!\theta\, Q^{\rm fluc} \right]$')
 ax[1].plot(t_cm, 1e7 * rs_mc_grad_4yr, 'g.-', lw=1.5, ms=10, label=r'$-\frac{1}{r\sin^2\!\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\!\theta\, Q^{\rm MC} \right]$')
 ax[1].plot(t_cm, 1e7 * 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh[lat_idx]))*dom_var_4yr), 'b.-', lw=1.5, ms=10, label=r'$r\sin\theta\,\frac{\partial\Omega}{\partial t}$')
 ## r'$R_\odot\sin\theta\,\frac{\partial\Omega}{\partial t}$'
@@ -467,7 +467,7 @@ rs_mc_4yr = np.array(rs_mc_4yr)
 rs_mc_grad_4yr = np.array(rs_mc_grad_4yr)
 
 ax[2].plot(t_cm, RS[:,lat_foc], 'k.--', lw=1.5, ms=10, label=r'$Q^{\rm modes}$')
-ax[2].plot(t_cm, rs_full_4yr, 'r.--', lw=1.5, ms=10, label=r'$Q^{\rm tot}$')
+ax[2].plot(t_cm, rs_full_4yr, 'r.--', lw=1.5, ms=10, label=r'$Q^{\rm fluc}$')
 ax[2].plot(t_cm, rs_mc_4yr, 'g.--', lw=1.5, ms=10, label=r'$Q^{\rm MC}$')
 ax[2].set_xlabel('Time (years)')
 ax[2].set_ylabel(f'$\\lambda={lat[lat_foc]:.1f}\\degree$'+'\n'+r'$Q$ (m$^2$/s$^2$)')
@@ -475,7 +475,7 @@ ax[2].set_ylabel(f'$\\lambda={lat[lat_foc]:.1f}\\degree$'+'\n'+r'$Q$ (m$^2$/s$^2
 ax[2].text(0.1, 0.9, '(c)', transform=ax[2].transAxes, ha='center', va='bottom', fontsize=18, fontfamily='serif')
 
 ax[3].plot(t_cm, 1e7 * RS_grad[:,lat_foc], 'k.-', lw=1.5, ms=10, label=r'$-\frac{1}{r\sin^2\!\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\!\theta\, Q^{\rm modes} \right]$')
-ax[3].plot(t_cm, 1e7 * RS_full_grad_4yr, 'r.-', lw=1.5, ms=10, label=r'$-\frac{1}{r\sin^2\!\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\!\theta\, Q^{\rm tot} \right]$')
+ax[3].plot(t_cm, 1e7 * RS_full_grad_4yr, 'r.-', lw=1.5, ms=10, label=r'$-\frac{1}{r\sin^2\!\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\!\theta\, Q^{\rm fluc} \right]$')
 ax[3].plot(t_cm, 1e7 * rs_mc_grad_4yr, 'g.-', lw=1.5, ms=10, label=r'$-\frac{1}{r\sin^2\!\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\!\theta\, Q^{\rm MC} \right]$')
 ax[3].plot(t_cm, 1e7 * 1e-9*(2*np.pi*Rsun*r[r_idx]*np.cos(np.deg2rad(latMesh[lat_idx]))*dom_var_4yr), 'b.-', lw=1.5, ms=10, label=r'$R_\odot\sin\theta\,\frac{\partial\Omega}{\partial t}$')
 
@@ -513,7 +513,23 @@ fig.legend(handles_r, labels_r,
 plt.savefig(f'/scratch/seismo/mandowara/2025_07/RS_timecuts.pdf', bbox_inches='tight')
 plt.show()
 
-# %% ## RS tot and modes
+# %% ## RS fluc and modes Erros before
+
+cm_a, cm_q = 11, 6
+t_act = [t[cm_a*dttt], t[cm_a*dttt+DT]]
+t_quiet = [t[cm_q*dttt], t[cm_q*dttt+DT]]
+# t_act = [2022, 2024]
+# t_quiet = [2017, 2019]
+
+RSS = rs_full_sm1
+
+RSS_act1 = np.nanmean(RSS[(t_rsfull>t_act[0]) & (t_rsfull<t_act[1])], axis=0)
+RSS_quiet1 = np.nanmean(RSS[(t_rsfull>t_quiet[0]) & (t_rsfull<t_quiet[1])], axis=0)
+
+qsmA, erA = nansmooth_gaussian(RSS_act1, fwhm=np.sqrt(8*np.log(2))/2, return_sem=True, mode='constant', cval=0)
+qsmQ, erQ = nansmooth_gaussian(RSS_quiet1, fwhm=np.sqrt(8*np.log(2))/2, return_sem=True, mode='constant', cval=0)
+
+print(erA, erQ)
 
 fig = plt.figure(figsize=(10, 9))
 gs = fig.add_gridspec(2, 2, width_ratios=[1.5, 1])
@@ -541,7 +557,7 @@ rect_q = plt.Rectangle((t_quiet[0], -88), t_quiet[1] - t_quiet[0], 176, edgecolo
 
 _vm = 65
 mesh = ax[0].pcolormesh(t_rsfull, lat[lat_good], RSS[:,lat_good].T, cmap=cmap_custom, shading='auto', rasterized=True, vmin=-_vm, vmax=_vm)
-plt.colorbar(mesh, ax=ax[0], label=r'$Q^{\rm tot}$ (m$^2$/s$^2$)')
+plt.colorbar(mesh, ax=ax[0], label=r'$Q^{\rm fluc}$ (m$^2$/s$^2$)')
 ax[0].text(-0.2, 0.96, '(a)', transform=ax[0].transAxes, ha='left', va='top', fontsize=18, fontfamily='serif')
 ax[0].set_ylabel('Latitude')
 ax[0].add_patch(rect_a)
@@ -621,7 +637,7 @@ plt.colorbar(im, ax=ax[0], label=r'$r\sin\theta\;\frac{\partial \Omega}{\partial
 im = ax[2].pcolormesh(t_rsfull, lat, rs_tot_mz.T,
     cmap='bwr', shading='auto', rasterized=True, vmin=-_vm_der, vmax=_vm_der)
 ax[2].text(-0.2, 0.96, '(c)', transform=ax[2].transAxes, ha='left', va='top', fontsize=14, fontweight='bold')
-plt.colorbar(im, ax=ax[2], label=r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta (Q^{\rm tot} + Q^{\rm MZ}) \right]$ ($10^{-7}$ m/s$^2$)')
+plt.colorbar(im, ax=ax[2], label=r'$- \frac{1}{r\sin^2\theta} \frac{\partial}{\partial\theta} \left[ \sin^2\theta (Q^{\rm fluc} + Q^{\rm mean}) \right]$ ($10^{-7}$ m/s$^2$)')
 # ax[2].contour(year, latdeg, bfly.T, levels=levels, colors='k', linewidths=0.6, alpha=0.8)
 
 ax[2].set_xlim(t.min(), t.max())
@@ -665,7 +681,7 @@ plt.plot(lat[lat_good], RSS_act[lat_good]-RS[cm_a,lat_good], label='Active')
 plt.plot(lat[lat_good], RSS_quiet[lat_good]-RS[cm_q,lat_good], label='Quiet')
 plt.legend()
 plt.xlabel('Latitude')
-plt.ylabel(r'$Q^{\rm tot} - Q^{\rm modes}$ (m$^2$/s$^2$)')
+plt.ylabel(r'$Q^{\rm fluc} - Q^{\rm modes}$ (m$^2$/s$^2$)')
 # plt.title('Difference between total and modes contributions to $Q_{\\theta\\phi}$')
 plt.axhline(0, color='k', linestyle='-', linewidth=0.8)
 plt.axvline(0, color='k', linestyle='-', linewidth=0.8)
@@ -678,7 +694,7 @@ _vvm = 50
 im = plt.pcolormesh(t_rsfull, lat, rs_zfmc0_bin_sm.T,
     cmap=cmap_custom, shading='auto', rasterized=True, vmin=-_vvm, vmax=_vvm)
 ax = plt.gca()
-plt.colorbar(im, ax=ax, label=r'$Q^{\rm MZ}$ (m$^2$/s$^2$)')
+plt.colorbar(im, ax=ax, label=r'$Q^{\rm mean}$ (m$^2$/s$^2$)')
 plt.xlabel('Time (years)')
 plt.ylabel('Latitude')
 
@@ -700,7 +716,7 @@ for j in range(len(t_cm)):
     rs_full_4yr.append(np.nanmean(rs_full_sm[(t_rsfull>t[j*dttt]) & (t_rsfull<t[j*dttt+DT]),lat_foc], axis=0))
 
 ax.plot(t_cm, RS[:,lat_foc], 'k.--', lw=1.5, ms=10, label=r'$Q^{\rm modes}$')
-ax.plot(t_cm, rs_full_4yr, 'r.--', lw=1.5, ms=10, label=r'$Q^{\rm tot}$')
+ax.plot(t_cm, rs_full_4yr, 'r.--', lw=1.5, ms=10, label=r'$Q^{\rm fluc}$')
 # ax[0].plot(t_cm, rs_mc_4yr, 'g.--', lw=1.5, ms=10, label=r'$Q^{\rm MC}$')
 ax.set_ylabel(f'$\\lambda={lat[lat_foc]:.1f}\\degree$'+'\n'+r'$Q$ (m$^2$/s$^2$)')
 

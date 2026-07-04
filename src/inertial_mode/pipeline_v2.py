@@ -9,6 +9,7 @@ from scipy.optimize import minimize, curve_fit, fsolve
 from scipy.special import lpmn
 from scipy.interpolate import CubicSpline
 from scipy.integrate import simpson
+from scipy.ndimage.filters import convolve1d
 
 try:
     import pyfftw
@@ -1587,3 +1588,174 @@ def smooth_legendre_percentile(lat, u, percentile, sym, lmax):
     l_filt = np.cumsum(abs(coeffs)**2) <= percentile * np.sum(abs(coeffs)**2)
     smoothed = np.polynomial.legendre.legval(np.cos(np.deg2rad(90 - lat)), coeffs[l_filt])
     return smoothed[None]
+
+
+def nansmooth_gaussian(data, fwhm, return_se=False, return_sem=False, **kwargs):
+    """
+    --- Parameters ---
+    data: numpy.ndarray
+    sigma: float
+    --- Returns ---
+    out: numpy.ndarray
+        gaussian-weighted-smoothing results
+    se: numpy.ndarray
+        gaussian-weighted-smoothing (unbiased) standard deviation (standard error)
+    sem: numpy.ndarray
+        standard error of the weighted mean
+    --- Usage ---
+    arr_o, sem_o = nansmooth_gaussian(arr_i, fwhm, return_sem=True, axis=?, mode='constant', cval=0)
+    --- Reference ---
+    gsl_stats_wvariance
+    http://en.wikipedia.org/wiki/Mean_square_weighted_deviation
+    """
+    sigma = fwhm/np.sqrt(8*np.log(2))
+    lw = int(4.0 * sigma + 0.5)
+    w = np.exp(-0.5*((np.arange(2*lw+1, dtype='f8') - lw)/sigma)**2)
+    #w /= w.sum()
+
+    valid = ~np.isnan(data)
+    b = valid.astype('f8')
+    a = data.copy()
+    a[~valid] = 0
+
+    sw = convolve1d(b, w, **kwargs)
+    swa = convolve1d(a, w, **kwargs)
+
+    if return_se or return_sem:
+        ret = [swa/sw]
+        sww = convolve1d(b, w**2, **kwargs)
+        swaa = convolve1d(a**2, w, **kwargs)
+        se = np.sqrt((swaa*sw-swa*swa)/(sw*sw-sww))
+        sem = np.sqrt(sww)/sw * se
+        if return_se: ret.append(se)
+        if return_sem: ret.append(sem)
+        return ret
+    else:
+        return swa/sw
+
+
+def generate_mc_realization(nu, Vfit, Wfit, Afit, Bfit, dof=8, rng=None):
+    '''
+    Draw one synthetic power spectrum realization from the best-fit model.
+
+    Each power bin is drawn as chi^2 (dof degrees of freedom) distributed
+    about the model, normalized so its mean equals the model value (i.e.
+    model * chisquare(dof)/dof). dof=2 recovers the single-segment
+    exponential noise statistics; dof=8 corresponds to power averaged over
+    4 independent segments (2 dof each). Drawing realizations this way
+    (rather than resampling the observed spectrum) reproduces the actual
+    noise process of the data.
+
+    Parameters
+    ----------
+    nu : 1D numpy.array
+        frequency grid used in the fit
+    Vfit, Wfit, Afit, Bfit : float
+        best-fit lorentzian parameters (linear, not log)
+    dof : int, optional
+        degrees of freedom of the chi^2 noise distribution (default: 8)
+    rng : numpy.random.Generator, optional
+        random generator to draw from; pass a seeded generator (e.g.
+        np.random.default_rng(seed)) for reproducible realizations
+        (default: an unseeded generator, i.e. non-reproducible)
+    Returns
+    -------
+    p_sim : 1D numpy.array
+        synthetic power spectrum realization on the same frequency grid
+    '''
+    if rng is None:
+        rng = np.random.default_rng(6)
+    model = compute_lorentz_ln(nu, Vfit, np.log(Wfit), np.log(Afit), np.log(Bfit))
+    p_sim = model * rng.chisquare(dof, size=model.shape) / dof
+    return p_sim
+
+def estimate_errors_mc(nu, Vfit, Wfit, Afit, Bfit, n_mc=1000, dof=8, seed=None):
+    '''
+    Estimate errors on the MLE-fitted lorentzian parameters via Monte Carlo.
+
+    Generates n_mc synthetic realizations of the power spectrum from the
+    best-fit model (see generate_mc_realization()), refits each one with
+    fit_MLE_params(), and uses the spread of recovered parameters as the
+    parameter errors. This captures skew/non-Gaussianity in the parameter
+    distributions that the Hessian-based (BFGS covariance) errors miss.
+
+    Parameters
+    ----------
+    nu : 1D numpy.array
+        frequency grid used in the fit
+    Vfit, Wfit, Afit, Bfit : float
+        best-fit parameters from fit_MLE_params(nu, p)
+    n_mc : int, optional
+        number of Monte Carlo realizations (default: 1000)
+    dof : int, optional
+        degrees of freedom of the chi^2 noise distribution (default: 8)
+    seed : int, optional
+        seed for the random generator, for reproducible errors across runs
+        (default: None, i.e. non-reproducible)
+    Returns
+    -------
+    samples : 2D numpy.array, shape (n_mc, 4)
+        recovered [V, W, A, B] for each realization
+    med : 1D numpy.array, shape (4,)
+        median of each parameter across realizations
+    err_dn, err_up : 1D numpy.array, shape (4,)
+        16th-50th and 50th-84th percentile spreads (asymmetric 1-sigma errors)
+    '''
+    rng = np.random.default_rng(seed)
+    samples = np.zeros((n_mc, 4))
+    for j in range(n_mc):
+        p_sim = generate_mc_realization(nu, Vfit, Wfit, Afit, Bfit, dof=dof, rng=rng)
+        samples[j] = fit_MLE_params(nu, p_sim)
+
+    p16, med, p84 = np.percentile(samples, [16, 50, 84], axis=0)
+    err_dn, err_up = med - p16, p84 - med
+    return samples, med, err_dn, err_up
+
+def estimate_vmax_error_propagation(up_sm, ut_sm, up_err_r, up_err_i, ut_err_r, ut_err_i, m, lon):
+    '''
+    Analytic (linear/Gaussian) error propagation for the peak speed
+    max(v_2d), where v_2d = sqrt(up_2d**2 + ut_2d**2) and up_2d, ut_2d are
+    the (latitude, longitude) reconstructions of up_sm, ut_sm.
+
+    up_2d = Re[up_sm * exp(i*m*phi)] = up_r*cos(m*phi) - up_i*sin(m*phi),
+    and similarly for ut_2d, where up_r, up_i are the real/imaginary parts
+    of up_sm. Treating up_r, up_i, ut_r, ut_i as independent, standard
+    first-order error propagation through this (fixed) longitude dependence
+    and then through sqrt(a**2+b**2) gives the error on v_2d at each point;
+    this is evaluated at the (latitude, longitude) location where v_2d peaks.
+
+    Parameters
+    ----------
+    up_sm, ut_sm : 1D or 2D numpy.array
+        smoothed complex eigenfunctions (east-west, north-south) on the
+        latitude grid, as returned by project_onto_legendre_yash_rs()
+    up_err_r, up_err_i, ut_err_r, ut_err_i : numpy.array
+        per-latitude 1-sigma errors on the real/imaginary parts of up_sm,
+        ut_sm, as returned by project_onto_legendre_yash_rs()
+    m : int
+        azimuthal order of the mode
+    lon : 1D numpy.array
+        longitude grid in degrees
+    Returns
+    -------
+    v_max : float
+        peak value of v_2d = sqrt(up_2d**2+ut_2d**2)
+    sigma_v_max : float
+        propagated 1-sigma error on v_max
+    '''
+    up_2d = get_eigenfunction_2d(up_sm, m, lon)
+    ut_2d = get_eigenfunction_2d(ut_sm, m, lon)
+    v_2d = np.sqrt(up_2d**2 + ut_2d**2)
+
+    idx = np.unravel_index(np.nanargmax(v_2d), v_2d.shape)
+    lat_idx, lon_idx = idx[-2], idx[-1]
+
+    phi = np.deg2rad(lon[lon_idx])
+    cos_mphi, sin_mphi = np.cos(m*phi), np.sin(m*phi)
+
+    sigma_up2d = np.sqrt((cos_mphi*up_err_r[lat_idx])**2 + (sin_mphi*up_err_i[lat_idx])**2)
+    sigma_ut2d = np.sqrt((cos_mphi*ut_err_r[lat_idx])**2 + (sin_mphi*ut_err_i[lat_idx])**2)
+
+    v_max = v_2d[idx]
+    sigma_v_max = np.sqrt((up_2d[idx]/v_max*sigma_up2d)**2 + (ut_2d[idx]/v_max*sigma_ut2d)**2)
+    return v_max, sigma_v_max
