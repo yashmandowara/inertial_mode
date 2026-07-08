@@ -320,6 +320,14 @@ DRq_index_lat = DRq_intp_index(lat)
 
 # %% ## Plot total masked and rescaled RS in F-domain, across all m
 
+
+colors = [(0, "#FF0000"),
+          (0.2, "#1A76DFCF"),
+          (0.5, '#FFFFFF'),
+          (0.8, '#35B779'),
+          (1, '#FDE725')]
+cmap_2 = LinearSegmentedColormap.from_list('diverging', colors)
+
 lat_plot = lat_val # abs(lat) < 84.
 FREQ_SH, LAT = np.meshgrid(freq_sh, lat, indexing='ij')
 FREQA_SH, LATA = np.meshgrid(freqa_sh, lat, indexing='ij')
@@ -327,7 +335,7 @@ FREQQ_SH, LATQ = np.meshgrid(freqq_sh, lat, indexing='ij')
 v_tot = 0.
 va_tot = 0.
 vq_tot = 0.
-_vmax = 1
+_vmax = 1.4
 
 M_first = 1
 M_last = nlon//2      ## 3, nlon//2
@@ -387,14 +395,17 @@ plt.subplots_adjust(hspace=0.05, top=0.97, bottom=0.10, left=0.16, right=0.97)
 bin_f = 4
 v_bin = bin__1d(v_tot, freq_sh, bin_f)[0]
 freq_bin = bin__1d(v_tot, freq_sh, bin_f)[1]
-mesh = ax[0].pcolormesh(freq_bin, lat[lat_plot], v_bin[:, lat_plot].T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)
+mesh = ax[0].pcolormesh(freq_bin, lat[lat_plot], v_bin[:, lat_plot].T, shading='auto', cmap=cmap_2, vmin=-_vmax, vmax=_vmax, rasterized=True)
 ax[0].plot(m*(DR_index_lat-456)/m, lat, 'k--', lw=1.5)
+ax[0].plot([-88.6]*2, [-90, 90], 'k-', lw=1)#, alpha=0.5)
 
-mesh = ax[1].pcolormesh(freqa_sh, lat[lat_plot], va_tot[:, lat_plot].T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)
+mesh = ax[1].pcolormesh(freqa_sh, lat[lat_plot], va_tot[:, lat_plot].T, shading='auto', cmap=cmap_2, vmin=-_vmax, vmax=_vmax, rasterized=True)
 ax[1].plot(m*(DRa_index_lat-456)/m, lat, 'k--', lw=1.5)
+ax[1].plot([-88.6]*2, [-90, 90], 'k-', lw=1)#, alpha=0.5)
 
-mesh = ax[2].pcolormesh(freqq_sh, lat[lat_plot], vq_tot[:, lat_plot].T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)
+mesh = ax[2].pcolormesh(freqq_sh, lat[lat_plot], vq_tot[:, lat_plot].T, shading='auto', cmap=cmap_2, vmin=-_vmax, vmax=_vmax, rasterized=True)
 ax[2].plot(m*(DRq_index_lat-456)/m, lat, 'k--', lw=1.5)
+ax[2].plot([-88.6]*2, [-90, 90], 'k-', lw=1)#, alpha=0.5)
 
 period_labels = ['Full period\n$2010-2025$', f'Active Sun\n${int(tA[0])}-{int(tA[1])}$', f'Quiet Sun\n${int(tQ[0])}-{int(tQ[1])}$']
 panel_letters  = ['(a)', '(b)', '(c)']
@@ -465,6 +476,7 @@ v_bin = bin__1d(v_tot, freq_sh, bin_f)[0]
 freq_bin = bin__1d(v_tot, freq_sh, bin_f)[1]
 mesh = ax.pcolormesh(freq_bin, lat[lat_plot], v_bin[:, lat_plot].T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)
 ax.plot(m*(DR_index_lat-456)/m, lat, 'k--', lw=1.5)
+ax.plot([-88.6]*2, [-90, 90], 'k-', lw=1)#, alpha=0.5)
 
 
 ax.set_ylabel('Latitude, $\\lambda$')
@@ -553,12 +565,12 @@ ax.annotate('', xy=(np.mean([lower_limit[0], upper_limit[0]]), 95), xytext=(np.m
 ax.text(np.mean([lower_limit[0], upper_limit[0]]), 110, r'$Q^\mathrm{masked}(\lambda, m, \nu)$', fontsize=15, ha='center', color='r')
 
 lat30 = np.argmin(np.abs(lat - 30))
-ax.annotate('', xy=(rot_mu[lat30], 30), xytext=(350, 60),arrowprops=dict(arrowstyle='->', lw=1.5, color='k'), annotation_clip=False)
-ax.annotate('Sidelobes', xy=(rot_md[lat30], 30), xytext=(350, 60),arrowprops=dict(arrowstyle='->', lw=1.5, color='k'), annotation_clip=False)
+ax.annotate('Leakage\nfrom $m=1$', xy=(rot_mu[lat30], 30), xytext=(350, 60),arrowprops=dict(arrowstyle='->', lw=1.5, color='k'), annotation_clip=False)
+ax.annotate('Leakage\nfrom $m=3$', xy=(rot_md[lat30], 30), xytext=(350, 99),arrowprops=dict(arrowstyle='->', lw=1.5, color='k'), annotation_clip=False)
 
 ax.annotate(r'$m(\Omega-\Omega_\mathrm{Carr})/2\pi$', xy=(rot_m[lat30], -30), xytext=(200, -75),arrowprops=dict(arrowstyle='->', lw=1.5, color='k'), annotation_clip=False)
 
-ax.annotate('Leakage of\n$m=1$ HL+ mode', xy=(-500, 75), xytext=(350, 99),arrowprops=dict(arrowstyle='->', lw=1, color='k'), annotation_clip=False)
+# ax.annotate('Leakage of\n$m=1$ HL+ mode', xy=(-500, 75), xytext=(350, 99),arrowprops=dict(arrowstyle='->', lw=1, color='k'), annotation_clip=False)
 
 cb = plt.colorbar(mesh, ax=ax, pad=0.02)
 # cb.set_label(r'$\sum_{m=%d}^{%d} u_\theta(\lambda,m,\nu)^*u_\phi(\lambda,m,\nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]'%(M_first, M_last-1), labelpad=14)

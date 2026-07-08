@@ -140,14 +140,23 @@ for j in range(len(ffiles)):
 
     latex_row = (
         f"{m} & {modetype} & {latex_value(nu0, errorlo[0], errorup[0])} & {latex_value(gamma, errorlo[1], errorup[1])} & "
-        f"{crit_lat_surf:.1f}$^\\circ$ & {latex_value(vmax, vmax_err, vmax_err)} & "
+        f"{crit_lat_surf:.1f}$^\\circ$ & {vmax:.1f} & "
         f"{abs(lat[np.nanargmax(abs(rs_1d))]):.1f}$^\\circ$ & "
         f"{np.max(rs_1d):.1f} & "
         f"{np.max(rs_mavg[11]):.1f} & {np.max(rs_mavg[6]):.1f} \\\\"
     )
     print(latex_row)
 
+    ##{latex_value(vmax, vmax_err, vmax_err)}
+    lon_idx = np.unravel_index(np.nanargmax(abs(v_2d)), v_2d.shape)[2]
+    lat_idx = np.unravel_index(np.nanargmax(abs(v_2d)), v_2d.shape)[1]
+    vmax_epr = np.sqrt(up_sm.real[-1, lat_idx] ** 2 * np.cos(np.deg2rad(lon[lon_idx]))**2 * up_err_r[lat_idx]**2 +
+                       up_sm.imag[-1, lat_idx] ** 2 * np.sin(np.deg2rad(lon[lon_idx]))**2 * up_err_i[lat_idx]**2 +
+                       ut_sm.real[-1, lat_idx] ** 2 * np.cos(np.deg2rad(lon[lon_idx]))**2 * ut_err_r[lat_idx]**2 +
+                       ut_sm.imag[-1, lat_idx] ** 2 * np.sin(np.deg2rad(lon[lon_idx]))**2 * ut_err_i[lat_idx]**2)/np.nanmax(abs(v_2d))
+    # print(f"vmax error propagation: {vmax_epr:.2f} m/s, vmax_err from MC: {vmax_err:.2f} m/s")
 
-    np.savez(folder+f'/ef_pp/k_{j+1}.npz', up_sm=up_sm, ut_sm=ut_sm, crit_lat=crit_lat, crit_lat_surf=crit_lat_surf, lat=lat, lon=lon, filtr=filtr, colat_rad=colat_rad, pfit=pfit, freq=freq, freq_fit=freq_fit, A=A, B=B, gamma=gamma, nu0=nu0, do_fit=do_fit, freq_filt=freq_filt, up_sm2d=up_sm2d, ut_sm2d=ut_sm2d, rs_2d=rs_2d, modetype=modetype, sym_p=sym_p, sym_t=sym_t, y_1d=y_1d, m=m, rs=rs, up_err_r=up_err_r, up_err_i=up_err_i, ut_err_r=ut_err_r, ut_err_i=ut_err_i, rs_err=rs_err, l_arr=l_arr, fl_up=fl_up, fl_ut=fl_ut, mask=mask,
-    up_sm_mavg=up_mavg, ut_sm_mavg=ut_mavg,
-    rs_sm_mavg=rs_mavg, t_cm_mavg=data['t_cm_mavg'], upa_sm=upa_sm, uta_sm=uta_sm, upa_sm2d=upa_sm2d, uta_sm2d=uta_sm2d, rsa_2d=rsa_2d, upa_err_r=upa_err_r, upa_err_i=upa_err_i, uta_err_r=uta_err_r, uta_err_i=uta_err_i, rsa_err=rsa_err, rsa=rsa, la_arr=la_arr, fla_up=fla_up, fla_ut=fla_ut, maska=maska, upq_sm=upq_sm, utq_sm=utq_sm, upq_sm2d=upq_sm2d, utq_sm2d=utq_sm2d, rsq_2d=rsq_2d, upq_err_r=upq_err_r, upq_err_i=upq_err_i, utq_err_r=utq_err_r, utq_err_i=utq_err_i, rsq_err=rsq_err, rsq=rsq, lq_arr=lq_arr, flq_up=flq_up, flq_ut=flq_ut, maskq=maskq, flq_rs=flq_rs, fla_rs=fla_rs, fl_rs=fl_rs, nu_err= np.array([errorlo[0], errorup[0]]), gamma_err=np.array([errorlo[1], errorup[1]]), vmax_err=vmax_err)
+
+    np.savez(folder+f'/ef_pp/k_{j+1}.npz', up_sm=up_sm, ut_sm=ut_sm, crit_lat=crit_lat, crit_lat_surf=crit_lat_surf, lat=lat, lon=lon, filtr=filtr, colat_rad=colat_rad, pfit=pfit, freq=freq, freq_fit=freq_fit, A=A, B=B, gamma=gamma, nu0=nu0, do_fit=do_fit, freq_filt=freq_filt, up_sm2d=up_sm2d, ut_sm2d=ut_sm2d, rs_2d=rs_2d, modetype=modetype, sym_p=sym_p, sym_t=sym_t, y_1d=y_1d, m=m, rs=rs, up_err_r=up_err_r, up_err_i=up_err_i, ut_err_r=ut_err_r, ut_err_i=ut_err_i, rs_err=rs_err, l_arr=l_arr, fl_up=fl_up, fl_ut=fl_ut, mask=mask, up_sm_mavg=up_mavg, ut_sm_mavg=ut_mavg, rs_sm_mavg=rs_mavg, t_cm_mavg=data['t_cm_mavg'], upa_sm=upa_sm, uta_sm=uta_sm, upa_sm2d=upa_sm2d, uta_sm2d=uta_sm2d, rsa_2d=rsa_2d, upa_err_r=upa_err_r, upa_err_i=upa_err_i, uta_err_r=uta_err_r, uta_err_i=uta_err_i, rsa_err=rsa_err, rsa=rsa, la_arr=la_arr, fla_up=fla_up, fla_ut=fla_ut, maska=maska, upq_sm=upq_sm, utq_sm=utq_sm, upq_sm2d=upq_sm2d, utq_sm2d=utq_sm2d, rsq_2d=rsq_2d, upq_err_r=upq_err_r, upq_err_i=upq_err_i, utq_err_r=utq_err_r, utq_err_i=utq_err_i, rsq_err=rsq_err, rsq=rsq, lq_arr=lq_arr, flq_up=flq_up, flq_ut=flq_ut, maskq=maskq, flq_rs=flq_rs, fla_rs=fla_rs, fl_rs=fl_rs, nu_err= np.array([errorlo[0], errorup[0]]), gamma_err=np.array([errorlo[1], errorup[1]]), vmax_err=vmax_err)
+
+# %%

@@ -423,7 +423,7 @@ plt.rcParams['ytick.right'] = False
 fig, ax = plt.subplots(4, 4, figsize=(10, 10), sharex=True, sharey=True)
 for i in range(4):
     ax[-1, i].set_xlabel(r'$\ell$')
-    ax[ i, 0].set_ylabel(r'Normalized $|C_{j,\ell}|^2$')
+    ax[ i, 0].set_ylabel(r'Normalized $|C_{\ell}|^2$')
 ax = ax.ravel()
 for j, f in enumerate(ffiles):
     data = np.load(f)
@@ -437,7 +437,7 @@ for j, f in enumerate(ffiles):
     mask = data['mask']
     fl_rs = data['fl_rs']
     ax[j].plot(l_rs[1::2], abs(fl_rs[1::2])**2/np.max(abs(fl_rs[1::2])**2), 'r.-')
-    ax[j].fill_between(l_rs[mask][1::2], 0, abs(fl_rs[mask][1::2])**2/np.max(abs(fl_rs[1::2])**2), color='k', alpha=0.3)
+    ax[j].fill_between(l_rs[mask][1::2], 0, abs(fl_rs[mask][1::2])**2/np.max(abs(fl_rs[1::2])**2), color='k', alpha=0.2)
     ax[j].set_ylim(bottom=0)
     ax[j].set_xticks([0,10,20,30])
     ax[j].minorticks_on()
@@ -451,7 +451,7 @@ if save_fig:
 
 plt.rcParams['xtick.top'] = True
 plt.rcParams['ytick.right'] = True
-# %%
+# %% phase correlation
 
 fig, ax = plt.subplots(4, 4, figsize=(12, 12), sharex=True, sharey=True)
 
@@ -459,29 +459,38 @@ ax = ax.ravel()
 for j, f in enumerate(ffiles):
     data = np.load(f)
     m = data['m']
-    up_sm = data['up_sm']
-    ut_sm = data['ut_sm']
+    up_sm = data['up_sm'][-1][lat_val]
+    ut_sm = data['ut_sm'][-1][lat_val]
     modetype = data['modetype']
-    upa = data['up_sm_mavg'][11]    #data['upa_sm']
-    upq = data['up_sm_mavg'][6]     #data['upq_sm']
-    uta = data['ut_sm_mavg'][11]    #data['uta_sm']
-    utq = data['ut_sm_mavg'][6]     #data['utq_sm']
+    upa = data['up_sm_mavg'][11][lat_val]   #data['upa_sm']
+    upq = data['up_sm_mavg'][6][lat_val]     #data['upq_sm']
+    uta = data['ut_sm_mavg'][11][lat_val]    #data['uta_sm']
+    utq = data['ut_sm_mavg'][6][lat_val]     #data['utq_sm']
 
     lat = data['lat']
     lat_val = abs(lat)<=85
     nu0 = data['nu0']
     crit_lat = data['crit_lat_surf']
 
-    # cora = (np.conjugate(uta) * upa).real/(np.nanmax(np.abs(uta)) * np.nanmax(np.abs(upa)))
-    # corq = (np.conjugate(utq) * upq).real/(np.nanmax(np.abs(utq)) * np.nanmax(np.abs(upq)))
-    # cor_full = (np.conjugate(ut_sm) * up_sm).real/(np.nanmax(np.abs(ut_sm)) * np.nanmax(np.abs(up_sm)))
-    cora = (np.conjugate(uta) * upa).real/np.nanmax(np.abs(uta) * np.abs(upa))
-    corq = (np.conjugate(utq) * upq).real/np.nanmax(np.abs(utq) * np.abs(upq))
-    cor_full = (np.conjugate(ut_sm) * up_sm).real/np.nanmax(np.abs(ut_sm) * np.abs(up_sm))
+    # # cora = (np.conjugate(uta) * upa).real/(np.nanmax(np.abs(uta)) * np.nanmax(np.abs(upa)))
+    # # corq = (np.conjugate(utq) * upq).real/(np.nanmax(np.abs(utq)) * np.nanmax(np.abs(upq)))
+    # # cor_full = (np.conjugate(ut_sm) * up_sm).real/(np.nanmax(np.abs(ut_sm)) * np.nanmax(np.abs(up_sm)))
+    # cora = (np.conjugate(uta) * upa).real/np.nanmax(np.abs(uta) * np.abs(upa))
+    # corq = (np.conjugate(utq) * upq).real/np.nanmax(np.abs(utq) * np.abs(upq))
+    # cor_full = (np.conjugate(ut_sm) * up_sm).real/np.nanmax(np.abs(ut_sm) * np.abs(up_sm))
+    rsa = (np.conjugate(uta) * upa).real
+    cora = rsa/np.nanmax(np.abs(rsa))
+    rsq = (np.conjugate(utq) * upq).real
+    corq = rsq/np.nanmax(np.abs(rsq))
+    rsc = (np.conjugate(ut_sm) * up_sm).real
+    cor_full = rsc/np.nanmax(np.abs(rsc))
 
-    ax[j].plot(lat[lat_val], cora[lat_val], 'r-', lw=1, alpha=0.7, zorder=2, label='Active Sun')
-    ax[j].plot(lat[lat_val], corq[lat_val], 'b-', lw=1, alpha=0.7, zorder=2, label='Quiet Sun')
-    ax[j].plot(lat[lat_val], cor_full[-1,lat_val], 'k-', lw=1.5, zorder=3, label='Full Period')
+    if m==6:
+        print(rsq, corq)
+
+    ax[j].plot(lat[lat_val], cora, 'r-', lw=1, alpha=0.7, zorder=2, label='Active Sun')
+    ax[j].plot(lat[lat_val], corq, 'b-', lw=1, alpha=0.7, zorder=2, label='Quiet Sun')
+    ax[j].plot(lat[lat_val], cor_full, 'k-', lw=1.5, zorder=3, label='Full Period')
     ax[j].set_xlim(0, 90)
     ax[j].set_xticks(np.arange(0, 91, 30))
     ax[j].minorticks_on()
@@ -495,7 +504,7 @@ for j, f in enumerate(ffiles):
     ax[j].axhline(0, color='k', linestyle='-', lw=0.5, zorder=4)
     ax[j].set_title(f'$m={m}$ {modetype}\n$\\nu_0={nu0:.1f}$ nHz', fontsize=14, pad=5)
     if j % 4 == 0:
-        ax[j].set_ylabel('$\\widetilde{Q}$', fontsize=14)
+        ax[j].set_ylabel('Normalized $Q$', fontsize=14)
     if j >= 12:
         ax[j].set_xlabel('Latitude', fontsize=14)
         ax[j].xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))

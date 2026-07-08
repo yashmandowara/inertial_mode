@@ -270,8 +270,11 @@ for i in np.arange(len(ax)):
     gl.xlocator = plt.MultipleLocator(60)
     gl.ylocator = mticker.FixedLocator([-60, -30, 0, 30, 60])
 
+    ucmax = np.nanmax(vort[-1,(85>abs(lat)) & (abs(lat)>60)])
+    lcmax = np.nanmax(vort[-1,(abs(lat)<15)])
+    print(f"m={m}, nu0={nu0:.2f} nHz, umax={ucmax:.2e}, lmax={lcmax:.2e}, ratio={ucmax/lcmax:.2f}")
+
     cb = plt.colorbar(im, ax=ax[i], shrink=0.9, orientation='horizontal', location='top')
     cb.set_label(f'$m={m}$ {modetype}\n$\\nu={np.round(nu0,1)}$ nHz'+'\n'+f"$\\zeta'$ [$10^{{{int(_scale)}}}$ s$^{{-1}}$]", labelpad=5, fontsize=17)
 
 plt.savefig('/scratch/seismo/mandowara/2025_07/ef_m123x2.pdf', bbox_inches='tight')
-# %%
