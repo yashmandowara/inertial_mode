@@ -608,7 +608,7 @@ for a in ax:
     a.tick_params(which='minor', length=4, width=0.8)
 
 plt.tight_layout(rect=[0, 0.03, 1, 1])
-plt.savefig('/scratch/seismo/mandowara/2025_07/RS_activequiet.pdf', bbox_inches='tight')
+plt.savefig('/scratch/seismo/mandowara/2025_07/fig10.pdf', bbox_inches='tight')
 
 print('Qmodes act, quiet:', np.nanmax(RS[cm_a]), np.nanmax(RS[cm_q]))
 print('Qtot act, quiet:', np.nanmax(RSS_act), np.nanmax(RSS_quiet))
@@ -729,6 +729,6 @@ ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 plt.legend()
 
 plt.tight_layout()
-plt.savefig(f'/scratch/seismo/mandowara/2025_07/RS_timecuts_725.pdf', bbox_inches='tight')
+plt.savefig(f'/scratch/seismo/mandowara/2025_07/fig11.pdf', bbox_inches='tight')
 plt.show()
 # %%
