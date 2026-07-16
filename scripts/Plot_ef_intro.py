@@ -106,5 +106,4 @@ for i in range(2):
 
 plt.savefig('/scratch/seismo/mandowara/2025_07/ef_intro.pdf', bbox_inches='tight')
 plt.show()
-
 # %%

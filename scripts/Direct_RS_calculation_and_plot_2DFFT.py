@@ -412,7 +412,7 @@ panel_letters  = ['(a)', '(b)', '(c)']
 for i, a in enumerate(ax):
     a.text(-0.2, 0.96, panel_letters[i], transform=a.transAxes, va='top', ha='left', fontweight='bold')
     a.text(1.05, 0.5, period_labels[i], transform=a.transAxes, va='center', ha='left')
-    a.set_ylabel('Latitude, $\\lambda$')
+    a.set_ylabel('Latitude')
 
 # ax[1].set_ylabel('Latitude')
 ax[0].set_xlim(-300, 150)
@@ -427,7 +427,7 @@ ax[2].set_xlabel('Frequency, $\\nu$ [nHz]')
 
 cb = plt.colorbar(mesh, cax=cax, location='top', pad=0.02)
 # cb.set_label(r'$\sum_{m=%d}^{%d} u_\theta(\lambda,m,\nu)^*u_\phi(\lambda,m,\nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]'%(M_first, M_last-1), labelpad=14)
-cb.set_label(r'$Q^\mathrm{Carr}(\lambda, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
+cb.set_label(r'$Q^\mathrm{Carr}(\theta, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
 # cb.ax.xaxis.set_ticks(np.arange(-0.6, 0.7, 0.2))
 cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
@@ -442,14 +442,14 @@ cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 # ax_right[0].tick_params(labelbottom=False)
 # ax_right[1].tick_params(labelbottom=False)
 
-fname = '/scratch/seismo/mandowara/2025_07/reynold_stress_direct_all_carr_rsmasked.pdf'
+fname = '/scratch/seismo/mandowara/2025_07/figc2.pdf'
 plt.savefig(fname, bbox_inches='tight')
 # %% ## Plot total masked and rescaled RS in F-domain, across all m;; Full time only
 
 lat_plot = lat_val # abs(lat) < 84.
 FREQ_SH, LAT = np.meshgrid(freq_sh, lat, indexing='ij')
 v_tot = 0.
-_vmax = 1
+_vmax = 1.2
 
 M_first = 1
 M_last = nlon//2      ## 3, nlon//2
@@ -474,12 +474,12 @@ fig, ax = plt.subplots(ncols=1, nrows=1, figsize=(5, 4))
 bin_f = 4
 v_bin = bin__1d(v_tot, freq_sh, bin_f)[0]
 freq_bin = bin__1d(v_tot, freq_sh, bin_f)[1]
-mesh = ax.pcolormesh(freq_bin, lat[lat_plot], v_bin[:, lat_plot].T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)
+mesh = ax.pcolormesh(freq_bin, lat[lat_plot], v_bin[:, lat_plot].T, shading='auto', cmap=cmap_2, vmin=-_vmax, vmax=_vmax, rasterized=True)
 ax.plot(m*(DR_index_lat-456)/m, lat, 'k--', lw=1.5)
 ax.plot([-88.6]*2, [-90, 90], 'k-', lw=1)#, alpha=0.5)
 
 
-ax.set_ylabel('Latitude, $\\lambda$')
+ax.set_ylabel('Latitude')
 ax.set_xlim(-300, 150)
 ax.set_xticks(np.arange(-300, 151, 100))
 ax.set_yticks(np.arange(-90, 80, 30))
@@ -489,10 +489,10 @@ ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 ax.set_xlabel('Frequency, $\\nu$ [nHz]')
 
 cb = plt.colorbar(mesh, ax=ax, location='right', pad=0.02)
-cb.set_label(r'$Q^\mathrm{Carr}(\lambda, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
+cb.set_label(r'$Q^\mathrm{Carr}(\theta, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
 cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
-fname = '/scratch/seismo/mandowara/2025_07/reynold_stress_direct_all_carr_rsmasked_full.pdf'
+fname = '/scratch/seismo/mandowara/2025_07/fig12.pdf'
 plt.savefig(fname, bbox_inches='tight')
 # %% ## Plot Qmasked for one m
 
@@ -562,7 +562,7 @@ ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 ax.set_xlabel('Frequency, $\\nu$ [nHz]')
 
 ax.annotate('', xy=(np.mean([lower_limit[0], upper_limit[0]]), 95), xytext=(np.mean([lower_limit[0], upper_limit[0]]), 105),arrowprops=dict(arrowstyle='-[, widthB=2.6, lengthB=0.5', lw=1.5, color='r'), annotation_clip=False)
-ax.text(np.mean([lower_limit[0], upper_limit[0]]), 110, r'$Q^\mathrm{masked}(\lambda, m, \nu)$', fontsize=15, ha='center', color='r')
+ax.text(np.mean([lower_limit[0], upper_limit[0]]), 110, r'$Q^\mathrm{masked}(\theta, m, \nu)$', fontsize=15, ha='center', color='r')
 
 lat30 = np.argmin(np.abs(lat - 30))
 ax.annotate('Leakage\nfrom $m=1$', xy=(rot_mu[lat30], 30), xytext=(350, 60),arrowprops=dict(arrowstyle='->', lw=1.5, color='k'), annotation_clip=False)
@@ -574,11 +574,11 @@ ax.annotate(r'$m(\Omega-\Omega_\mathrm{Carr})/2\pi$', xy=(rot_m[lat30], -30), xy
 
 cb = plt.colorbar(mesh, ax=ax, pad=0.02)
 # cb.set_label(r'$\sum_{m=%d}^{%d} u_\theta(\lambda,m,\nu)^*u_\phi(\lambda,m,\nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]'%(M_first, M_last-1), labelpad=14)
-cb.set_label(r'$Q(\lambda, m, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
+cb.set_label(r'$Q(\theta, m, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
 # cb.ax.xaxis.set_ticks(np.arange(-0.6, 0.7, 0.2))
 cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
 
-fname = f'/scratch/seismo/mandowara/2025_07/qmasked_m{m}.pdf'
+fname = f'/scratch/seismo/mandowara/2025_07/figc1.pdf'
 plt.savefig(fname, bbox_inches='tight')
 # %%

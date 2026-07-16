@@ -278,3 +278,64 @@ for i in np.arange(len(ax)):
     cb.set_label(f'$m={m}$ {modetype}\n$\\nu={np.round(nu0,1)}$ nHz'+'\n'+f"$\\zeta'$ [$10^{{{int(_scale)}}}$ s$^{{-1}}$]", labelpad=5, fontsize=17)
 
 plt.savefig('/scratch/seismo/mandowara/2025_07/ef_m123x2.pdf', bbox_inches='tight')
+
+# %%
+
+lmax = 30
+fig, ax = plt.subplots(1, 1, figsize=(6, 8), subplot_kw={'projection': ccrs.Orthographic(central_longitude=0, central_latitude=60)}, constrained_layout=True)
+plt.subplots_adjust(hspace=0.22)
+
+
+
+f = ffiles[2]
+data = np.load(f)
+crit_lat = data['crit_lat_surf']
+lat = data['lat']
+lat_val = abs(lat)<=85.
+lon = data['lon']
+filtr = data['filtr']
+colat_rad = np.deg2rad(90 - lat)
+p = data['pfit']
+freq = data['freq']
+freq_fit = data['freq_fit']
+A, B, gamma, nu0 = data['A'], data['B'], data['gamma'], data['nu0']
+do_fit = data['do_fit']
+freq_filt = data['freq_filt']
+m = data['m']
+lat_val = abs(lat) <= 85
+modetype = data['modetype']
+sym_p, sym_t = data['sym_p'], data['sym_t']
+y_1d = data['y_1d']
+
+up_sm2d = data['up_sm2d']
+ut_sm2d = data['ut_sm2d']
+
+## black fillings for no data
+lat1 = 90 * np.ones_like(lon)
+lat2 = 86.25 * np.ones_like(lon)
+polygon_lons = np.concatenate([lon, lon[::-1]])
+polygon_lats = np.concatenate([lat1, lat2[::-1]])
+
+vort = calculate_vort_and_div_shtns(up_sm2d[None], ut_sm2d[None], 90.-lat, lon, lmax, lmax)[0][0]
+_scale = np.floor(np.log10(np.max(np.abs(vort[-1,lat_val]))))
+_vm = np.max(np.abs(vort[-1,lat_val])) / 10**_scale
+im = ax.pcolormesh(lon, lat[lat_val], vort[-1,lat_val]/10**_scale, transform=ccrs.PlateCarree(), cmap='bwr', rasterized=True, vmin=-_vm, vmax=_vm)
+ax.fill(polygon_lons, polygon_lats, color='k', alpha=1, transform=ccrs.PlateCarree())
+ax.plot(np.linspace(-180,180,1000), [abs(crit_lat)]*1000, color='magenta', linestyle='--', linewidth=1.5, transform=ccrs.Geodetic())
+ax.plot(np.linspace(-180,180,1000), [-abs(crit_lat)]*1000, color='magenta', linestyle='--', linewidth=1.5, transform=ccrs.Geodetic())
+gl = ax.gridlines(crs=ccrs.PlateCarree(),draw_labels=False,linewidth=0.35,color='k',linestyle='-')
+gl.xlocator = plt.MultipleLocator(60)
+gl.ylocator = mticker.FixedLocator([-60, -30, 0, 30, 60])
+
+lat_streamplot = (abs(lat)<=85)
+speed = np.sqrt(up_sm2d[-1,lat_streamplot]**2 + ut_sm2d[-1,lat_streamplot]**2)
+lw = 2.5 * speed / np.nanmax(speed)
+ax.streamplot(lon, lat[lat_streamplot], up_sm2d[-1,lat_streamplot], -ut_sm2d[-1,lat_streamplot], transform=ccrs.PlateCarree(), density=1.1, color='k', linewidth=lw, zorder=2, arrowstyle='->', arrowsize=1.2)
+
+
+cb = plt.colorbar(im, ax=ax, shrink=0.9, orientation='horizontal', location='top')
+cb.set_label(f'$m={m}$ Equatorial Rossby mode\n $\\nu={np.round(nu0,1)}$ nHz'+'\n'+f"$\\zeta$ [$10^{{{int(_scale)}}}$ s$^{{-1}}$]", labelpad=5, fontsize=17)
+
+plt.savefig('/scratch/seismo/mandowara/2025_07/ef_m3_outro.png', bbox_inches='tight', dpi=300)
+
+# %%
