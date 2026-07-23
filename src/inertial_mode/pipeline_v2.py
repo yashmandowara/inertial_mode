@@ -11,6 +11,16 @@ from scipy.interpolate import CubicSpline
 from scipy.integrate import simpson
 from scipy.ndimage.filters import convolve1d
 
+from .config import (
+    MAIN_FOLDER_fd05,
+    MAIN_FOLDER_fd15,
+    PROXAUF_RDA_5DEG_FOLDER,
+    PROXAUF_RDA_15DEG_FOLDER,
+    LEKSHMI_RDA_FOLDER,
+    GONG_MAPS_FOLDER,
+    DIFFROT_PROFILE_FILE,
+)
+
 try:
     import pyfftw
     flag_pyfftw = True
@@ -30,10 +40,10 @@ def read_flowmaps(map_ID, vortdiv=False):
     Returns
     -------
     up : 4D numpy.array
-        east-west velocity as a function of (time, depth,
+        prograde velocity as a function of (time, depth,
         latitude, longitude)
     ut : 4D numpy.array
-        north-south velocity as a function of (time, depth,
+        southwards velocity as a function of (time, depth,
         latitude, longitude)
     lat : 1D numpy.array
         latitude grid in degrees
@@ -47,7 +57,7 @@ def read_flowmaps(map_ID, vortdiv=False):
         time step size in seconds
     '''
     if   map_ID=='hmi_rda_05_old':
-        inp= '/scratch/seismo/mandowara/Proxauf_RDA_data/run1-5deg'
+        inp= PROXAUF_RDA_5DEG_FOLDER
         with open(inp+'/rdvgrids_5deg_2096_250_2240_005.pickle','rb') as fp:
             rdv = pickle.load(fp)
         up = fits.getdata(inp+'/ux_intpollon_carr_5deg_2096_250_2240_005.fits')
@@ -60,7 +70,7 @@ def read_flowmaps(map_ID, vortdiv=False):
         r  = rdv['r']
         dt = (27.2753 * 86400) / (360 // 5)
     elif map_ID=='hmi_rda_05_old_300':
-        inp= '/scratch/seismo/mandowara/Proxauf_RDA_data/run1-5deg'
+        inp= PROXAUF_RDA_5DEG_FOLDER
         with open(inp+'/rdvgrids_5deg_2096_250_2240_005.pickle','rb') as fp:
             rdv = pickle.load(fp)
         up = fits.getdata(inp+'/Bux_intpollon_carr_5deg_2096_250_2240_005.fits')
@@ -73,7 +83,7 @@ def read_flowmaps(map_ID, vortdiv=False):
         r  = rdv['r']
         dt = (27.2753 * 86400) / (360 // 5)
     elif map_ID=='hmi_rda_15_old':
-        inp= '/scratch/seismo/mandowara/Proxauf_RDA_data/run1-15deg'
+        inp= PROXAUF_RDA_15DEG_FOLDER
         with open(inp+'/rdvgrids_15deg_2096_240_2234_015.pickle','rb') as fp:
             rdv = pickle.load(fp)
         up = fits.getdata(inp+'/ux_intpollon_carr_15deg_2096_240_2234_015.fits')
@@ -86,7 +96,7 @@ def read_flowmaps(map_ID, vortdiv=False):
         r  = rdv['r']
         dt = (27.2753 * 86400) / (360 // 15)
     elif map_ID=='gong_rda_15_old':
-        inp= '/scratch/seismo/mandowara/Lekshmi_RDA_data'
+        inp= LEKSHMI_RDA_FOLDER
         lat= fits.open(inp+'/Latitude.fits')[0].data[0]
         lon= fits.open(inp+'/Longitude.fits')[0].data[0]
         t_o= fits.open(inp+'/Time.fits')[0].data
@@ -101,7 +111,7 @@ def read_flowmaps(map_ID, vortdiv=False):
         r  = np.asarray([1.])
         dt = 27.2753 * 3600.
     elif map_ID=='hmi_rda_05_new':
-        inp= '/scratch/seismo/mandowara/HMIRDA05'
+        inp= MAIN_FOLDER_fd05
         rdv= np.load(inp+'/metadata.npz')
         up = fits.getdata(inp+'/Bux_carr_intp.fits')
         ut = fits.getdata(inp+'/Buy_carr_intp.fits')
@@ -113,7 +123,7 @@ def read_flowmaps(map_ID, vortdiv=False):
         r  = rdv['r']
         dt = (27.2753 * 86400) / (360 // 5)
     elif map_ID=='hmi_rda_05_new_300':
-        inp= '/scratch/seismo/mandowara/HMIRDA05'
+        inp= MAIN_FOLDER_fd05
         rdv= np.load(inp+'/metadata.npz')
         up = fits.getdata(inp+'/BBux_carr_intp.fits')
         ut = fits.getdata(inp+'/BBuy_carr_intp.fits')
@@ -125,7 +135,7 @@ def read_flowmaps(map_ID, vortdiv=False):
         r  = rdv['r']
         dt = (27.2753 * 86400) / (360 // 5)
     elif map_ID=='hmi_rda_15_new':
-        inp= '/scratch/seismo/mandowara/HMIRDA15'
+        inp= MAIN_FOLDER_fd15
         rdv= np.load(inp+'/metadata.npz')
         up = fits.getdata(inp+'/ux_carr_intp.fits')
         ut = fits.getdata(inp+'/uy_carr_intp.fits')
@@ -137,7 +147,7 @@ def read_flowmaps(map_ID, vortdiv=False):
         r  = rdv['r_target']
         dt = (27.2753 * 86400) / (360 // 15)
     elif map_ID=='gong_rda_15_new':
-        inp= '/scratch/seismo/mandowara/GONG_maps'
+        inp= GONG_MAPS_FOLDER
         rdv= np.load(inp+'/metadata.npz')
         up = fits.getdata(inp+'/ux_carr_rintp.fits') #final
         ut = fits.getdata(inp+'/uy_carr_rintp.fits')
@@ -1151,7 +1161,7 @@ def find_crit_latitude(nu, m, r_data, O_carr=456.1):
     Nr=151
     Nq=193
     # data = np.loadtxt("/scratch/seismo/mandowara/dwn/files_from_yuto/diffrot_yuto/data_diffrot/diffrot_original.dat") # Original data from Larson & Schou(2018) / Time-averaged
-    data = np.loadtxt("/scratch/seismo/mandowara/dwn/files_from_yuto/diffrot_yuto/data_diffrot/diffrot_smoothed.dat")  # High-latitude profile smoothed
+    data = np.loadtxt(DIFFROT_PROFILE_FILE)  # High-latitude profile smoothed
     r=np.zeros(Nr)
     theta=np.zeros(Nq)
     om=np.zeros([Nr,Nq])
