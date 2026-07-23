@@ -5,9 +5,10 @@ The current version is in `src/inertial_mode`.
 ## requirements
 
 ```bash
-conda create -n inertial_mode python=3.9
+conda create -n inertial_mode python=3.13
 conda activate inertial_mode
-pip install setup.py
+pip install -r requirements.txt
+pip install -e .
 ```
 
 ## eigenfunction_for_others.py

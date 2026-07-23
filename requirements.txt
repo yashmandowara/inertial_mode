@@ -1,0 +1,9 @@
+# Exact versions verified against the py313 conda environment.
+# Install with: pip install -r requirements.txt
+numpy==2.3.2
+scipy==1.16.0
+matplotlib==3.10.3
+shtns==3.7.3
+cartopy==0.24.0
+pandas==2.3.1
+astropy==7.1.0
