@@ -21,12 +21,7 @@ from .config import (
     DIFFROT_PROFILE_FILE,
 )
 
-try:
-    import pyfftw
-    flag_pyfftw = True
-except:
-    flag_pyfftw = False
-print(f'Status of pyfftw: {flag_pyfftw}')
+print('Using pipeline_v2.py')
 
 def read_flowmaps(map_ID, vortdiv=False):
     '''
@@ -505,10 +500,6 @@ def calculate_fft(u, ac='old'):
     """
     if ac=='new':
         nlon_by_nlonp, nt_by_ntp = find_amplitude_correction(u)
-        # if flag_pyfftw:
-        #     fu_m = pyfftw.interfaces.numpy_fft.fft(np.nan_to_num(u), axis=-1) * nlon_by_nlonp
-        #     fu   = pyfftw.interfaces.numpy_fft.fft(fu_m, axis=0) * np.sqrt(nt_by_ntp)
-        # else:
         fu_m = np.fft.fft(np.nan_to_num(u), axis=-1) * nlon_by_nlonp
         fu   = np.fft.fft(fu_m, axis=0) * np.sqrt(nt_by_ntp)
     elif ac=='old':
@@ -591,12 +582,8 @@ def calculate_fft_omega(u, omega, t):
     nlon_by_nlonp, nt_by_ntp = find_amplitude_correction(u)
     M = np.fft.fftfreq(u.shape[-1], 1/u.shape[-1])
     frame_shift = np.exp(1j*M[None,:]*(2*np.pi*(omega)*1e-9*(t*365.25*24*3600))[:,None])[:,None,None,:]
-    if flag_pyfftw:
-        fu_m = pyfftw.interfaces.numpy_fft.fft(np.nan_to_num(u), axis=-1) * nlon_by_nlonp * frame_shift
-        fu   = pyfftw.interfaces.numpy_fft.fft(fu_m, axis=0) * np.sqrt(nt_by_ntp)
-    else:
-        fu_m = np.fft.fft(np.nan_to_num(u), axis=-1) * nlon_by_nlonp * frame_shift
-        fu   = np.fft.fft(fu_m, axis=0) * np.sqrt(nt_by_ntp) * np.exp(-1j*M[None,None,None,:]*((omega)*t))
+    fu_m = np.fft.fft(np.nan_to_num(u), axis=-1) * nlon_by_nlonp * frame_shift
+    fu   = np.fft.fft(fu_m, axis=0) * np.sqrt(nt_by_ntp) * np.exp(-1j*M[None,None,None,:]*((omega)*t))
     return fu
 
 def fft_omega(u, sym):
@@ -721,10 +708,7 @@ def find_time_dependence(f_impt, freq_filt_idx, lat_impt, m, r_idx=-1, bool_spat
     elif len(f_impt.shape)==3:
         f_filt = np.zeros_like(f_impt[:,:,m]) * 1j
         f_filt[freq_filt_idx] = f_impt[freq_filt_idx,:,m]
-    if flag_pyfftw==True:
-        u_filt = pyfftw.interfaces.numpy_fft.ifft(f_filt, axis=0)
-    else:
-        u_filt = np.fft.ifft(f_filt, axis=0)
+    u_filt = np.fft.ifft(f_filt, axis=0)
     u,s,v = np.linalg.svd(u_filt[:,lat_impt], full_matrices=False)
     time_dep = u[:, 0]
     singular_values = s
@@ -741,10 +725,7 @@ def find_time_dependence_ztm(f_impt, freq_filt_idx, lat_impt, m, r_idx=-1, bool_
     elif len(f_impt.shape)==3:
         f_filt = np.zeros_like(f_impt[:,:,m]) * 1j
         f_filt[freq_filt_idx] = f_impt[freq_filt_idx,:,m]
-    if flag_pyfftw==True:
-        u_filt = pyfftw.interfaces.numpy_fft.ifft(f_filt, axis=0)
-    else:
-        u_filt = np.fft.ifft(f_filt, axis=0)
+    u_filt = np.fft.ifft(f_filt, axis=0)
     u_filt_ztm = u_filt - np.mean(u_filt, axis=0)[None]
     u,s,v = np.linalg.svd(u_filt_ztm[:,lat_impt], full_matrices=False)
     time_dep = u[:, 0]
@@ -783,10 +764,7 @@ def project_time_dependence(f, freq_filt_idx, time_dep, m):
     m_factor/= np.sqrt(np.mean(abs(time_dep)**2))
     f_filt  = np.zeros_like(f[...,m])
     f_filt[freq_filt_idx] = f[freq_filt_idx,...,m]
-    if flag_pyfftw==True:
-        ut_filt = pyfftw.interfaces.numpy_fft.ifft(f_filt, axis=0)
-    else:
-        ut_filt = np.fft.ifft(f_filt, axis=0)
+    ut_filt = np.fft.ifft(f_filt, axis=0)
     if len(f.shape)==4:
         eigenfunction_all = ut_filt * np.conj(time_dep[:,None,None]) * m_factor
     elif len(f.shape)==3:
@@ -830,10 +808,7 @@ def find_time_dependence_multi(f_impt, freq_filt_idx, lat_impt, m, r_idx=-1):
     elif len(f_impt.shape)==3:
         f_filt = np.zeros_like(f_impt[:,:,m]) * 1j
         f_filt[freq_filt_idx] = f_impt[freq_filt_idx,:,m]
-    if flag_pyfftw==True:
-        u_filt = pyfftw.interfaces.numpy_fft.ifft(f_filt, axis=0)
-    else:
-        u_filt = np.fft.ifft(f_filt, axis=0)
+    u_filt = np.fft.ifft(f_filt, axis=0)
     u,s,v = np.linalg.svd(u_filt[:,lat_impt], full_matrices=False)
     time_dep = u
     singular_values = s
@@ -867,10 +842,7 @@ def project_time_dependence_multi(f, freq_filt_idx, time_dep, m, kmax=1):
     m_factor/= np.sqrt(np.mean(abs(time_dep)**2))
     f_filt  = np.zeros_like(f[...,m])
     f_filt[freq_filt_idx] = f[freq_filt_idx,...,m]
-    if flag_pyfftw==True:
-        ut_filt = pyfftw.interfaces.numpy_fft.ifft(f_filt, axis=0)
-    else:
-        ut_filt = np.fft.ifft(f_filt, axis=0)
+    ut_filt = np.fft.ifft(f_filt, axis=0)
     eigenfunction_all = 0
     for k in range(kmax):
         eigenfunction_all += ut_filt * np.conj(time_dep[:,None,k]) * m_factor
