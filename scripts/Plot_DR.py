@@ -2,7 +2,7 @@
 
 import numpy as np
 from inertial_mode import *
-# import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt
 plt.rcParams['font.size'] = 12
 plt.rcParams['font.family'] = 'serif'
 plt.rcParams['mathtext.fontset'] = 'cm'
@@ -31,7 +31,7 @@ R, THETA = np.meshgrid(r_plot, theta, indexing='ij')
 
 fig = plt.figure(figsize=(8, 4))
 ax = fig.add_subplot(121, projection='polar')
-mesh = ax.pcolormesh(np.pi/2-THETA, R, om[r_mask], shading='auto', cmap='RdBu_r', rasterized=True)
+mesh = ax.pcolormesh(np.pi/2-THETA, R, om[r_mask], shading='auto', cmap='rainbow', rasterized=True)
 plt.colorbar(mesh, ax=ax, pad=0.08, label='Rotation rate [nHz]')
 
 ax.set_xlabel('$r/R_\\odot$', labelpad=20, loc='right')
@@ -57,5 +57,51 @@ ax2.set_ylabel('Rotation rate [nHz]')
 plt.tight_layout()
 
 plt.savefig('/scratch/seismo/mandowara/2025_07/DR_hmi.v_sht_2drls.pdf', bbox_inches='tight')
+
+# %%
+
+plt.figure(figsize=(4, 4))
+plt.axvline(0.7, color='k', linestyle='--', alpha=0.6)
+for lat_interest in [0, 15, 30, 45, 60, 75]:
+    lat_idx = np.argmin(np.abs(latMesh - lat_interest))
+    plt.plot(r_dr, om[:,lat_idx], label=f'{latMesh[lat_idx]:.1f}°')
+
+plt.legend(title='Latitude')
+plt.xlabel('$r/R_\\odot$')
+plt.ylabel('Rotation rate [nHz]')
+plt.title('Solar Rotation')
+plt.tight_layout()
+plt.savefig('/scratch/seismo/mandowara/2025_07/Thesis_DR.png', bbox_inches='tight', dpi=300)
+# %%
+
+plt.figure(figsize=(5, 3))
+ax = plt.subplot(projection='polar')
+XR = [0.2, 0.7, 1.0]
+hatches = ['//', '.', '|']
+theta = np.linspace(0, np.pi / 2, 100)
+for j in range(len(XR)):
+    x_r = XR[j]
+    ax.plot(theta, np.full_like(theta, x_r), color='k')
+    r_inner = 0 if j == 0 else XR[j - 1]
+    ax.fill_between(theta, r_inner, x_r, facecolor='none', hatch=hatches[j], edgecolor='0.3', linewidth=0.0)
+
+ax.plot(theta, np.full_like(theta, 0.95), color='r')
+ax.set_thetamin(0)
+ax.set_thetamax(90)
+ax.set_rlim(0, 1)
+ax.set_rticks(XR)
+ax.set_xlabel('r/$R_\\odot$', labelpad=10)
+
+zone_labels = ['Core', 'Radiative Zone', 'Convection Zone']
+
+ax.annotate(zone_labels[0], xy=(45, 0.1), xytext=(145, 0), textcoords='offset points',arrowprops=dict(arrowstyle='->', color='0.2', shrinkA=0, shrinkB=2), va='center', ha='left', fontsize=14, clip_on=False, annotation_clip=False)
+ax.annotate(zone_labels[1], xy=(45, 0.5), xytext=(115, 0), textcoords='offset points',arrowprops=dict(arrowstyle='->', color='0.2', shrinkA=0, shrinkB=2), va='center', ha='left', fontsize=14, clip_on=False, annotation_clip=False)
+ax.annotate(zone_labels[2], xy=(45, 0.8), xytext=(95, 0), textcoords='offset points',arrowprops=dict(arrowstyle='->', color='0.2', shrinkA=0, shrinkB=2), va='center', ha='left', fontsize=14, clip_on=False, annotation_clip=False)
+
+ax.annotate('NSSL', xy=(45, 0.97), xytext=(85, 0), textcoords='offset points',arrowprops=dict(arrowstyle='->', color='0.2', shrinkA=0, shrinkB=2), va='center', ha='left', fontsize=14, clip_on=False, annotation_clip=False)
+
+plt.title('Solar Interior Regions', fontsize=12)
+plt.tight_layout()
+plt.savefig('/scratch/seismo/mandowara/2025_07/Thesis_SI_regions.png', bbox_inches='tight', dpi=300)
 
 # %%
