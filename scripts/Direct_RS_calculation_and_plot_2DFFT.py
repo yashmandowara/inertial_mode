@@ -444,6 +444,7 @@ cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
 fname = '/scratch/seismo/mandowara/2025_07/figc2.pdf'
 plt.savefig(fname, bbox_inches='tight')
+plt.savefig(fname[:-3]+'png', bbox_inches='tight', dpi=300)
 # %% ## Plot total masked and rescaled RS in F-domain, across all m;; Full time only
 
 lat_plot = lat_val # abs(lat) < 84.
@@ -494,6 +495,7 @@ cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
 fname = '/scratch/seismo/mandowara/2025_07/fig12.pdf'
 plt.savefig(fname, bbox_inches='tight')
+plt.savefig(fname[:-3]+'png', bbox_inches='tight', dpi=300)
 # %% ## Plot Qmasked for one m
 
 cmap_colors = [
@@ -581,4 +583,5 @@ cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
 fname = f'/scratch/seismo/mandowara/2025_07/figc1.pdf'
 plt.savefig(fname, bbox_inches='tight')
+plt.savefig(fname[:-3]+'png', bbox_inches='tight', dpi=300)
 # %%

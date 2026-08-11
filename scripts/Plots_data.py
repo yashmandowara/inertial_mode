@@ -76,8 +76,7 @@ for a in a0:
 	a.minorticks_on()
 	a.tick_params(axis='both', which='both', top=True, bottom=True, left=True, right=True, direction='in')
 if save_fig:
-    plt.savefig('/scratch/seismo/mandowara/2025_07/fig1.pdf', dpi=300, bbox_inches='tight')
-    plt.close('all')
+    plt.savefig('/scratch/seismo/mandowara/2025_07/fig1.pdf', dpi=300, bbox_inches='tight');plt.savefig('/scratch/seismo/mandowara/2025_07/fig1.png', dpi=300, bbox_inches='tight');plt.close('all')
 else:
 	plt.show()
 
@@ -150,7 +149,7 @@ for a in a0:
 	a.tick_params(axis='both', which='both', top=True, bottom=True, left=True, right=True, direction='in')
 if save_fig:
 	# plt.tight_layout()
-    plt.savefig('/scratch/seismo/mandowara/2025_07/data_vorticity.pdf', bbox_inches='tight')
+    plt.savefig('/scratch/seismo/mandowara/2025_07/data_vorticity.pdf', bbox_inches='tight');plt.savefig('/scratch/seismo/mandowara/2025_07/data_vorticity.png', dpi=300, bbox_inches='tight')
     plt.close('all')
 else:
 	plt.show()

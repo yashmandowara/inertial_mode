@@ -202,6 +202,7 @@ ax[0].legend(handles=handles, labels=legends, loc='lower right', fontsize=12)
 
 plt.tight_layout()
 plt.savefig('/scratch/seismo/mandowara/2025_07/fig2.pdf', bbox_inches='tight')
+plt.savefig('/scratch/seismo/mandowara/2025_07/fig2.png', bbox_inches='tight', dpi=300)
 plt.show()
 
 # %%
@@ -219,3 +220,4 @@ plt.ylabel('Frequency, $\\nu$ [nHz]')
 ax.legend(loc='lower right', fontsize=12, framealpha=0, borderpad=0, edgecolor='none')
 plt.tight_layout()
 plt.savefig('/scratch/seismo/mandowara/2025_07/mode_crossing_m3.pdf', bbox_inches='tight')
+plt.savefig('/scratch/seismo/mandowara/2025_07/mode_crossing_m3.png', bbox_inches='tight', dpi=300)

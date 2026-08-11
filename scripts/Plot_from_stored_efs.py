@@ -182,6 +182,7 @@ for I in np.arange(4):
     if save_fig:
         # plt.savefig(f'/scratch/seismo/mandowara/2025_07/EFs_k{4*I+1}-{4*I+4}.pdf', bbox_inches='tight')
         plt.savefig(f'/scratch/seismo/mandowara/2025_07/fig{I+3}.pdf', bbox_inches='tight')
+        plt.savefig(f'/scratch/seismo/mandowara/2025_07/fig{I+3}.png', bbox_inches='tight', dpi=300)
         plt.close('all')
 
 # %% [markdown]
@@ -261,6 +262,7 @@ fig.legend(handles=legend_handles, loc='lower center', ncols=5, bbox_to_anchor=(
 plt.tight_layout(rect=[0, 0.02, 1, 1])
 if save_fig:
     fig.savefig('/scratch/seismo/mandowara/2025_07/fig7.pdf', bbox_inches='tight')
+    fig.savefig('/scratch/seismo/mandowara/2025_07/fig7.png', bbox_inches='tight', dpi=300)
     # plt.close('all')
 
 # %% f:RSsum for the paper all in one
@@ -334,6 +336,7 @@ for i, a in enumerate(ax):
 
 if save_fig:
     plt.savefig('/scratch/seismo/mandowara/2025_07/fig9.pdf', bbox_inches='tight')
+    plt.savefig('/scratch/seismo/mandowara/2025_07/fig9.png', bbox_inches='tight', dpi=300)
 
 
 
@@ -416,6 +419,7 @@ cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f'${int(x)}$'
 
 if save_fig:
     plt.savefig('/scratch/seismo/mandowara/2025_07/fig8.pdf', bbox_inches='tight')
+    plt.savefig('/scratch/seismo/mandowara/2025_07/fig8.png', bbox_inches='tight', dpi=300)
 
 # %% ##### figure:{f:legendre_coeffs} rs
 
@@ -449,6 +453,7 @@ for j, f in enumerate(ffiles):
 plt.tight_layout()
 if save_fig:
     plt.savefig('/scratch/seismo/mandowara/2025_07/figa1.pdf', bbox_inches='tight')
+    plt.savefig('/scratch/seismo/mandowara/2025_07/figa1.png', bbox_inches='tight', dpi=300)
 
 plt.rcParams['xtick.top'] = True
 plt.rcParams['ytick.right'] = True

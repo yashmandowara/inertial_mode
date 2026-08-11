@@ -5,6 +5,7 @@ from inertial_mode import *
 from astropy.io import fits
 import matplotlib.pyplot as plt
 import pandas as pd
+import matplotlib.ticker as mticker
 
 plt.rcParams['font.size'] = 12
 plt.rcParams['font.family'] = 'serif'
@@ -68,7 +69,7 @@ ax[0].set_xlim(0, 20)
 ax[0].set_xlabel('Azimuthal order $m$')
 ax[0].set_ylabel('Frequency [nHz]')
 ax[0].set_title(r'$u_\theta\;(|\lambda|\leq 15^\circ)$', pad=10)
-plt.colorbar(im, ax=ax[0], pad=0.01, label='$u_\\theta$ power [m$^2$s$^{-2}$]')
+plt.colorbar(im, ax=ax[0], pad=0.01, label='$u_\\theta$ power [m$^2$s$^{-2}$nHz$^{-1}$]')
 
 im = ax[1].pcolormesh(m, freq_sh, np.nanmean(abs(fup_sh[:,r_idx,lat_hl,:])**2, axis=(1)) * u_factor, shading='auto', cmap='Greys', vmin=0, vmax=0.5, rasterized=True)
 ax[1].set_ylim(-350, 50)
@@ -77,11 +78,133 @@ ax[1].set_xticks(np.arange(0, 11, 2))
 ax[1].set_xlabel('Azimuthal order $m$')
 ax[1].set_ylabel('Frequency [nHz]')
 ax[1].set_title(r'$u_\phi\;(60^\circ\leq|\lambda|\leq 75^\circ)$', pad=10)
-plt.colorbar(im, ax=ax[1], pad=0.01, label='$u_\\phi$ power [m$^2$s$^{-2}$]')
+plt.colorbar(im, ax=ax[1], pad=0.01, label='$u_\\phi$ power [m$^2$s$^{-2}$nHz$^{-1}$]')
 
 plt.tight_layout()
 plt.savefig('/scratch/seismo/mandowara/2025_07/powervsm.pdf', bbox_inches='tight')
+plt.savefig('/scratch/seismo/mandowara/2025_07/powervsm.png', bbox_inches='tight', dpi=300)
 plt.show()
+
+# %%
+
+fig, ax = plt.subplots(1, 2, figsize=(8, 4), sharex=True)
+ax[0].set_ylabel('Latitude [deg]')
+ax[1].set_xlabel('Frequency [nHz]')
+ax[1].set_ylabel('Latitude [deg]')
+ax[0].set_xlabel('Frequency [nHz]')
+ax[0].set_title(r'$u_\phi\;(m=1)$', pad=20)
+ax[1].set_title(r'Normalized $u_\phi\;(m=1)$', pad=20)
+ax[1].set_xlim(-200, 50)
+ax[1].set_ylim(-90, 90)
+ax[0].set_ylim(-90, 90)
+ax[1].set_yticks(np.arange(-90, 91, 30))
+
+bin_f = 3
+fup_sh_m1_binned = np.nanmean(np.reshape(abs(fup_sh[:nt//bin_f * bin_f,r_idx,:,1])**2 * u_factor, (nt//bin_f, bin_f, nlat)), axis=1)
+freq_sh_m1_binned = np.nanmean(np.reshape(freq_sh[:nt//bin_f * bin_f], (nt//bin_f, bin_f)), axis=1)
+
+im = ax[0].pcolormesh(freq_sh_m1_binned, lat, fup_sh_m1_binned.T, shading='auto', cmap='Greys', vmin=0, vmax=1, rasterized=True)
+plt.colorbar(im, ax=ax[0], pad=0.01, label='$u_\\phi$ power [m$^2$s$^{-2}$nHz$^{-1}$]')
+
+freq_filt_m1 = (freq_sh_m1_binned >= -88.6-17) & (freq_sh_m1_binned <= -88.6+17)
+im = ax[1].pcolormesh(freq_sh_m1_binned, lat, fup_sh_m1_binned.T / np.nanmax(fup_sh_m1_binned[freq_filt_m1,:].T, axis=1, keepdims=True), shading='auto', cmap='Greys', vmin=0, vmax=1, rasterized=True)
+plt.colorbar(im, ax=ax[1], pad=0.01, label='$u_\\phi$ power [normalized]')
+
+for a in ax:
+    a.annotate('', xy=(-88.6, 90), xytext=(-88.6, 100), arrowprops=dict(arrowstyle='-|>', color='r'), annotation_clip=False)
+    a.axvline(-88.6-17, color='r', linestyle='-', alpha=0.7)
+    a.axvline(-88.6+17, color='r', linestyle='-', alpha=0.7)
+
+plt.tight_layout()
+plt.savefig('/scratch/seismo/mandowara/2025_07/powervslat.png', bbox_inches='tight', dpi=300)
+
+# %%
+
+fig, ax = plt.subplots(1, 1, figsize=(4, 3), sharex=True, sharey=True)
+ax.set_ylabel('Latitude [deg]')
+ax.set_xlabel('Frequency [nHz]')
+ax.set_title(r'$u_\phi\;(m=1)$', pad=20)
+ax.set_xlim(-150, -25)
+ax.set_ylim(-90, 90)
+ax.set_yticks(np.arange(-90, 91, 30))
+
+bin_f = 3
+fup_sh_m1 = abs(fup_sh[:,r_idx,:,1])**2 * u_factor
+
+freq_filt_m1 = (freq_sh >= -88.6-17) & (freq_sh <= -88.6+17)
+
+im = ax.pcolormesh(freq_sh[freq_filt_m1], lat, fup_sh_m1.T[:,freq_filt_m1], shading='auto', cmap='Greys', vmin=0, vmax=1, rasterized=True)
+plt.colorbar(im, ax=ax, pad=0.01, label='$u_\\phi$ power [m$^2$s$^{-2}$nHz$^{-1}$]')
+
+
+ax.annotate('', xy=(-88.6, 90), xytext=(-88.6, 100), arrowprops=dict(arrowstyle='-|>', color='r'), annotation_clip=False)
+ax.axvline(-88.6-17, color='r', linestyle='-', alpha=0.7)
+ax.axvline(-88.6+17, color='r', linestyle='-', alpha=0.7)
+
+plt.tight_layout()
+plt.savefig('/scratch/seismo/mandowara/2025_07/powervslat_filtered.png', bbox_inches='tight', dpi=300)
+
+# %%
+
+data_m1 = np.load('/scratch/seismo/mandowara/2025_07/sff_old/hmi_rda_05_new_300_1_hp-_-89.0.npz')
+
+plt.figure(figsize=(3, 3))
+plt.plot(data_m1['s']**2/np.max(data_m1['s']**2), 'k.-', markersize=12)
+plt.scatter(0, 1, color='r', s=120, marker='o', facecolor='none', edgecolor='r')
+plt.ylabel('Normalized power')
+plt.xlabel('Index')
+plt.title('Singular values of $u_\\phi$ (m=1)')
+plt.ylim(bottom=0)
+plt.xlim(-1, 11)
+plt.savefig('/scratch/seismo/mandowara/2025_07/singular_values.png', bbox_inches='tight', dpi=300)
+
+# %%
+import cartopy.crs as ccrs
+
+projs = ccrs.Orthographic(central_longitude=180, central_latitude=45)
+# plt.figure(figsize=(3, 3))
+# fig, ax = plt.subplots(1, 1, figsize=(3, 3), subplot_kw={'projection': projs})
+# up_2d = get_eigenfunction_2d(data_m1['up_ef'], 1, lon)
+# mesh = ax.pcolormesh(lon, lat, up_2d[-1], cmap='bwr', vmin=-8, vmax=8, transform=ccrs.PlateCarree(), rasterized=True)
+
+# gl = ax.gridlines(crs=ccrs.PlateCarree(), draw_labels=False, linewidth=0.35, color='k', linestyle='-')
+# gl.xlocator = plt.MultipleLocator(60)
+# gl.ylocator = mticker.FixedLocator([-60, -30, 0, 30, 60])
+
+# plt.colorbar(mesh, label='$v_\\phi$ [m/s]', pad=0.1, orientation='horizontal')
+# plt.savefig('/scratch/seismo/mandowara/2025_07/eigenfunction_m1.png', bbox_inches='tight', dpi=300)
+
+fig, ax = plt.subplots(1, 1, figsize=(3, 3))
+plt.plot(lat, data_m1['up_ef'][-1].real, 'b-', label='$\\Re$')
+plt.plot(lat, data_m1['up_ef'][-1].imag, 'r-', label='$\\Im$')
+plt.xlabel('Latitude [deg]')
+plt.ylabel('Eigenfunction [m/s]')
+plt.legend()
+plt.title('$v_\\phi$ eigenfunction (m=1)')
+plt.savefig('/scratch/seismo/mandowara/2025_07/eigenfunction_m1.png', bbox_inches='tight', dpi=300)
+
+# %%
+
+data_m1_sm = np.load('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_1.npz')
+plt.figure(figsize=(3, 3))
+plt.plot(data_m1_sm['l_arr'][1::2], abs(data_m1_sm['fl_up'][1::2])**2/np.max(abs(data_m1_sm['fl_up'][1::2])**2), 'k.-', markersize=12)
+plt.axhline(0, color='k', linestyle='-', alpha=0.5)
+plt.axvline(25, color='r', linestyle='--', alpha=0.5)
+plt.xlabel('$\\ell$')
+plt.ylabel('Normalized power')
+plt.title('Legendre coefficients of $v_\\phi$')
+plt.savefig('/scratch/seismo/mandowara/2025_07/legendre_coefficients_m1.png', bbox_inches='tight', dpi=300)
+
+plt.figure(figsize=(3, 3))
+fig, ax = plt.subplots(1, 1, figsize=(3, 3), subplot_kw={'projection': projs})
+mesh = ax.pcolormesh(lon, lat, data_m1_sm['up_sm2d'][-1], cmap='bwr', vmin=-8, vmax=8, transform=ccrs.PlateCarree(), rasterized=True)
+
+gl = ax.gridlines(crs=ccrs.PlateCarree(), draw_labels=False, linewidth=0.35, color='k', linestyle='-')
+gl.xlocator = plt.MultipleLocator(60)
+gl.ylocator = mticker.FixedLocator([-60, -30, 0, 30, 60])
+
+plt.colorbar(mesh, label='$v_\\phi$ [m/s]', pad=0.1, orientation='horizontal')
+plt.savefig('/scratch/seismo/mandowara/2025_07/eigenfunction_m1_sm.png', bbox_inches='tight', dpi=300)
 
 # %%
 ac_type = 'old'
@@ -349,6 +472,7 @@ ax[1].set_xlabel('Year')
 ax[1].set_xticks(np.arange(2011, 2025+1, 4))
 
 plt.savefig('/scratch/seismo/mandowara/2025_07/m3_powervst_o.pdf', bbox_inches='tight')
+plt.savefig('/scratch/seismo/mandowara/2025_07/m3_powervst_o.png', bbox_inches='tight', dpi=300)
 # %% ## ALL together
 
 fig, ax = plt.subplots(nrows=1, ncols=1, figsize=(6, 6), sharex=True, sharey=True)

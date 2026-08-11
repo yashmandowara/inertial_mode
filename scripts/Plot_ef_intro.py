@@ -104,6 +104,26 @@ for i in range(2):
 
     ax[i].text(-0.08, 0.5, f'$m={m}$ {modetype}\n$\\nu={np.round(nu0,1)}$ nHz', transform=ax[i].transAxes, ha='right', va='center', fontsize=14, rotation=90)
 
+    div = calculate_vort_and_div_shtns(up_sm2d[None], ut_sm2d[None], 90.-lat, lon, lmax, lmax)[1][0]
+    dh = np.nanmax(div[-1, abs(lat)<=75.])
+    vorth = np.nanmax(vort[-1, abs(lat)<=75.])
+    vr = -dh * 1.5e8 # m/s
+    print(f'vr = {vr:.2f} m/s for m={m}, {modetype}, nu={nu0:.1f} nHz')
+    print(f'ratio = {dh/vorth:.3f} for m={m}, {modetype}, nu={nu0:.1f} nHz')
+    dl = np.nanmax(div[-1, abs(lat)<=40.])
+    vortl = np.nanmax(vort[-1, abs(lat)<=40.])
+    print(f'ratio = {dl/vortl:.3f} for m={m}, {modetype}, nu={nu0:.1f} nHz')
+
 plt.savefig('/scratch/seismo/mandowara/2025_07/ef_intro.pdf', bbox_inches='tight')
 plt.show()
+
+# %%
+
+fig = plt.figure(figsize=(6, 4))
+ax = fig.add_subplot(111, projection=projs[1])
+
+gl = ax.gridlines(crs=ccrs.PlateCarree(),draw_labels=False,linewidth=0.5,color='k',linestyle='-')
+gl.xlocator = plt.MultipleLocator(5)
+gl.ylocator = plt.MultipleLocator(5)
+
 # %%

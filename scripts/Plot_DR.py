@@ -61,17 +61,44 @@ plt.savefig('/scratch/seismo/mandowara/2025_07/DR_hmi.v_sht_2drls.pdf', bbox_inc
 # %%
 
 plt.figure(figsize=(4, 4))
+plt.axvline(0.2, color='k', linestyle='--', alpha=0.6)
 plt.axvline(0.7, color='k', linestyle='--', alpha=0.6)
+plt.axvline(0.95, color='r', linestyle='--', alpha=0.6)
 for lat_interest in [0, 15, 30, 45, 60, 75]:
     lat_idx = np.argmin(np.abs(latMesh - lat_interest))
     plt.plot(r_dr, om[:,lat_idx], label=f'{latMesh[lat_idx]:.1f}°')
 
-plt.legend(title='Latitude')
+plt.xlim(0,1)
+plt.legend(title='Latitude', framealpha=1)
 plt.xlabel('$r/R_\\odot$')
 plt.ylabel('Rotation rate [nHz]')
 plt.title('Solar Rotation')
 plt.tight_layout()
 plt.savefig('/scratch/seismo/mandowara/2025_07/Thesis_DR.png', bbox_inches='tight', dpi=300)
+
+# %%
+
+plt.figure(figsize=(4, 4))
+ax = plt.subplot(projection='polar')
+mesh = ax.pcolormesh(np.pi/2-THETA, R, om[r_mask], shading='auto', cmap='jet', rasterized=True)
+plt.colorbar(mesh, ax=ax, pad=0.08, label='Rotation rate [nHz]')
+
+ax.set_xlabel('$r/R_\\odot$', labelpad=20, loc='right')
+ax.set_xlim(0,0.5*np.pi)
+ax.set_ylim(0.6,1)
+ax.set_rorigin(0)
+ax.set_thetagrids([30, 60, 90], labels=['30°', '60°', '90°'])
+ax.set_rticks([0.6, 0.8, 1], labels=['0.6', '0.8', '1'])
+
+# add a label following the outer edge of the polar plot
+theta_mid = 0.25 * np.pi  # middle of 0..pi/2
+rmax = ax.get_ylim()[1]
+ax.text(theta_mid, rmax + 0.03, 'Latitude', ha='center', va='bottom', fontsize=12, rotation=-40)
+
+plt.title('Solar Rotation')
+plt.tight_layout()
+plt.savefig('/scratch/seismo/mandowara/2025_07/Thesis_DR_polar.png', bbox_inches='tight', dpi=300)
+
 # %%
 
 plt.figure(figsize=(5, 3))
