@@ -35,42 +35,45 @@ print(up.shape[0], nz, up.shape[0]-nz, (up.shape[0]-nz)/up.shape[0]*100, '%')
 
 # %%
 # post processed flowmap plot
-f0, a0 = plt.subplots(ncols=2, nrows=3, sharex=True, sharey=True, figsize=(10,7))
-plt.subplots_adjust(right=0.89, left=0.18, hspace=0.04, bottom=0.11, top=0.94, wspace=0.1)
+f0, a0 = plt.subplots(ncols=2, nrows=2, sharex=True, sharey=True, figsize=(9.3, 3.8))
+plt.subplots_adjust(right=0.89, left=0.18, hspace=0.04, bottom=0.11, top=0.94, wspace=0.01)
 a0  = a0.ravel()
-cax = f0.add_axes([0.91, 0.14, 0.015, 0.94-0.16])
-cax.set_title('m/s', pad=10)
+cax = f0.add_axes([0.885, 0.14, 0.015, 0.94-0.16])
+# cax.set_title('m/s', pad=10)
 
 t_o = Time(t, format='decimalyear', scale='tai').datetime
 
 t_S = 9000-6+(72*9)
 t_D = 20
-a0[0].pcolormesh(lon, lat, up[t_S,-1], cmap='RdBu_r', vmax=100, vmin=-100)
+m0 = a0[0].pcolormesh(lon, lat, up[t_S,-1], cmap='RdBu_r', vmax=100, vmin=-100)
 a0[1].pcolormesh(lon, lat, -ut[t_S,-1], cmap='RdBu_r', vmax=100, vmin=-100)
 a0[2].pcolormesh(lon, lat, up[t_S+t_D,-1], cmap='RdBu_r', vmax=100, vmin=-100)
 a0[3].pcolormesh(lon, lat, -ut[t_S+t_D,-1], cmap='RdBu_r', vmax=100, vmin=-100)
-a0[4].pcolormesh(lon, lat, up[t_S+2*t_D,-1], cmap='RdBu_r', vmax=100, vmin=-100)
-m0 = a0[5].pcolormesh(lon, lat, -ut[t_S+2*t_D,-1], cmap='RdBu_r', vmax=100, vmin=-100)
+# a0[4].pcolormesh(lon, lat, up[t_S+2*t_D,-1], cmap='RdBu_r', vmax=100, vmin=-100)
+# m0 = a0[5].pcolormesh(lon, lat, -ut[t_S+2*t_D,-1], cmap='RdBu_r', vmax=100, vmin=-100)
 cb = plt.colorbar(m0, cax=cax)
+cb.set_label('m s$^{-1}$', labelpad=-15)
 cb.ax.yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 for j in range(len(a0)):
 	a0[j].set_aspect('equal')
 
 t0, t2, t4 = t_o[t_S], t_o[t_S+t_D], t_o[t_S+2*t_D]
 
-a0[0].set_title('$u_\\phi$')
-a0[1].set_title('$u_\\theta$')
+a0[0].set_title("$u_\\phi'$")
+a0[1].set_title("$u_\\theta'$")
 
-a0[0].set_xticks(np.arange(0,361,90))
-a0[0].set_yticks(np.arange(-90,91,30))
+a0[0].set_xticks(np.arange(0,350,90))
+a0[0].set_yticks(np.arange(-45,91,45))
 a0[2].xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 a0[2].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
-a0[4].set_xlabel('Carrington longitude, $\\phi$')
-a0[5].set_xlabel('Carrington longitude, $\\phi$')
+a0[3].xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+a0[3].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+a0[2].set_xlabel('Carrington longitude, $\\phi$')
+a0[3].set_xlabel('Carrington longitude, $\\phi$')
 
 a0[0].set_ylabel(t0.strftime('%d %b %Y')+'\n'+t0.strftime('%I:%M:%S TAI')+'\n Latitude, $\\lambda$')
 a0[2].set_ylabel(t2.strftime('%d %b %Y')+'\n'+t2.strftime('%I:%M:%S TAI')+'\n Latitude, $\\lambda$')
-a0[4].set_ylabel(t4.strftime('%d %b %Y')+'\n'+t4.strftime('%I:%M:%S TAI')+'\n Latitude, $\\lambda$')
+# a0[4].set_ylabel(t4.strftime('%d %b %Y')+'\n'+t4.strftime('%I:%M:%S TAI')+'\n Latitude, $\\lambda$')
 
 for a in a0:
 	a.minorticks_on()
@@ -84,9 +87,8 @@ else:
 ac = find_amplitude_correction_old(up)
 ac = (ac + ac[:,:,::-1])/2.
 
-plt.figure(figsize=(6,4))
+plt.figure(figsize=(5,2.2))
 plt.plot(lat, ac.flatten(), c='k')
-plt.ylim(bottom=0)
 plt.xlim(-90, 90)
 plt.xlabel('Latitude, $\\lambda$')
 plt.ylabel('Amplitude\ncorrection ($1/\\eta$)')
@@ -95,7 +97,7 @@ plt.axvspan(-90, -85, color='gray', alpha=0.4)
 plt.axvspan(85, 90, color='gray', alpha=0.4)
 plt.gca().xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 plt.gca().yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
-plt.gca().yaxis.set_major_locator(mticker.MaxNLocator(integer=True))
+plt.yticks(np.arange(0,21,5))
 # plt.grid(which='major', linestyle='--', linewidth=0.5)
 plt.ylim(0, 20)
 plt.minorticks_on()

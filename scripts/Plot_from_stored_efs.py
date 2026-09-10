@@ -338,7 +338,65 @@ if save_fig:
     plt.savefig('/scratch/seismo/mandowara/2025_07/fig9.pdf', bbox_inches='tight')
     plt.savefig('/scratch/seismo/mandowara/2025_07/fig9.png', bbox_inches='tight', dpi=300)
 
+# %%
 
+RS=np.asarray(RS)
+RSA=np.asarray(RSA)
+RSQ=np.asarray(RSQ)
+
+fig, ax = plt.subplots(1, 3, figsize=(12, 4), sharex=True)
+
+ax[0].plot(lat[lat_val], RS[:5].sum(axis=0)[lat_val], 'k-', label='Full Period')
+ax[0].plot(lat[lat_val], RSA[:5].sum(axis=0)[lat_val], 'r-', lw=1, alpha=0.7, label='Active Sun')
+ax[0].plot(lat[lat_val], RSQ[:5].sum(axis=0)[lat_val], 'b-', lw=1, alpha=0.7, label='Quiet Sun')
+
+
+ax[0].set_xlim(-90, 90)
+ax[0].set_xticks(np.arange(-90, 91, 45))
+ax[0].yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+ax[0].xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
+ax[0].set_ylabel('$Q^{\\rm modes}$ [m$^2$s$^{-2}$]', fontsize=14)
+# ax[0].set_title('Reynolds stress of 16 modes', fontsize=14)
+ax[0].axvline(0, color='k', linestyle='--', lw=1, alpha=0.7)
+ax[0].axhline(0, color='k', linestyle='--', lw=1, alpha=0.7)
+
+
+ax[1].plot(lat[lat_val], RS[5:8].sum(axis=0)[lat_val], 'k-', label='Full Period')
+ax[1].plot(lat[lat_val], RSA[5:8].sum(axis=0)[lat_val], 'r-', lw=1, alpha=0.7, label='Active Sun')
+ax[1].plot(lat[lat_val], RSQ[5:8].sum(axis=0)[lat_val], 'b-', lw=1, alpha=0.7, label='Quiet Sun')
+ax[1].axvline(0, color='k', linestyle='--', lw=1, alpha=0.7)
+ax[1].axhline(0, color='k', linestyle='--', lw=1, alpha=0.7)
+
+
+ax[2].plot(lat[lat_val], RS[8:].sum(axis=0)[lat_val], 'k-', label='Full Period')
+ax[2].plot(lat[lat_val], RSA[8:].sum(axis=0)[lat_val], 'r-', lw=1, alpha=0.7, label='Active Sun')
+ax[2].plot(lat[lat_val], RSQ[8:].sum(axis=0)[lat_val], 'b-', lw=1, alpha=0.7, label='Quiet Sun')
+
+
+# plt.grid(True, linestyle='--', alpha=0.5)
+ax[2].set_xlim(-90, 90)
+ax[2].set_xticks(np.arange(-90, 91, 45))
+# ax[2].set_xlabel('Latitude', fontsize=14)
+# ax[2].set_ylabel('$Q^{\\rm modes}$ [m$^2$s$^{-2}$]', fontsize=14)
+ax[2].axvline(0, color='k', linestyle='--', lw=1, alpha=0.7)
+ax[2].axhline(0, color='k', linestyle='--', lw=1, alpha=0.7)
+# ax[2].text(0.98, 0.9, '$6 \\leq m \\leq 13$', transform=ax[2].transAxes, ha='right', va='top', fontsize=14, bbox=dict(boxstyle='round', facecolor='none', alpha=0))
+
+number = ['HL modes', 'ER modes, $m=3,4,5$', 'ER modes, $6 \\leq m \\leq 13$']
+for i, a in enumerate(ax):
+    a.set_xlabel('Latitude', fontsize=14)
+    a.tick_params(which='both', direction='out', labelsize=14)
+    a.tick_params(axis='both', which='major',  length=7)
+    a.tick_params(which='minor', axis='both', length=4)
+    a.tick_params(top=False, which='both')
+    a.xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel0))
+    a.yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+    # a.legend(framealpha=1, edgecolor='none', loc='lower right', borderpad=0)
+    a.title.set_text(f'{number[i]}')
+
+
+if save_fig:
+    plt.savefig('/scratch/seismo/mandowara/2025_07/rs_sum.png', bbox_inches='tight', dpi=300)
 
 # %%  ### for figure:{f:rs_allto} __v2
 from matplotlib.colors import LinearSegmentedColormap, SymLogNorm

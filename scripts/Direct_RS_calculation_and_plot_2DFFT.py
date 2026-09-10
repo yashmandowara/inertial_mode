@@ -539,7 +539,7 @@ mask = (FREQ_SH>lower_limit[None]) & (FREQ_SH<upper_limit[None])
 v_tot = rs_sh[:,r_idx,:,m]
 
 
-fig, ax = plt.subplots(figsize=(8,4))
+fig, ax = plt.subplots(figsize=(6,3))
 bin_f = 4
 v_bin = bin__1d(v_tot, freq_sh, bin_f)[0]
 freq_bin = bin__1d(v_tot, freq_sh, bin_f)[1]
@@ -563,14 +563,14 @@ ax.yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 ax.set_xlabel('Frequency, $\\nu$ [nHz]')
 
-ax.annotate('', xy=(np.mean([lower_limit[0], upper_limit[0]]), 95), xytext=(np.mean([lower_limit[0], upper_limit[0]]), 105),arrowprops=dict(arrowstyle='-[, widthB=2.6, lengthB=0.5', lw=1.5, color='r'), annotation_clip=False)
+ax.annotate('', xy=(np.mean([lower_limit[0], upper_limit[0]]), 95), xytext=(np.mean([lower_limit[0], upper_limit[0]]), 105),arrowprops=dict(arrowstyle='-[, widthB=2, lengthB=0.5', lw=1.5, color='r'), annotation_clip=False)
 ax.text(np.mean([lower_limit[0], upper_limit[0]]), 110, r'$Q^\mathrm{masked}(\theta, m, \nu)$', fontsize=15, ha='center', color='r')
 
 lat30 = np.argmin(np.abs(lat - 30))
-ax.annotate('Leakage\nfrom $m=1$', xy=(rot_mu[lat30], 30), xytext=(350, 60),arrowprops=dict(arrowstyle='->', lw=1.5, color='k'), annotation_clip=False)
-ax.annotate('Leakage\nfrom $m=3$', xy=(rot_md[lat30], 30), xytext=(350, 99),arrowprops=dict(arrowstyle='->', lw=1.5, color='k'), annotation_clip=False)
+ax.annotate('Leakage\nfrom $m=1$', xy=(rot_mu[lat30], 30), xytext=(275, 60),arrowprops=dict(arrowstyle='->', lw=1.5, color='k'), annotation_clip=False)
+ax.annotate('Leakage\nfrom $m=3$', xy=(rot_md[lat30], 30), xytext=(275, 99),arrowprops=dict(arrowstyle='->', lw=1.5, color='k'), annotation_clip=False)
 
-ax.annotate(r'$m(\Omega-\Omega_\mathrm{Carr})/2\pi$', xy=(rot_m[lat30], -30), xytext=(200, -75),arrowprops=dict(arrowstyle='->', lw=1.5, color='k'), annotation_clip=False)
+ax.annotate(r'$m(\Omega-\Omega_\mathrm{Carr})/2\pi$', xy=(rot_m[lat30], -30), xytext=(160, -75),arrowprops=dict(arrowstyle='->', lw=1.5, color='k'), annotation_clip=False)
 
 # ax.annotate('Leakage of\n$m=1$ HL+ mode', xy=(-500, 75), xytext=(350, 99),arrowprops=dict(arrowstyle='->', lw=1, color='k'), annotation_clip=False)
 

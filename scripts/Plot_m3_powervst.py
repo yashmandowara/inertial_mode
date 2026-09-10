@@ -133,7 +133,7 @@ fup_sh_m1 = abs(fup_sh[:,r_idx,:,1])**2 * u_factor
 
 freq_filt_m1 = (freq_sh >= -88.6-17) & (freq_sh <= -88.6+17)
 
-im = ax.pcolormesh(freq_sh[freq_filt_m1], lat, fup_sh_m1.T[:,freq_filt_m1], shading='auto', cmap='Greys', vmin=0, vmax=1, rasterized=True)
+im = ax.pcolormesh(freq_sh[freq_filt_m1], lat, fup_sh_m1.T[:,freq_filt_m1], shading='auto', cmap='Greys', vmin=0, vmax=4, rasterized=True)
 plt.colorbar(im, ax=ax, pad=0.01, label='$u_\\phi$ power [m$^2$s$^{-2}$nHz$^{-1}$]')
 
 
@@ -205,6 +205,26 @@ gl.ylocator = mticker.FixedLocator([-60, -30, 0, 30, 60])
 
 plt.colorbar(mesh, label='$v_\\phi$ [m/s]', pad=0.1, orientation='horizontal')
 plt.savefig('/scratch/seismo/mandowara/2025_07/eigenfunction_m1_sm.png', bbox_inches='tight', dpi=300)
+
+# %%
+
+fig, ax = plt.subplots(1, 3, figsize=(8, 3), sharex=True)
+for i, k in enumerate([1, 6, 13]):
+    data_sm = np.load(f'/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_{k}.npz')
+    ax[i].axhline(0, color='k', linestyle='-', lw=1)
+    ax[i].axvline(0, color='k', linestyle='-', lw=1)
+    ax[i].axvline(data_sm['crit_lat'], color='magenta', linestyle='--', lw=1)
+    ax[i].axvline(-data_sm['crit_lat'], color='magenta', linestyle='--', lw=1)
+    ax[i].plot(data_sm['lat'], data_sm['rs'], 'r-')
+    ax[i].set_xlabel('Latitude [deg]')
+    ax[i].set_xlim(-90, 90)
+    ax[i].set_xticks(np.arange(-90, 91, 45))
+
+ax[0].set_ylabel('Reynolds stress [m$^2$/s$^2$]')
+plt.tight_layout()
+plt.savefig(f'/scratch/seismo/mandowara/2025_07/rs_m.png', bbox_inches='tight', dpi=300)
+
+
 
 # %%
 ac_type = 'old'
@@ -408,6 +428,19 @@ while (True):
     j += 1
 
 n_cm = np.array(n_cm)
+
+# %%
+
+plt.figure(figsize=(5,2))
+plt.plot(t_ss, n_ss, 'k-')
+plt.xlim(t.min(), t.max())
+plt.ylim(0, 200)
+plt.axvline(t[6*dt], color='b', linestyle='-')
+plt.axvline(t[6*dt+DT], color='b', linestyle='-')
+plt.axvline(t[11*dt], color='r', linestyle='-')
+plt.axvline(t[11*dt+DT], color='r', linestyle='-')
+plt.xticks(np.arange(2015, 2026, 5))
+plt.xlabel('Time [year]')
 
 # %%
 
