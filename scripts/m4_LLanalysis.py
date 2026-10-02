@@ -16,7 +16,7 @@ plt.rcParams['ytick.right'] = True
 
 # %%
 
-f_ss = pd.read_csv('/data/seismo/mandowara/ext_data/SN_m_tot_V2.0.csv', delimiter=';', header=None)
+f_ss = pd.read_csv(f'{EXT_DATA_FOLDER}/SN_m_tot_V2.0.csv', delimiter=';', header=None)
 t_ss = np.asarray(f_ss[2])
 n_ss = np.asarray(f_ss[3])
 

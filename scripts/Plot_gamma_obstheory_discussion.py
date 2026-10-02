@@ -19,7 +19,7 @@ plt.rcParams['ytick.right'] = True
 
 # %%
 
-ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/*.npz')
+ffiles = glob.glob(f'{EF_DIR}/*.npz')
 this_eq_m = []
 this_eq_nu = []
 this_eq_gamma = []
@@ -75,6 +75,6 @@ plt.xticks(this_eq_m)
 plt.gca().tick_params(which='minor', bottom=False, top=False)
 # plt.gca().tick_params(which='major', axis='both',)
 
-plt.savefig('/scratch/seismo/mandowara/2025_07/gamma_m.pdf', dpi=100, bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/gamma_m.pdf', dpi=100, bbox_inches='tight')
 plt.show()
 # %%

@@ -10,7 +10,6 @@ import pandas as pd
 from inertial_mode.config import RAW_FOLDER_fd15, MAIN_FOLDER_fd15
 from inertial_mode.post_processing import relate_lon
 
-MAIN_FOLDER_fd15 = '/scratch/seismo/mandowara/HMIRDA15'
 loc_file_loc = MAIN_FOLDER_fd15 + '/hmi15_locs.txt'
 cmlon_file = MAIN_FOLDER_fd15 + '/cmlon.txt'
 timestep_file = MAIN_FOLDER_fd15 + '/timestep.txt'
@@ -229,7 +228,7 @@ rdvgrids['lons_stony'] = loncm
 rdvgrids['lons_carr'] = lonhg
 
 # save grid information
-outfile = open('/scratch/seismo/mandowara/HMIRDA15/metadata.pickle', 'wb')
+outfile = open(f'{MAIN_FOLDER_fd15}/metadata.pickle', 'wb')
 pickle.dump(rdvgrids, outfile)
 outfile.close()
 
@@ -255,14 +254,13 @@ import pickle
 from scipy.optimize import least_squares
 
 # # import custom packages
-# sys.path.insert(0, '/data/seismo/zhichao/codes/pypkg')
 # from zclpy3.Proxauf.pipeutils_zhichao import relate_lon
 
 tile_size = 15
 # first_timestep_rdv = [2096,240]
 # last_timestep_rdv = [2234,15]
-path_data_in = '/scratch/seismo/mandowara/HMIRDA15'
-path_data_out = '/scratch/seismo/mandowara/HMIRDA15'
+path_data_in = f'{MAIN_FOLDER_fd15}'
+path_data_out = f'{MAIN_FOLDER_fd15}'
 
 nt_cr = int(360 // tile_size)
 
@@ -404,8 +402,8 @@ from scipy.interpolate import interp1d
 tile_size = 15
 # first_timestep_rdv = [2096,240]
 # last_timestep_rdv = [2234,15]
-path_data_in = '/scratch/seismo/mandowara/HMIRDA15'
-path_data_out = '/scratch/seismo/mandowara/HMIRDA15'
+path_data_in = f'{MAIN_FOLDER_fd15}'
+path_data_out = f'{MAIN_FOLDER_fd15}'
 
 # -----------------------------------------------
 

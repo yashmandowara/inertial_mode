@@ -1,10 +1,11 @@
 # %%
 import numpy as np
 from inertial_mode import *
+from astropy.io import fits
 # import matplotlib.pyplot as plt
 import glob, os
 
-infile = '/data/seismo/zhichao/codes/proj_drot/dwnld-globalhs/output/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits'
+infile = f'{GLOBAL_HS_FITS}'
 hdus = fits.open(infile)
 om = np.nanmean(hdus['rot_nHz'].data,axis=0)  # one hemisphere [nHz], dimensions: [t,r,lat]
 err = np.nanmean(hdus['err'].data, axis=0)
@@ -14,9 +15,9 @@ r_dr = hdus['rmesh'].data['r'] # [Rsun]
 r_index = np.argmin(np.abs(r_dr - 1))
 
 # %%
-## '/scratch/seismo/mandowara/2025_07/sff_old_unsym'
-## '/scratch/seismo/mandowara/2025_07/sff_old'
-folder = '/scratch/seismo/mandowara/2025_07/sff_old'
+## f'{SFF_UNSYM_DIR}'
+## f'{SFF_DIR}'
+folder = f'{SFF_DIR}'
 ffiles = glob.glob(folder + '/hmi_rda_05_new_300*.npz')
 ffiles = sorted(ffiles, key=os.path.getmtime)
 # ffiles = ffiles[-5:] + ffiles[:-5] ##temporary fix to move last 5 files to top
@@ -84,7 +85,7 @@ for j in range(len(ffiles)):
             y_1d = '$P_{\\phi}^-$ $60\\degree\\leq|90\\degree-\\theta|\\leq 75\\degree$'
     lat_val = abs(lat) <= 85
     l_cutoff = 25
-    up_sm, ut_sm, up_err_r, up_err_i, ut_err_r, ut_err_i, rs, rs_err, l_arr, fl_up, fl_ut, fl_rs, mask = project_onto_legendre_yash_rs(up_ef[-1], ut_ef[-1], lat, symmetryuphi=sym_p, num_samples=1000, l_cutoff=l_cutoff)
+    up_sm, ut_sm, up_err_r, up_err_i, ut_err_r, ut_err_i, rs, rs_err, l_arr, fl_up, fl_ut, fl_rs, mask = project_onto_legendre_rs(up_ef[-1], ut_ef[-1], lat, symmetryuphi=sym_p, num_samples=1000, l_cutoff=l_cutoff)
     up_sm, ut_sm = up_sm[None], ut_sm[None]
     up_sm[:,~lat_val], ut_sm[:,~lat_val], rs[~lat_val] = 0, 0, 0
     up_err_i[~lat_val], ut_err_i[~lat_val], up_err_r[~lat_val], ut_err_r[~lat_val], rs_err[~lat_val] = 0, 0, 0, 0, 0
@@ -94,7 +95,7 @@ for j in range(len(ffiles)):
     rs_1d = np.nanmean(rs_2d, axis=(0,-1))
 
     ### active
-    upa_sm, uta_sm, upa_err_r, upa_err_i, uta_err_r, uta_err_i, rsa, rsa_err, la_arr, fla_up, fla_ut, fla_rs, maska = project_onto_legendre_yash_rs(up_efa[-1], ut_efa[-1], lat, symmetryuphi=sym_p, num_samples=1000, l_cutoff=l_cutoff)
+    upa_sm, uta_sm, upa_err_r, upa_err_i, uta_err_r, uta_err_i, rsa, rsa_err, la_arr, fla_up, fla_ut, fla_rs, maska = project_onto_legendre_rs(up_efa[-1], ut_efa[-1], lat, symmetryuphi=sym_p, num_samples=1000, l_cutoff=l_cutoff)
     upa_sm, uta_sm = upa_sm[None], uta_sm[None]
     upa_sm[:,~lat_val], uta_sm[:,~lat_val], rsa[~lat_val] = 0, 0, 0
     upa_err_i[~lat_val], uta_err_i[~lat_val], upa_err_r[~lat_val], uta_err_r[~lat_val], rsa_err[~lat_val] = 0, 0, 0, 0, 0
@@ -103,7 +104,7 @@ for j in range(len(ffiles)):
     rsa_2d = uta_sm2d*upa_sm2d
 
     ### quiet
-    upq_sm, utq_sm, upq_err_r, upq_err_i, utq_err_r, utq_err_i, rsq, rsq_err, lq_arr, flq_up, flq_ut, flq_rs, maskq = project_onto_legendre_yash_rs(up_efq[-1], ut_efq[-1], lat, symmetryuphi=sym_p, num_samples=1000, l_cutoff=l_cutoff)
+    upq_sm, utq_sm, upq_err_r, upq_err_i, utq_err_r, utq_err_i, rsq, rsq_err, lq_arr, flq_up, flq_ut, flq_rs, maskq = project_onto_legendre_rs(up_efq[-1], ut_efq[-1], lat, symmetryuphi=sym_p, num_samples=1000, l_cutoff=l_cutoff)
     upq_sm, utq_sm = upq_sm[None], utq_sm[None]
     upq_sm[:,~lat_val], utq_sm[:,~lat_val], rsq[~lat_val] = 0, 0, 0
     upq_err_i[~lat_val], utq_err_i[~lat_val], upq_err_r[~lat_val], utq_err_r[~lat_val], rsq_err[~lat_val] = 0, 0, 0, 0, 0
@@ -115,13 +116,13 @@ for j in range(len(ffiles)):
     ut_mavg = []
     rs_mavg = []
     for i in range(len(data['up_all_mavg'])):
-        a,b,_,_,_,_,c = project_onto_legendre_yash_rs(data['up_all_mavg'][i,-1], data['ut_all_mavg'][i,-1], lat, symmetryuphi=sym_p, num_samples=1000, l_cutoff=l_cutoff)[:7]
+        a,b,_,_,_,_,c = project_onto_legendre_rs(data['up_all_mavg'][i,-1], data['ut_all_mavg'][i,-1], lat, symmetryuphi=sym_p, num_samples=1000, l_cutoff=l_cutoff)[:7]
         up_mavg.append(a)
         ut_mavg.append(b)
         rs_mavg.append(c)
         # up_mavg.append(data['up_all_mavg'][i,-1])
         # ut_mavg.append(data['ut_all_mavg'][i,-1])
-        # rs_mavg.append(project_onto_legendre_yash_rs(data['up_all_mavg'][i,-1], data['ut_all_mavg'][i,-1], lat, symmetryuphi=sym_p, num_samples=1000, l_cutoff=l_cutoff)[6])
+        # rs_mavg.append(project_onto_legendre_rs(data['up_all_mavg'][i,-1], data['ut_all_mavg'][i,-1], lat, symmetryuphi=sym_p, num_samples=1000, l_cutoff=l_cutoff)[6])
 
     rs_mavg = np.array(rs_mavg)
 

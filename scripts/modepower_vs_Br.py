@@ -54,7 +54,7 @@ def imshow1(ax, img, h):
 
 clim = (-10,10)
 
-infile = '/scratch/seismo/mandowara/dwn/data/Br_reduced.fits'
+infile = f'{DWN_DATA_FOLDER}/Br_reduced.fits'
 hdus = fits.open(infile)
 
 cdelt1_orig = 27.2753/3600
@@ -91,7 +91,7 @@ freq = calculate_frequency(nt, dtt)
 freq_sh = np.fft.fftshift(freq)
 dfreq = abs(freq[1] - freq[0])
 
-ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/hmi_rda_05_new_300*.npz')
+ffiles = glob.glob(f'{SFF_DIR}/hmi_rda_05_new_300*.npz')
 ffiles = sorted(ffiles, key=os.path.getmtime)
 print(ffiles[0], '\n', np.load(ffiles[0]).files)
 
@@ -194,7 +194,7 @@ axs[2].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 axs[2].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 
 plt.tight_layout()
-fig.savefig('/scratch/seismo/mandowara/2025_07/modepower&RS_fromSVD_vs_Br.pdf', bbox_inches='tight')
+fig.savefig(f'{FIG_DIR}/modepower&RS_fromSVD_vs_Br.pdf', bbox_inches='tight')
 plt.show()
 
 # %%
@@ -231,7 +231,7 @@ axs[2].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 axs[2].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 
 plt.tight_layout()
-fig.savefig('/scratch/seismo/mandowara/2025_07/modepower&RS_fromSVD_vs_Br_antisym.pdf', bbox_inches='tight')
+fig.savefig(f'{FIG_DIR}/modepower&RS_fromSVD_vs_Br_antisym.pdf', bbox_inches='tight')
 plt.show()
 
 # %%

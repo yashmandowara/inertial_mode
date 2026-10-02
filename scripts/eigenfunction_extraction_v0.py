@@ -20,7 +20,7 @@ u_factor = 2e-9 * dtt / (nt * nlon * nlon)
 
 # %%
 ## high res diffrot profile for critical latitude
-infile = '/data/seismo/zhichao/codes/proj_drot/dwnld-globalhs/output/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits'
+infile = f'{GLOBAL_HS_FITS}'
 hdus = fits.open(infile)
 om = np.nanmean(hdus['rot_nHz'].data,axis=0)  # one hemisphere [nHz], dimensions: [t,r,lat]
 err = np.nanmean(hdus['err'].data, axis=0)
@@ -234,7 +234,7 @@ for jj in range(len(M)):
     ut_efq, eft_arrq = project_time_dependence(fut_q, freq_filt_idx_q, td_q, m)
     rs_q = (up_efq.real * ut_efq.real + up_efq.imag * ut_efq.imag)/2
 
-    ffname = f'/scratch/seismo/mandowara/2025_07/sff_old/{dataset}_{m}_{comp}_{np.round(nu0)}.npz'
+    ffname = f'{SFF_DIR}/{dataset}_{m}_{comp}_{np.round(nu0)}.npz'
     np.savez(ffname,
         up_ef=up_ef, ut_ef=ut_ef, lat=lat, lon=lon, rs=rs, lat_lims=lat_lims, efp_arr=efp_arr, eft_arr=eft_arr,
         up_all_ind=up_all_ind, ut_all_ind=ut_all_ind, rs_all_ind=rs_all_ind, t_cm_ind=t_cm_ind,
@@ -252,7 +252,7 @@ for jj in range(len(M)):
 
 # %%
 # LEKSHMI NEWDATA
-# np.load('/data/seismo/zhichao/codes/lekshmi/GONG_RD_syst_corrected_2001to2024_Cr.npz').files
+# np.load(f'{LEKSHMI_CODES}/GONG_RD_syst_corrected_2001to2024_Cr.npz').files
 
 # %%
 # # ef extraction crit lat and other modes
@@ -359,7 +359,7 @@ for jj in range(len(M)):
 #         t_cm.append((t[j*dt]+t[j*dt+DT])/2.)
 #         j = j+1
 
-#     np.savez(f'/scratch/seismo/mandowara/2025_06/mc_old2/{dataset}_{m}_{lat_lims}_{comp}_{np.round(nu0)}.npz',
+#     np.savez(f'{MC_DIR}/{dataset}_{m}_{lat_lims}_{comp}_{np.round(nu0)}.npz',
 #         up_ef=up_ef, ut_ef=ut_ef, uv_ef=uv_ef, ud_ef=ud_ef, lat=lat, lon=lon, rs=rs, kh=kh,
 #         err_pr=err_pr, err_tr=err_tr, err_pi=err_pi, err_ti=err_ti, err_rs=err_rs,
 #         err_vr=err_vr, err_dr=err_dr, err_vi=err_vi, err_di=err_di, err_kh=err_kh,
@@ -470,7 +470,7 @@ for jj in range(len(M)):
 #         t_cm.append((t[j*dt]+t[j*dt+DT])/2.)
 #         j = j+1
 
-#     np.savez(f'/scratch/seismo/mandowara/2025_06/mc_old2/{dataset}_{m}_{comp}_{np.round(nu0)}.npz',
+#     np.savez(f'{MC_DIR}/{dataset}_{m}_{comp}_{np.round(nu0)}.npz',
 #         up_ef=up_ef, ut_ef=ut_ef, uv_ef=uv_ef, ud_ef=ud_ef, lat=lat, lon=lon, rs=rs, kh=kh,
 #         err_pr=err_pr, err_tr=err_tr, err_pi=err_pi, err_ti=err_ti, err_rs=err_rs,
 #         err_vr=err_vr, err_dr=err_dr, err_vi=err_vi, err_di=err_di, err_kh=err_kh,

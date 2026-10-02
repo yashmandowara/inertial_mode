@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "inertial_mode: analysis pipeline for solar inertial modes from ring-diagram flow maps"
+type: software
+authors:
+  - family-names: Mandowara
+    given-names: Yash
+# TODO: fill these in once the accompanying paper is out, then GitHub will
+# render a "Cite this repository" button from this file.
+# version: 0.1
+# date-released: YYYY-MM-DD
+# doi: 10.xxxx/xxxxx
+# repository-code: https://github.com/<org>/<repo>
+# license: MIT
+#
+# preferred-citation:
+#   type: article
+#   title: "<paper title>"
+#   authors:
+#     - family-names: Mandowara
+#       given-names: Yash
+#   journal: "Astronomy & Astrophysics"
+#   year: 20XX
+#   doi: 10.xxxx/xxxxx

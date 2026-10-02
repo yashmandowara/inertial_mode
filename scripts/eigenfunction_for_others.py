@@ -1,15 +1,13 @@
-"""
-import sys
-sys.path.insert(0, '/data/seismo/mandowara/inertial_mode_git')
-"""
+"""Extract a single inertial-mode eigenfunction from ring-diagram flow maps.
 
-# %% [markdown]
-# # add sys.path
-# ```python
-# import sys
-# sys.path.insert(0, '/data/seismo/mandowara/inertial_mode_git')
-# ```
+Worked example / entry point for new users. Edit the parameter block marked
+``==> parameters <==`` below, then run::
 
+    python scripts/eigenfunction_for_others.py
+
+Requires the package to be installed (``pip install -e .``) and the flow-map
+data to be reachable; see docs/data.md.
+"""
 
 # %%
 import numpy as np
@@ -34,7 +32,7 @@ u_factor = 2e-9 * dtt / (nt * nlon * nlon)
 
 # %%
 ## high res diffrot profile for critical latitude
-infile = '/data/seismo/zhichao/codes/proj_drot/dwnld-globalhs/output/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2024.02.16.fits'
+infile = f'{GLOBAL_HS_FITS_2024}'
 hdus = fits.open(infile)
 om = np.nanmean(hdus['rot_nHz'].data,axis=0)  # one hemisphere [nHz], dimensions: [t,r,lat]
 err = np.nanmean(hdus['err'].data, axis=0)
@@ -67,7 +65,7 @@ filtr= 30   # frequency filter range, in nHz, DO NOT CHANGE
 nu0  = -180  # central frequency
 freq_filt = [nu0-filtr, nu0+filtr]
 freq_filt_idx = freq_filter(freq, freq_filt)
-fname = f'/scratch/seismo/mandowara/2025_06/others/{dataset}_{m}_{comp}_{np.round(nu0)}_{lat_lims[1]}.npz' # output file name
+fname = f'{OTHERS_DIR}/{dataset}_{m}_{comp}_{np.round(nu0)}_{lat_lims[1]}.npz' # output file name
 
 # selecting the spectra to focus on
 if   (comp=='t+') | (comp=='p-'):
@@ -125,7 +123,7 @@ ut_ef2d = get_eigenfunction_2d(ut_ef[r_idx], m ,lon)
 up_ef2d = get_eigenfunction_2d(up_ef[r_idx], m ,lon)
 qxy = np.mean(ut_ef2d * up_ef2d, axis=-1)
 
-vort, div = calculate_vort_and_div_shtns(up_ef2d[None,None], ut_ef2d[None,None], 90.-lat, lon, lmmax=30, mmax=30)
+vort, div = calculate_vort_and_div_shtns(up_ef2d[None,None], ut_ef2d[None,None], 90.-lat, lon, 30, 30)
 
 # save results
 np.savez(fname, up_ef=up_ef, ut_ef=ut_ef, lat=lat, lon=lon, qxy=qxy, time_dep=time_dep, s=singular_values, freq_bins=freq[freq_filt_idx], t=t, nu0=nu0, filtr=filtr, crit_lat=crit_lat, ut_ef2d=ut_ef2d, up_ef2d=up_ef2d, vort=vort, div=div)

@@ -47,7 +47,7 @@ loeptein18_eq_u = [np.nan]*len(loeptein18_eq_m)
 # plt.minorticks_on()
 
 # %%
-ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/*.npz')
+ffiles = glob.glob(f'{EF_DIR}/*.npz')
 this_eq_m = []
 this_eq_nu = []
 this_eq_gamma = []
@@ -201,8 +201,8 @@ handles = [
 ax[0].legend(handles=handles, labels=legends, loc='lower right', fontsize=12)
 
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/fig2.pdf', bbox_inches='tight')
-plt.savefig('/scratch/seismo/mandowara/2025_07/fig2.png', bbox_inches='tight', dpi=300)
+plt.savefig(f'{FIG_DIR}/fig2.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/fig2.png', bbox_inches='tight', dpi=300)
 plt.show()
 
 # %%
@@ -219,5 +219,5 @@ plt.xlabel('Azimuthal Order, $m$')
 plt.ylabel('Frequency, $\\nu$ [nHz]')
 ax.legend(loc='lower right', fontsize=12, framealpha=0, borderpad=0, edgecolor='none')
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/mode_crossing_m3.pdf', bbox_inches='tight')
-plt.savefig('/scratch/seismo/mandowara/2025_07/mode_crossing_m3.png', bbox_inches='tight', dpi=300)
+plt.savefig(f'{FIG_DIR}/mode_crossing_m3.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/mode_crossing_m3.png', bbox_inches='tight', dpi=300)

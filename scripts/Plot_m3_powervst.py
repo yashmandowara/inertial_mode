@@ -17,7 +17,7 @@ plt.rcParams['ytick.right'] = True
 
 # %%
 
-f_ss = pd.read_csv('/data/seismo/mandowara/ext_data/SN_m_tot_V2.0.csv', delimiter=';', header=None)
+f_ss = pd.read_csv(f'{EXT_DATA_FOLDER}/SN_m_tot_V2.0.csv', delimiter=';', header=None)
 t_ss = np.asarray(f_ss[2])
 n_ss = np.asarray(f_ss[3])
 
@@ -81,8 +81,8 @@ ax[1].set_title(r'$u_\phi\;(60^\circ\leq|\lambda|\leq 75^\circ)$', pad=10)
 plt.colorbar(im, ax=ax[1], pad=0.01, label='$u_\\phi$ power [m$^2$s$^{-2}$nHz$^{-1}$]')
 
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/powervsm.pdf', bbox_inches='tight')
-plt.savefig('/scratch/seismo/mandowara/2025_07/powervsm.png', bbox_inches='tight', dpi=300)
+plt.savefig(f'{FIG_DIR}/powervsm.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/powervsm.png', bbox_inches='tight', dpi=300)
 plt.show()
 
 # %%
@@ -116,7 +116,7 @@ for a in ax:
     a.axvline(-88.6+17, color='r', linestyle='-', alpha=0.7)
 
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/powervslat.png', bbox_inches='tight', dpi=300)
+plt.savefig(f'{FIG_DIR}/powervslat.png', bbox_inches='tight', dpi=300)
 
 # %%
 
@@ -142,11 +142,11 @@ ax.axvline(-88.6-17, color='r', linestyle='-', alpha=0.7)
 ax.axvline(-88.6+17, color='r', linestyle='-', alpha=0.7)
 
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/powervslat_filtered.png', bbox_inches='tight', dpi=300)
+plt.savefig(f'{FIG_DIR}/powervslat_filtered.png', bbox_inches='tight', dpi=300)
 
 # %%
 
-data_m1 = np.load('/scratch/seismo/mandowara/2025_07/sff_old/hmi_rda_05_new_300_1_hp-_-89.0.npz')
+data_m1 = np.load(f'{SFF_DIR}/hmi_rda_05_new_300_1_hp-_-89.0.npz')
 
 plt.figure(figsize=(3, 3))
 plt.plot(data_m1['s']**2/np.max(data_m1['s']**2), 'k.-', markersize=12)
@@ -156,7 +156,7 @@ plt.xlabel('Index')
 plt.title('Singular values of $u_\\phi$ (m=1)')
 plt.ylim(bottom=0)
 plt.xlim(-1, 11)
-plt.savefig('/scratch/seismo/mandowara/2025_07/singular_values.png', bbox_inches='tight', dpi=300)
+plt.savefig(f'{FIG_DIR}/singular_values.png', bbox_inches='tight', dpi=300)
 
 # %%
 import cartopy.crs as ccrs
@@ -172,7 +172,7 @@ projs = ccrs.Orthographic(central_longitude=180, central_latitude=45)
 # gl.ylocator = mticker.FixedLocator([-60, -30, 0, 30, 60])
 
 # plt.colorbar(mesh, label='$v_\\phi$ [m/s]', pad=0.1, orientation='horizontal')
-# plt.savefig('/scratch/seismo/mandowara/2025_07/eigenfunction_m1.png', bbox_inches='tight', dpi=300)
+# plt.savefig(f'{FIG_DIR}/eigenfunction_m1.png', bbox_inches='tight', dpi=300)
 
 fig, ax = plt.subplots(1, 1, figsize=(3, 3))
 plt.plot(lat, data_m1['up_ef'][-1].real, 'b-', label='$\\Re$')
@@ -181,11 +181,11 @@ plt.xlabel('Latitude [deg]')
 plt.ylabel('Eigenfunction [m/s]')
 plt.legend()
 plt.title('$v_\\phi$ eigenfunction (m=1)')
-plt.savefig('/scratch/seismo/mandowara/2025_07/eigenfunction_m1.png', bbox_inches='tight', dpi=300)
+plt.savefig(f'{FIG_DIR}/eigenfunction_m1.png', bbox_inches='tight', dpi=300)
 
 # %%
 
-data_m1_sm = np.load('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_1.npz')
+data_m1_sm = np.load(f'{EF_DIR}/k_1.npz')
 plt.figure(figsize=(3, 3))
 plt.plot(data_m1_sm['l_arr'][1::2], abs(data_m1_sm['fl_up'][1::2])**2/np.max(abs(data_m1_sm['fl_up'][1::2])**2), 'k.-', markersize=12)
 plt.axhline(0, color='k', linestyle='-', alpha=0.5)
@@ -193,7 +193,7 @@ plt.axvline(25, color='r', linestyle='--', alpha=0.5)
 plt.xlabel('$\\ell$')
 plt.ylabel('Normalized power')
 plt.title('Legendre coefficients of $v_\\phi$')
-plt.savefig('/scratch/seismo/mandowara/2025_07/legendre_coefficients_m1.png', bbox_inches='tight', dpi=300)
+plt.savefig(f'{FIG_DIR}/legendre_coefficients_m1.png', bbox_inches='tight', dpi=300)
 
 plt.figure(figsize=(3, 3))
 fig, ax = plt.subplots(1, 1, figsize=(3, 3), subplot_kw={'projection': projs})
@@ -204,13 +204,13 @@ gl.xlocator = plt.MultipleLocator(60)
 gl.ylocator = mticker.FixedLocator([-60, -30, 0, 30, 60])
 
 plt.colorbar(mesh, label='$v_\\phi$ [m/s]', pad=0.1, orientation='horizontal')
-plt.savefig('/scratch/seismo/mandowara/2025_07/eigenfunction_m1_sm.png', bbox_inches='tight', dpi=300)
+plt.savefig(f'{FIG_DIR}/eigenfunction_m1_sm.png', bbox_inches='tight', dpi=300)
 
 # %%
 
 fig, ax = plt.subplots(1, 3, figsize=(8, 3), sharex=True)
 for i, k in enumerate([1, 6, 13]):
-    data_sm = np.load(f'/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_{k}.npz')
+    data_sm = np.load(f'{EF_DIR}/k_{k}.npz')
     ax[i].axhline(0, color='k', linestyle='-', lw=1)
     ax[i].axvline(0, color='k', linestyle='-', lw=1)
     ax[i].axvline(data_sm['crit_lat'], color='magenta', linestyle='--', lw=1)
@@ -222,7 +222,7 @@ for i, k in enumerate([1, 6, 13]):
 
 ax[0].set_ylabel('Reynolds stress [m$^2$/s$^2$]')
 plt.tight_layout()
-plt.savefig(f'/scratch/seismo/mandowara/2025_07/rs_m.png', bbox_inches='tight', dpi=300)
+plt.savefig(f'{FIG_DIR}/rs_m.png', bbox_inches='tight', dpi=300)
 
 
 
@@ -295,25 +295,25 @@ ax[1].set_xlabel(r'Frequency, $\nu$ [nHz]', fontsize=14)
 ax[1].legend(fontsize=14, framealpha=1)
 
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/vort_1Dpower.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/vort_1Dpower.pdf', bbox_inches='tight')
 plt.show()
 
 # %%
 
-data = np.load('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_1.npz')
+data = np.load(f'{EF_DIR}/k_1.npz')
 freq_m1 = [data['nu0']-2*data['gamma'], data['nu0']+2*data['gamma']]
-data = np.load('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_4.npz')
+data = np.load(f'{EF_DIR}/k_4.npz')
 freq_m2 = [data['nu0']-2*data['gamma'], data['nu0']+2*data['gamma']]
-data = np.load('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_6.npz')
+data = np.load(f'{EF_DIR}/k_6.npz')
 freq_m3 = [data['nu0']-2*data['gamma'], data['nu0']+2*data['gamma']]
-data = np.load('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_11.npz')
+data = np.load(f'{EF_DIR}/k_11.npz')
 freq_m8 = [data['nu0']-2*data['gamma'], data['nu0']+2*data['gamma']]
 
-data_m1o = np.load('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_2.npz')
+data_m1o = np.load(f'{EF_DIR}/k_2.npz')
 freq_m1o = [data_m1o['nu0']-2*data_m1o['gamma'], data_m1o['nu0']+2*data_m1o['gamma']]
-data_m2o = np.load('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_3.npz')
+data_m2o = np.load(f'{EF_DIR}/k_3.npz')
 freq_m2o = [data_m2o['nu0']-2*data_m2o['gamma'], data_m2o['nu0']+2*data_m2o['gamma']]
-data_m3o = np.load('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_5.npz')
+data_m3o = np.load(f'{EF_DIR}/k_5.npz')
 freq_m3o = [data_m3o['nu0']-2*data_m3o['gamma'], data_m3o['nu0']+2*data_m3o['gamma']]
 
 
@@ -445,7 +445,7 @@ plt.xlabel('Time [year]')
 # %%
 
 # import glob, os
-# ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/hmi_rda_05_new_300*.npz')
+# ffiles = glob.glob(f'{SFF_DIR}/hmi_rda_05_new_300*.npz')
 # ffiles = sorted(ffiles, key=os.path.getmtime)
 # # ffiles = ffiles[-5:] + ffiles[:-5] ##temporary fix to move last 5 files to top
 # print(ffiles[0], '\n', np.load(ffiles[0]).files)
@@ -504,8 +504,8 @@ ax[1].set_xlim(t.min(), t.max())
 ax[1].set_xlabel('Year')
 ax[1].set_xticks(np.arange(2011, 2025+1, 4))
 
-plt.savefig('/scratch/seismo/mandowara/2025_07/m3_powervst_o.pdf', bbox_inches='tight')
-plt.savefig('/scratch/seismo/mandowara/2025_07/m3_powervst_o.png', bbox_inches='tight', dpi=300)
+plt.savefig(f'{FIG_DIR}/m3_powervst_o.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/m3_powervst_o.png', bbox_inches='tight', dpi=300)
 # %% ## ALL together
 
 fig, ax = plt.subplots(nrows=1, ncols=1, figsize=(6, 6), sharex=True, sharey=True)
@@ -543,5 +543,5 @@ ax2.tick_params(axis='both', which='minor', direction='out', length=4)
 ax.set_title(r'$E^\pm_m$ for $1\leq m\leq 3$ modes, $60^\circ\leq|\lambda|\leq 75^\circ$', pad=15)
 
 
-# plt.savefig('/scratch/seismo/mandowara/2025_07/m3_powervst_o1.pdf', bbox_inches='tight')
+# plt.savefig(f'{FIG_DIR}/m3_powervst_o1.pdf', bbox_inches='tight')
 # %%

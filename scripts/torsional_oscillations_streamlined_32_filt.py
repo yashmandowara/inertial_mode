@@ -39,14 +39,6 @@ plt.rcParams['ytick.minor.visible'] = True
 plt.rcParams['xtick.top'] = True
 plt.rcParams['ytick.right'] = True
 
-def gaussian_filter_nan(data, sigma, axes):
-    data_nan = np.isnan(data)
-    data[data_nan] = 0
-    filtered_data = gaussian_filter(data, sigma=sigma, axes=axes)
-    norm = gaussian_filter((~data_nan).astype(float), sigma=sigma, axes=axes)
-    filtered_data[norm>0] /= norm[norm>0]
-    filtered_data[norm==0] = np.nan
-    return filtered_data
 # %%
 
 r_idx = -1
@@ -60,7 +52,7 @@ lat_val = abs(lat)<=85.
 
 # %%
 
-infile = '/data/seismo/zhichao/codes/proj_drot/dwnld-globalhs/output/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits'
+infile = f'{GLOBAL_HS_FITS}'
 hdus = fits.open(infile)
 om = np.nanmean(hdus['rot_nHz'].data,axis=0)  # one hemisphere [nHz], dimensions: [t,r,lat]
 err = np.nanmean(hdus['err'].data, axis=0)
@@ -98,18 +90,18 @@ dom_var = np.gradient(om_varsm, tmesh_years*365.25*86400, axis=0, edge_order=2) 
 ### butterfly diagram
 ## Data from yuto
 
-npz = np.load('/data/seismo/mandowara/ext_data/bfly_smoothed.npz')
+npz = np.load(f'{EXT_DATA_FOLDER}/bfly_smoothed.npz')
 year = npz['arr_0']
 latdeg = npz['arr_1']
 bfly = npz['arr_2']
 
 # %%
 
-ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/*.npz')
+ffiles = glob.glob(f'{EF_DIR}/*.npz')
 RS = 0
 Rsun = 6.96e8  # radius of the sun in meters
 
-ffiles_og = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/*.npz')
+ffiles_og = glob.glob(f'{SFF_DIR}/*.npz')
 
 for f in ffiles:
     data = np.load(f)
@@ -231,7 +223,7 @@ axs[3].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 axs[3].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/RS_derivative_22_filt.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/RS_derivative_22_filt.pdf', bbox_inches='tight')
 plt.show()
 
 # %%
@@ -319,7 +311,7 @@ axs[4].yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 axs[4].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/zonalFlows_vs_RS_GH32_filt.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/zonalFlows_vs_RS_GH32_filt.pdf', bbox_inches='tight')
 plt.show()
 
 # %%

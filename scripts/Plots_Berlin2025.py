@@ -259,7 +259,7 @@ def plot_sphere_1(vort, lat, lon, m, nu, lat_val, _vm=1e-8, save=False):
 # RS, RS_err = [], []
 fig, ax = plt.subplots(ncols=4, nrows=1, figsize=(15,4), sharex=True)
 for k,_vm,j in zip([1,3,6,11], [8,4,1.5,2], range(4)):
-    ffiles = f'/scratch/seismo/mandowara/2025_07/sff_old/_ef_pp_v1/k_{k}.npz'
+    ffiles = f'{EF_DIR_V1}/k_{k}.npz'
     data = np.load(ffiles)
     crit_lat = data['crit_lat']
     lat = data['lat']
@@ -286,7 +286,7 @@ for k,_vm,j in zip([1,3,6,11], [8,4,1.5,2], range(4)):
     plt.tight_layout()
 
 # %%
-ffiles = '/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_13.npz'
+ffiles = f'{EF_DIR}/k_13.npz'
 data = np.load(ffiles)
 l = data['lq_ut'][::2]
 mask = data['mask_ut'][::2]

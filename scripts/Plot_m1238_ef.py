@@ -16,7 +16,7 @@ plt.rcParams['ytick.minor.visible'] = True
 plt.rcParams['xtick.top'] = True
 plt.rcParams['ytick.right'] = True
 
-ffiles = [f'/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_{f}.npz' for f in [1, 4, 6, 11]]
+ffiles = [f'{EF_DIR}/k_{f}.npz' for f in [1, 4, 6, 11]]
 
 # %%
 
@@ -117,7 +117,7 @@ axs[0, 0].set_title(r'$2010-25$', pad=10, fontsize=14)
 axs[0, 1].set_title(r'$2012-14$', pad=10, fontsize=14)
 axs[0, 2].set_title(r'$2018-20$', pad=10, fontsize=14)
 
-plt.savefig('/scratch/seismo/mandowara/2025_07/ef_m1238.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/ef_m1238.pdf', bbox_inches='tight')
 
 # %%
 
@@ -218,11 +218,11 @@ plt.savefig('/scratch/seismo/mandowara/2025_07/ef_m1238.pdf', bbox_inches='tight
 # axs[0, 1].set_title(r'$2012-14$', pad=10, fontsize=14)
 # axs[0, 2].set_title(r'$2018-20$', pad=10, fontsize=14)
 
-# plt.savefig('/scratch/seismo/mandowara/2025_07/efdiv_m1238.pdf', bbox_inches='tight')
+# plt.savefig(f'{FIG_DIR}/efdiv_m1238.pdf', bbox_inches='tight')
 # %%
 
 
-ffiles6 = [f'/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_{f}.npz' for f in [1, 4, 6, 2, 3, 5]]
+ffiles6 = [f'{EF_DIR}/k_{f}.npz' for f in [1, 4, 6, 2, 3, 5]]
 
 lmax = 30
 fig, ax = plt.subplots(2, 3, figsize=(8, 8), subplot_kw={'projection': ccrs.Orthographic(central_longitude=0, central_latitude=60)}, constrained_layout=True)
@@ -277,7 +277,7 @@ for i in np.arange(len(ax)):
     cb = plt.colorbar(im, ax=ax[i], shrink=0.9, orientation='horizontal', location='top')
     cb.set_label(f'$m={m}$ {modetype}\n$\\nu={np.round(nu0,1)}$ nHz'+'\n'+f"$\\zeta'$ [$10^{{{int(_scale)}}}$ s$^{{-1}}$]", labelpad=5, fontsize=17)
 
-plt.savefig('/scratch/seismo/mandowara/2025_07/ef_m123x2.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/ef_m123x2.pdf', bbox_inches='tight')
 
 # %%
 
@@ -336,6 +336,6 @@ ax.streamplot(lon, lat[lat_streamplot], up_sm2d[-1,lat_streamplot], -ut_sm2d[-1,
 cb = plt.colorbar(im, ax=ax, shrink=0.9, orientation='horizontal', location='top')
 cb.set_label(f'$m={m}$ Equatorial Rossby mode\n $\\nu={np.round(nu0,1)}$ nHz'+'\n'+f"$\\zeta$ [$10^{{{int(_scale)}}}$ s$^{{-1}}$]", labelpad=5, fontsize=17)
 
-plt.savefig('/scratch/seismo/mandowara/2025_07/ef_m3_outro.png', bbox_inches='tight', dpi=300)
+plt.savefig(f'{FIG_DIR}/ef_m3_outro.png', bbox_inches='tight', dpi=300)
 
 # %%

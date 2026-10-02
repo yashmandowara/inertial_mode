@@ -10,43 +10,6 @@ from matplotlib.colors import LinearSegmentedColormap
 from scipy.interpolate import CubicSpline
 from scipy.interpolate import RegularGridInterpolator as RGI
 
-def bin_2d(v, lat, lat_val, freq, bin_f):
-    # Bin v by 3 in latitude and bin_f in frequency
-    lat = lat[lat_val]
-    v = v[:, lat_val]
-    n = len(lat)
-    nf = len(freq)
-    lat_bin = np.reshape(lat, (-1,3)).mean(axis=1)
-    freq_bin = np.reshape(freq[:bin_f*(nf//bin_f)], (-1,bin_f)).mean(axis=1)
-
-    v_bin_lat = np.zeros((v.shape[0], len(lat_bin)))
-    for i in range(len(lat_bin)):
-        v_bin_lat[:,i] = np.nanmean(v[:,3*i:3*i+3], axis=1)
-
-    v_bin = np.zeros((len(freq_bin), len(lat_bin)))
-    for i in range(len(freq_bin)):
-        v_bin[i] = np.nanmean(v_bin_lat[bin_f*i:bin_f*(i+1)], axis=0)
-
-    return v_bin, lat_bin, freq_bin
-
-def bin_1d(v1d, lat, lat_val):
-    # Bin v1d by 3
-    lat_bin = np.reshape(lat[lat_val], (-1,3)).mean(axis=1)
-    v1d_binned = np.zeros_like(lat_bin)
-    n = len(lat[lat_val])
-    idx_eq = np.argmin(abs(lat[lat_val]))
-    for i in range(len(v1d_binned)):
-        v1d_binned[i] = np.nanmean(v1d[3*i:3*i+3])
-    return v1d_binned, lat_bin
-
-def bin__1d(v, freq, bin_f):
-    # Bin v by bin_f in frequency
-    nf = len(freq)
-    freq_bin = np.reshape(freq[:bin_f*(nf//bin_f)], (-1,bin_f)).mean(axis=1)
-    v_bin = np.zeros((len(freq_bin), v.shape[1]))
-    for i in range(len(freq_bin)):
-        v_bin[i] = np.nanmean(v[bin_f*i:bin_f*(i+1)], axis=0)
-    return v_bin, freq_bin
 
 plt.rcParams['font.size'] = 14
 plt.rcParams['font.family'] = 'serif'
@@ -115,7 +78,7 @@ rsq_sh = np.fft.fftshift(rsq, axes=0)
 
 # %%
 
-infile = '/data/seismo/zhichao/codes/proj_drot/dwnld-globalhs/output/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits'
+infile = f'{GLOBAL_HS_FITS}'
 hdus = fits.open(infile)
 latMesh = hdus['latitude'].data['lat'] # one hemisphere [deg]
 theta = np.deg2rad(90-latMesh)
@@ -143,8 +106,8 @@ omq = np.nanmean(hdus['rot_nHz'].data[filt_om_t], axis=0)
 
 # v = np.nansum(rs_sh[:,r_idx,:,M_first:M_last], axis=-1)
 # # mesh = ax[0].pcolormesh(freq_sh, lat, v.T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)
-# v_bin = bin__1d(v, freq_sh, bin_f)[0]
-# freq_bin = bin__1d(v, freq_sh, bin_f)[1]
+# v_bin = bin_1d_freq(v, freq_sh, bin_f)[0]
+# freq_bin = bin_1d_freq(v, freq_sh, bin_f)[1]
 # mesh = ax[0].pcolormesh(freq_bin, lat, v_bin.T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)
 
 # va = np.nansum(rsa_sh[:,r_idx,:,M_first:M_last], axis=-1)
@@ -175,7 +138,7 @@ omq = np.nanmean(hdus['rot_nHz'].data[filt_om_t], axis=0)
 # cb.ax.xaxis.set_ticks(np.arange(-0.6, 0.7, 0.2))
 # cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
-# fname = '/scratch/seismo/mandowara/2025_07/reynold_stress_direct_all_carr.pdf'
+# fname = f'{FIG_DIR}/reynold_stress_direct_all_carr.pdf'
 # # plt.savefig(fname, bbox_inches='tight')
 # # plt.savefig(fname[:-3]+'png', bbox_inches='tight', dpi=300)
 # %% ## rescaling by m
@@ -210,8 +173,8 @@ omq = np.nanmean(hdus['rot_nHz'].data[filt_om_t], axis=0)
 #     vq += trsq((FREQQ_SH, LATQ))
 
 
-# v_bin = bin__1d(v, freq_sh, bin_f)[0]
-# freq_bin = bin__1d(v, freq_sh, bin_f)[1]
+# v_bin = bin_1d_freq(v, freq_sh, bin_f)[0]
+# freq_bin = bin_1d_freq(v, freq_sh, bin_f)[1]
 # mesh = ax[0].pcolormesh(freq_bin, lat, v_bin.T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)
 
 # mesh = ax[1].pcolormesh(freqa_sh, lat, va.T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)
@@ -237,7 +200,7 @@ omq = np.nanmean(hdus['rot_nHz'].data[filt_om_t], axis=0)
 # # cb.ax.xaxis.set_ticks(np.arange(-0.6, 0.7, 0.2))
 # cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
-# fname = '/scratch/seismo/mandowara/2025_07/reynold_stress_direct_all_carr_rs.pdf'
+# fname = f'{FIG_DIR}/reynold_stress_direct_all_carr_rs.pdf'
 # # plt.savefig(fname, bbox_inches='tight')
 # # plt.savefig(fname[:-3]+'png', bbox_inches='tight', dpi=300)
 
@@ -283,8 +246,8 @@ DRq_index_lat = DRq_intp_index(lat)
 #     ax[0].plot((m+1)*(DR_index_lat-456) + 424, lat, 'm--', lw=1.5)
 #     ax[0].set_title('Original')
 
-#     # v_bin = bin__1d(v, freq_sh, bin_f)[0]
-#     # freq_bin = bin__1d(v, freq_sh, bin_f)[1]
+#     # v_bin = bin_1d_freq(v, freq_sh, bin_f)[0]
+#     # freq_bin = bin_1d_freq(v, freq_sh, bin_f)[1]
 #     mesh = ax[1].pcolormesh(freq_sh, lat, v.T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)
 #     ax[1].plot(m*(DR_index_lat-456)/m, lat, 'k--', lw=1.5)
 #     ax[1].plot(((m-1)*(DR_index_lat-456) - 424)/m, lat, 'b--', lw=1.5)
@@ -393,8 +356,8 @@ ax += [fig.add_subplot(gs[i, 0], sharey=ax[0], sharex=ax[0]) for i in range(2, 4
 plt.subplots_adjust(hspace=0.05, top=0.97, bottom=0.10, left=0.16, right=0.97)
 
 bin_f = 4
-v_bin = bin__1d(v_tot, freq_sh, bin_f)[0]
-freq_bin = bin__1d(v_tot, freq_sh, bin_f)[1]
+v_bin = bin_1d_freq(v_tot, freq_sh, bin_f)[0]
+freq_bin = bin_1d_freq(v_tot, freq_sh, bin_f)[1]
 mesh = ax[0].pcolormesh(freq_bin, lat[lat_plot], v_bin[:, lat_plot].T, shading='auto', cmap=cmap_2, vmin=-_vmax, vmax=_vmax, rasterized=True)
 ax[0].plot(m*(DR_index_lat-456)/m, lat, 'k--', lw=1.5)
 ax[0].plot([-88.6]*2, [-90, 90], 'k-', lw=1)#, alpha=0.5)
@@ -442,7 +405,7 @@ cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 # ax_right[0].tick_params(labelbottom=False)
 # ax_right[1].tick_params(labelbottom=False)
 
-fname = '/scratch/seismo/mandowara/2025_07/figc2.pdf'
+fname = f'{FIG_DIR}/figc2.pdf'
 plt.savefig(fname, bbox_inches='tight')
 plt.savefig(fname[:-3]+'png', bbox_inches='tight', dpi=300)
 # %% ## Plot total masked and rescaled RS in F-domain, across all m;; Full time only
@@ -473,8 +436,8 @@ for m in np.arange(M_first, M_last):
 fig, ax = plt.subplots(ncols=1, nrows=1, figsize=(5, 4))
 
 bin_f = 4
-v_bin = bin__1d(v_tot, freq_sh, bin_f)[0]
-freq_bin = bin__1d(v_tot, freq_sh, bin_f)[1]
+v_bin = bin_1d_freq(v_tot, freq_sh, bin_f)[0]
+freq_bin = bin_1d_freq(v_tot, freq_sh, bin_f)[1]
 mesh = ax.pcolormesh(freq_bin, lat[lat_plot], v_bin[:, lat_plot].T, shading='auto', cmap=cmap_2, vmin=-_vmax, vmax=_vmax, rasterized=True)
 ax.plot(m*(DR_index_lat-456)/m, lat, 'k--', lw=1.5)
 ax.plot([-88.6]*2, [-90, 90], 'k-', lw=1)#, alpha=0.5)
@@ -493,7 +456,7 @@ cb = plt.colorbar(mesh, ax=ax, location='right', pad=0.02)
 cb.set_label(r'$Q^\mathrm{Carr}(\theta, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
 cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
-fname = '/scratch/seismo/mandowara/2025_07/fig12.pdf'
+fname = f'{FIG_DIR}/fig12.pdf'
 plt.savefig(fname, bbox_inches='tight')
 plt.savefig(fname[:-3]+'png', bbox_inches='tight', dpi=300)
 # %% ## Plot Qmasked for one m
@@ -541,8 +504,8 @@ v_tot = rs_sh[:,r_idx,:,m]
 
 fig, ax = plt.subplots(figsize=(6,3))
 bin_f = 4
-v_bin = bin__1d(v_tot, freq_sh, bin_f)[0]
-freq_bin = bin__1d(v_tot, freq_sh, bin_f)[1]
+v_bin = bin_1d_freq(v_tot, freq_sh, bin_f)[0]
+freq_bin = bin_1d_freq(v_tot, freq_sh, bin_f)[1]
 mesh = ax.pcolormesh(freq_bin, lat[lat_plot], v_bin[:, lat_plot].T, shading='auto', cmap=cmap_custom, vmin=-_vmax, vmax=_vmax, rasterized=True)
 ax.plot(rot_m, lat, 'k-', lw=1.5)
 ax.plot(rot_mu, lat, 'k--', lw=1.5)
@@ -551,7 +514,6 @@ ax.plot(rot_md, lat, 'k--', lw=1.5)
 ax.plot(lower_limit, lat, 'r-', lw=1.5)
 ax.plot(upper_limit, lat, 'r-', lw=1.5)
 # ax.annotate('Masked region', xy=(np.mean([lower_limit[0], upper_limit[0]]), 60), xytext=(np.mean([lower_limit[0], upper_limit[0]]), 70), arrowprops=dict(facecolor='black', shrink=0.05, width=1, headwidth=5), fontsize=12, ha='center')
-
 
 
 ax.set_ylabel('Latitude')
@@ -581,7 +543,7 @@ cb.set_label(r'$Q(\theta, m, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
 cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
 
-fname = f'/scratch/seismo/mandowara/2025_07/figc1.pdf'
+fname = f'{FIG_DIR}/figc1.pdf'
 plt.savefig(fname, bbox_inches='tight')
 plt.savefig(fname[:-3]+'png', bbox_inches='tight', dpi=300)
 # %%

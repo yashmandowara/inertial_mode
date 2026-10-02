@@ -1,40 +1,13 @@
 # %%
 import numpy as np
 from inertial_mode import *
+from scipy.interpolate import CubicSpline
 import matplotlib.pyplot as plt
 from astropy.io import fits
 import json, glob
 import matplotlib.ticker as mticker
 from matplotlib.colors import LinearSegmentedColormap
 
-def bin_2d(v, lat, lat_val, freq, bin_f):
-    # Bin v by 3 in latitude and bin_f in frequency
-    lat = lat[lat_val]
-    v = v[:, lat_val]
-    n = len(lat)
-    nf = len(freq)
-    lat_bin = np.reshape(lat, (-1,3)).mean(axis=1)
-    freq_bin = np.reshape(freq[:bin_f*(nf//bin_f)], (-1,bin_f)).mean(axis=1)
-
-    v_bin_lat = np.zeros((v.shape[0], len(lat_bin)))
-    for i in range(len(lat_bin)):
-        v_bin_lat[:,i] = np.nanmean(v[:,3*i:3*i+3], axis=1)
-
-    v_bin = np.zeros((len(freq_bin), len(lat_bin)))
-    for i in range(len(freq_bin)):
-        v_bin[i] = np.nanmean(v_bin_lat[bin_f*i:bin_f*(i+1)], axis=0)
-
-    return v_bin, lat_bin, freq_bin
-
-def bin_1d(v1d, lat, lat_val):
-    # Bin v1d by 3
-    lat_bin = np.reshape(lat[lat_val], (-1,3)).mean(axis=1)
-    v1d_binned = np.zeros_like(lat_bin)
-    n = len(lat[lat_val])
-    idx_eq = np.argmin(abs(lat[lat_val]))
-    for i in range(len(v1d_binned)):
-        v1d_binned[i] = np.nanmean(v1d[3*i:3*i+3])
-    return v1d_binned, lat_bin
 
 plt.rcParams['font.size'] = 14
 plt.rcParams['font.family'] = 'serif'
@@ -54,10 +27,10 @@ plt.subplots_adjust(wspace=0.1, hspace=0.1)
 r_idx     = -1
 dataset   = 'hmi_rda_05_new_300'
 up, ut, lat, lon, r, t, dtt = read_flowmaps(dataset)
-lon_stony = np.load('/scratch/seismo/mandowara/HMIRDA05/metadata.npz')['loncm']
+lon_stony = np.load(f'{MAIN_FOLDER_fd05}/metadata.npz')['loncm']
 
-up = fits.getdata('/scratch/seismo/mandowara/HMIRDA05/BBux_stony_intp.fits')
-ut = -fits.getdata('/scratch/seismo/mandowara/HMIRDA05/BBuy_stony_intp.fits')
+up = fits.getdata(f'{MAIN_FOLDER_fd05}/BBux_stony_intp.fits')
+ut = -fits.getdata(f'{MAIN_FOLDER_fd05}/BBuy_stony_intp.fits')
 # lon_mask = abs(lon_stony) <= 30.
 # up, ut, lon_stony = up[...,lon_mask], ut[...,lon_mask], lon_stony[lon_mask]
 
@@ -95,11 +68,11 @@ freqq = calculate_frequency(ntq, dtt)
 freqq_sh = np.fft.fftshift(freqq)
 dfreqq = abs(freqq[1] - freqq[0])
 
-with open('/scratch/seismo/mandowara/dwn/files_from_zc/activity-range.json') as f:
+with open(f'{ACTIVITY_RANGE_JSON}') as f:
     act_range = json.load(f)
 list(act_range['upper'])
 
-infile = '/data/seismo/zhichao/codes/proj_drot/dwnld-globalhs/output/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits'
+infile = f'{GLOBAL_HS_FITS}'
 hdus = fits.open(infile)
 latMesh = hdus['latitude'].data['lat'] # one hemisphere [deg]
 theta = np.deg2rad(90-latMesh)
@@ -158,7 +131,7 @@ rsq = rsq[freqq>=0]
 freqq = freqq[freqq>=0]
 freqq_sh = freqq_sh[freqq_sh>=0]
 
-ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/*.npz')
+ffiles = glob.glob(f'{EF_DIR}/*.npz')
 RS, RSA, RSQ = 0, 0, 0
 freq_finalfilt = np.zeros_like(freq_sh, dtype=bool)
 freqa_finalfilt = np.zeros_like(freqa_sh, dtype=bool)
@@ -283,7 +256,7 @@ ax[1].grid()
 ax[3].grid()
 ax[5].grid()
 ax[5].set_xlim(-70, 70)
-fname = '/scratch/seismo/mandowara/2025_07/reynold_stress_direct_all.pdf'
+fname = f'{FIG_DIR}/reynold_stress_direct_all.pdf'
 plt.savefig(fname, bbox_inches='tight')
 plt.savefig(fname[:-3]+'png', bbox_inches='tight', dpi=300)
 

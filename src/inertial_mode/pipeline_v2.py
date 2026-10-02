@@ -5,11 +5,10 @@ from astropy.io import fits
 from datetime import datetime
 from astropy.time import Time
 import numpy as np
-from scipy.optimize import minimize, curve_fit, fsolve
+from scipy.optimize import minimize, curve_fit
 from scipy.special import lpmn
-from scipy.interpolate import CubicSpline
 from scipy.integrate import simpson
-from scipy.ndimage.filters import convolve1d
+from scipy.ndimage import convolve1d
 
 from .config import (
     MAIN_FOLDER_fd05,
@@ -18,10 +17,27 @@ from .config import (
     PROXAUF_RDA_15DEG_FOLDER,
     LEKSHMI_RDA_FOLDER,
     GONG_MAPS_FOLDER,
-    DIFFROT_PROFILE_FILE,
 )
 
-print('Using pipeline_v2.py')
+# Public API of this module. Keeping this explicit stops `from inertial_mode
+# import *` from also re-exporting numpy, shtns, scipy helpers, etc.
+__all__ = [
+    'read_flowmaps', 'pad_zero_flowmaps', 'gen_lat_mask',
+    'calculate_vort_div_diff', 'expand_grid_all_lats', 'calculate_vort_and_div_shtns',
+    'remove_temporal_median', 'check_before_fft', 'apply_symmetry',
+    'find_amplitude_correction', 'find_amplitude_correction_old', 'calculate_fft',
+    'calculate_fft_custom_window', 'calculate_fft_omega', 'fft_omega',
+    'calculate_frequency', 'concatenate_fourier_transforms', 'freq_filter',
+    'find_time_dependence', 'find_time_dependence_ztm', 'project_time_dependence',
+    'find_time_dependence_multi', 'project_time_dependence_multi', 'find_rotation_factor',
+    'apply_rotation_factor', 'get_eigenfunction_2d', 'noise_covariance',
+    'compute_lorentz_ln', 'compute_MLE_ln', 'fit_MLE_params',
+    'trim_empty_lats', 'fit_legendre', 'smooth_legendre',
+    'calculate_spht_shtns', 'noise_mc', 'noise_mc_v2',
+    'mc_legendre', 'noise_chunks', 'legendre_coefficients',
+    'smooth_legendre_percentile', 'nansmooth_gaussian', 'generate_mc_realization',
+    'estimate_errors_mc', 'estimate_vmax_error_propagation',
+]
 
 def read_flowmaps(map_ID, vortdiv=False):
     '''
@@ -356,30 +372,6 @@ def calculate_vort_and_div_shtns(up, ut, colat, lon, lmax, mmax, Rsun=6.9634e8):
     data_vort[mask_==0] = np.nan
     data_div[mask_==0] = np.nan
     return data_vort, data_div
-
-def calculate_spht_shtns(up, ut, colat, lon, lmax, mmax, Rsun=6.9634e6):
-    """
-    Calculate spherical harmonic tranforms.
-
-    Parameters
-    ----------
-    Returns
-    -------
-    """
-    # valid_points = np.isfinite(up)
-    assert (np.isfinite(up)==np.isfinite(ut)).all()
-    uphi_carr, uthe_carr = np.nan_to_num(up), np.nan_to_num(ut)
-    mask_ = np.isfinite(up)
-    #lat_grid = np.linspace(180, 0, nlat)
-    nt, nr, nlat, nlon = uphi_carr.shape
-    data_ux = np.zeros((nt, nr, lmax, mmax)) * np.nan
-    data_uy = np.zeros((nt, nr, lmax, mmax)) * np.nan
-    sh = shtns.sht(lmax, mmax)
-    nlat, nphi = sh.set_grid(nlat, nlon, flags = 5)
-    for t, r in itertools.product(range(nt), range(nr)):
-        data_uy[t,r] = sh.analys(np.clip(uthe_carr[t,r], a_max=5000, a_min=-5000))
-        data_ux[t,r] = sh.analys(np.clip(uphi_carr[t,r], a_max=5000, a_min=-5000))
-    return data_ux, data_uy
 
 def remove_temporal_median(flowmap):
     '''
@@ -1110,50 +1102,6 @@ def smooth_legendre(costhe, coeffs, cutoff):
     _smooth  = np.polynomial.legendre.legval(costhe, coeffs[:cutoff])
     return _smooth
 
-def find_crit_latitude(nu, m, r_data, O_carr=456.1):
-    """
-    Finding the critical latitude of modes.
-
-    Parameters
-    ----------
-    nu : numpy.float64
-        mode frequency in nHz
-    m : int
-        azimuthal order (longitudinal wavenumber) of the mode
-    r_data : numpy.float64
-        depth of measurement as a fraction of solar radius
-    O_carr : numpy.float64
-        Carrington frequency in nHz
-
-    Returns
-    -------
-    crit_lat : numpy.float64
-        critical latitude of the mode in degrees
-    """
-    Nr=151
-    Nq=193
-    # data = np.loadtxt("/scratch/seismo/mandowara/dwn/files_from_yuto/diffrot_yuto/data_diffrot/diffrot_original.dat") # Original data from Larson & Schou(2018) / Time-averaged
-    data = np.loadtxt(DIFFROT_PROFILE_FILE)  # High-latitude profile smoothed
-    r=np.zeros(Nr)
-    theta=np.zeros(Nq)
-    om=np.zeros([Nr,Nq])
-    for i in range (Nr):
-        k=i*Nq
-        r[i]=data[k,0]
-        theta[:]=data[:Nq,1]
-        om[i,:]=data[k:k+Nq,2]
-    lat=90-np.rad2deg(theta)
-    r_idx = np.argmin(abs(r_data-r))
-    spl = CubicSpline(lat[::-1], om[r_idx][::-1])
-    crit_lat = 0
-    for sp in np.arange(0,81,20):
-        if crit_lat==0:
-            crit_lat = fsolve(lambda x: m*(spl(x)-O_carr)-nu, sp)[0]
-        else:
-            break
-    return abs(crit_lat)
-
-
 def calculate_spht_shtns(up, ut, colat, lon, lmmax):
     """
     Calculate spherical harmonic tranforms.
@@ -1710,10 +1658,10 @@ def estimate_vmax_error_propagation(up_sm, ut_sm, up_err_r, up_err_i, ut_err_r, 
     ----------
     up_sm, ut_sm : 1D or 2D numpy.array
         smoothed complex eigenfunctions (east-west, north-south) on the
-        latitude grid, as returned by project_onto_legendre_yash_rs()
+        latitude grid, as returned by project_onto_legendre_rs()
     up_err_r, up_err_i, ut_err_r, ut_err_i : numpy.array
         per-latitude 1-sigma errors on the real/imaginary parts of up_sm,
-        ut_sm, as returned by project_onto_legendre_yash_rs()
+        ut_sm, as returned by project_onto_legendre_rs()
     m : int
         azimuthal order of the mode
     lon : 1D numpy.array

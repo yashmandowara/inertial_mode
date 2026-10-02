@@ -3,7 +3,12 @@ from scipy import integrate
 from scipy.special import legendre
 from numpy.polynomial.legendre import legder, legval
 
-def project_onto_legendre_yash(ef_uphi, ef_uthe, lats, symmetryuphi='-', percentile=0.95, num_samples=10000):
+__all__ = [
+    'project_onto_legendre', 'project_onto_legendre_rs', 'derivative_legendre',
+    'project_onto_legendre_1c',
+]
+
+def project_onto_legendre(ef_uphi, ef_uthe, lats, symmetryuphi='-', percentile=0.95, num_samples=10000):
     theta = np.deg2rad(90 - lats)
     dtheta = theta[1] - theta[0]
     cos_theta = np.cos(theta)
@@ -33,14 +38,14 @@ def project_onto_legendre_yash(ef_uphi, ef_uthe, lats, symmetryuphi='-', percent
     power_uphi = np.abs(fl_uphi_sym)**2
     power_uthe = np.abs(fl_uthe_sym)**2
 
-    def filter_l_yash(power):
+    def _filter_l(power):
         total_power = np.sum(power)
         cumulative_power = np.cumsum(power) / total_power
         idx_percentile = np.argmax(cumulative_power >= percentile)
         mask_percentile = np.arange(len(power)) <= idx_percentile
         return mask_percentile
 
-    keep_mask = filter_l_yash(power_uphi+power_uthe)
+    keep_mask = _filter_l(power_uphi+power_uthe)
     if np.sum(~keep_mask)==0:
         keep_mask[-1] = False
 
@@ -61,7 +66,7 @@ def project_onto_legendre_yash(ef_uphi, ef_uthe, lats, symmetryuphi='-', percent
     uphi_smooth = np.sum(fl_uphi_keep[:, None] * P_keep, axis=0)
     uthe_smooth = np.sum(fl_uthe_keep[:, None] * P_keep, axis=0)
 
-    def monte_carlo_errorbars_yash(fl_discard, P_discard, num_samples=num_samples):
+    def _monte_carlo_errorbars(fl_discard, P_discard, num_samples=num_samples):
 
         f_random = []
         dof = 2
@@ -80,9 +85,9 @@ def project_onto_legendre_yash(ef_uphi, ef_uthe, lats, symmetryuphi='-', percent
         std_imag = np.std(samples_imag, axis=0)
         return std_real, std_imag, samples_real, samples_imag
 
-    uphi_error_real, uphi_error_imag, uphi_samples_real, uphi_samples_imag = monte_carlo_errorbars_yash(
+    uphi_error_real, uphi_error_imag, uphi_samples_real, uphi_samples_imag = _monte_carlo_errorbars(
         fl_uphi_discard, P_discard, num_samples=num_samples)
-    uthe_error_real, uthe_error_imag, uthe_samples_real, uthe_samples_imag = monte_carlo_errorbars_yash(
+    uthe_error_real, uthe_error_imag, uthe_samples_real, uthe_samples_imag = _monte_carlo_errorbars(
         fl_uthe_discard, P_discard, num_samples=num_samples)
 
     rs_smooth = 0.5 * (uphi_smooth.real * uthe_smooth.real + uphi_smooth.imag * uthe_smooth.imag)
@@ -96,7 +101,7 @@ def project_onto_legendre_yash(ef_uphi, ef_uthe, lats, symmetryuphi='-', percent
 
 
 ## focus on RS instead of individual components and get cutoff an an input parameter
-def project_onto_legendre_yash_rs(ef_uphi, ef_uthe, lats, symmetryuphi='-', num_samples=10000, l_cutoff=25):
+def project_onto_legendre_rs(ef_uphi, ef_uthe, lats, symmetryuphi='-', num_samples=10000, l_cutoff=25):
     theta = np.deg2rad(90 - lats)
     dtheta = theta[1] - theta[0]
     cos_theta = np.cos(theta)
@@ -147,7 +152,7 @@ def project_onto_legendre_yash_rs(ef_uphi, ef_uthe, lats, symmetryuphi='-', num_
     uphi_smooth = np.sum(fl_uphi_keep[:, None] * P_keep, axis=0)
     uthe_smooth = np.sum(fl_uthe_keep[:, None] * P_keep, axis=0)
 
-    def monte_carlo_errorbars_yash(fl_discard, P_discard, num_samples=num_samples):
+    def _monte_carlo_errorbars(fl_discard, P_discard, num_samples=num_samples):
 
         f_random = []
         dof = 2
@@ -166,9 +171,9 @@ def project_onto_legendre_yash_rs(ef_uphi, ef_uthe, lats, symmetryuphi='-', num_
         std_imag = np.std(samples_imag, axis=0)
         return std_real, std_imag, samples_real, samples_imag
 
-    uphi_error_real, uphi_error_imag, uphi_samples_real, uphi_samples_imag = monte_carlo_errorbars_yash(
+    uphi_error_real, uphi_error_imag, uphi_samples_real, uphi_samples_imag = _monte_carlo_errorbars(
         fl_uphi_discard, P_discard, num_samples=num_samples)
-    uthe_error_real, uthe_error_imag, uthe_samples_real, uthe_samples_imag = monte_carlo_errorbars_yash(
+    uthe_error_real, uthe_error_imag, uthe_samples_real, uthe_samples_imag = _monte_carlo_errorbars(
         fl_uthe_discard, P_discard, num_samples=num_samples)
 
     rs_smooth = 0.5 * (uphi_smooth.real * uthe_smooth.real + uphi_smooth.imag * uthe_smooth.imag)
@@ -201,7 +206,7 @@ def derivative_legendre(ef, lats, symmetry='-', l_cutoff=25):
     return dydt
 
 
-def project_onto_legendre_yash_1c(ef, lats, symmetry='-', percentile=0.95, method='power', l_cutoff=25):
+def project_onto_legendre_1c(ef, lats, symmetry='-', percentile=0.95, method='power', l_cutoff=25):
     theta = np.deg2rad(90 - lats)
     dtheta = theta[1] - theta[0]
     cos_theta = np.cos(theta)
@@ -228,7 +233,7 @@ def project_onto_legendre_yash_1c(ef, lats, symmetry='-', percentile=0.95, metho
 
     power = np.abs(fl_sym)**2
 
-    def filter_l_yash(power):
+    def _filter_l(power):
         total_power = np.sum(power)
         cumulative_power = np.cumsum(power) / total_power
         idx_percentile = np.argmax(cumulative_power >= percentile)
@@ -236,7 +241,7 @@ def project_onto_legendre_yash_1c(ef, lats, symmetry='-', percentile=0.95, metho
         return mask_percentile
 
     if method=='power':
-        keep_mask = filter_l_yash(power)
+        keep_mask = _filter_l(power)
         if np.sum(~keep_mask)==0:
             keep_mask[-1] = False
 

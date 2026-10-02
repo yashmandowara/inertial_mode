@@ -3,6 +3,12 @@ import numpy as np
 from matplotlib.ticker import Locator
 from scipy.ndimage import gaussian_filter
 
+__all__ = [
+    'math_ticklabel0', 'math_ticklabel1', 'math_ticklabel2',
+    'mathdegree_ticklabel', 'mathdegree_ticklabel0', 'MaxTwoDecimalAutoLocator',
+    'gaussian_filter_nan',
+]
+
 
 def math_ticklabel0(val, pos):
     return f"${int(val)}$"
@@ -58,6 +64,9 @@ class MaxTwoDecimalAutoLocator(Locator):
 
 
 def gaussian_filter_nan(data, sigma, axes):
+    """NaN-aware Gaussian filter: NaNs are excluded from the convolution and
+    returned as NaN. The input array is left unmodified."""
+    data = np.array(data, dtype=float)  # copy; do not clobber the caller's NaNs
     data_nan = np.isnan(data)
     data[data_nan] = 0
     filtered_data = gaussian_filter(data, sigma=sigma, axes=axes)

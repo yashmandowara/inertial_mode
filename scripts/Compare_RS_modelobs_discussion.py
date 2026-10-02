@@ -13,8 +13,8 @@ plt.rcParams['xtick.top'] = True
 plt.rcParams['ytick.right'] = True
 
 m = 9
-data = np.load(f'/scratch/seismo/mukhopadhyay/Eigenmodes/magnetic/RZ_final_nu_top_7e12/Bmax-0G/Rossby_n0-0_{m}.npz')
-ffiles = np.load(f'/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_{m+3}.npz')
+data = np.load(f'{EIGENMODE_RZ_FINAL}/Bmax-0G/Rossby_n0-0_{m}.npz')
+ffiles = np.load(f'{EF_DIR}/k_{m+3}.npz')
 
 # %%
 upsurf = data['upsurf']
@@ -54,7 +54,7 @@ plt.xticks(np.arange(-90, 91, 30))
 plt.tick_params(axis='both', which='major', length=7)
 plt.tick_params(axis='both', which='minor', length=4)
 
-plt.savefig(f'/scratch/seismo/mandowara/2025_07/ef_m{m}.pdf', dpi=300, bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/ef_m{m}.pdf', dpi=300, bbox_inches='tight')
 plt.show()
 
 # %%

@@ -406,7 +406,6 @@ from inertial_mode.config import RAW_FOLDER_fd05, MAIN_FOLDER_fd05
 from inertial_mode.post_processing import relate_lon
 
 # # import custom packages
-# sys.path.insert(0, '/data/seismo/zhichao/codes/pypkg')
 # from zclpy3.Proxauf.pipeutils_zhichao import relate_lon
 
 # -----------------------------------------------

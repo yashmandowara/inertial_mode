@@ -2,6 +2,7 @@
 
 import numpy as np
 from inertial_mode import *
+from astropy.io import fits
 import matplotlib.pyplot as plt
 plt.rcParams['font.size'] = 12
 plt.rcParams['font.family'] = 'serif'
@@ -11,7 +12,7 @@ plt.rcParams['ytick.minor.visible'] = True
 plt.rcParams['xtick.top'] = True
 plt.rcParams['ytick.right'] = True
 
-infile = '/data/seismo/zhichao/codes/proj_drot/dwnld-globalhs/output/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits'
+infile = f'{GLOBAL_HS_FITS}'
 hdus = fits.open(infile)
 om = np.nanmean(hdus['rot_nHz'].data,axis=0)  # one hemisphere [nHz], dimensions: [t,r,lat]
 err = np.nanmean(hdus['err'].data, axis=0)
@@ -56,7 +57,7 @@ ax2.set_xlabel('$r/R_\\odot$')
 ax2.set_ylabel('Rotation rate [nHz]')
 plt.tight_layout()
 
-plt.savefig('/scratch/seismo/mandowara/2025_07/DR_hmi.v_sht_2drls.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/DR_hmi.v_sht_2drls.pdf', bbox_inches='tight')
 
 # %%
 
@@ -74,7 +75,7 @@ plt.xlabel('$r/R_\\odot$')
 plt.ylabel('Rotation rate [nHz]')
 plt.title('Solar Rotation')
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/Thesis_DR.png', bbox_inches='tight', dpi=300)
+plt.savefig(f'{FIG_DIR}/Thesis_DR.png', bbox_inches='tight', dpi=300)
 
 # %%
 
@@ -97,7 +98,7 @@ ax.text(theta_mid, rmax + 0.03, 'Latitude', ha='center', va='bottom', fontsize=1
 
 plt.title('Solar Rotation')
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/Thesis_DR_polar.png', bbox_inches='tight', dpi=300)
+plt.savefig(f'{FIG_DIR}/Thesis_DR_polar.png', bbox_inches='tight', dpi=300)
 
 # %%
 
@@ -129,6 +130,6 @@ ax.annotate('NSSL', xy=(45, 0.97), xytext=(85, 0), textcoords='offset points',ar
 
 plt.title('Solar Interior Regions', fontsize=12)
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/Thesis_SI_regions.png', bbox_inches='tight', dpi=300)
+plt.savefig(f'{FIG_DIR}/Thesis_SI_regions.png', bbox_inches='tight', dpi=300)
 
 # %%

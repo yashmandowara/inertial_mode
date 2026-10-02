@@ -54,8 +54,8 @@ t_c = np.array_split(t, n_split)
 t_c = np.asarray([np.nanmedian(t, axis=0) for t in t_c])
 
 # %%
-# ffiles = glob.glob('/scratch/seismo/mandowara/2025_06/mc_old_72.5_SFF_gamma_novd/hmi_rda_05_new_300*.npz')
-ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/*.npz')
+# ffiles = glob.glob(f'{MC_GAMMA_DIR}/hmi_rda_05_new_300*.npz')
+ffiles = glob.glob(f'{EF_DIR}/*.npz')
 RS = 0
 Rsun = 6.96e8  # radius of the sun in meters
 
@@ -115,7 +115,7 @@ plt.show()
 
 # %%
 r_idx = -1
-inp= '/scratch/seismo/mandowara/HMIRDA05'
+inp= f'{MAIN_FOLDER_fd05}'
 lon_stony= np.load(inp+'/metadata.npz')['loncm']
 lat = np.load(inp+'/metadata.npz')['lat']
 t = np.load(inp+'/metadata.npz')['t_mid_dec']
@@ -176,7 +176,7 @@ import matplotlib.pyplot as plt
 from inertial_mode import *
 
 rs_sum = 0
-FILES = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/*.npz')
+FILES = glob.glob(f'{EF_DIR}/*.npz')
 for f in FILES:
     data = np.load(f)
     lon = data['lon']

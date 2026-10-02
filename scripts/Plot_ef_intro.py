@@ -17,7 +17,7 @@ plt.rcParams['ytick.minor.visible'] = True
 plt.rcParams['xtick.top'] = True
 plt.rcParams['ytick.right'] = True
 
-ffiles = [f'/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k_{f}.npz' for f in [1, 13]]
+ffiles = [f'{EF_DIR}/k_{f}.npz' for f in [1, 13]]
 
 projs = [
     ccrs.Orthographic(central_longitude=180, central_latitude=60),
@@ -114,7 +114,7 @@ for i in range(2):
     vortl = np.nanmax(vort[-1, abs(lat)<=40.])
     print(f'ratio = {dl/vortl:.3f} for m={m}, {modetype}, nu={nu0:.1f} nHz')
 
-plt.savefig('/scratch/seismo/mandowara/2025_07/ef_intro.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/ef_intro.pdf', bbox_inches='tight')
 plt.show()
 
 # %%

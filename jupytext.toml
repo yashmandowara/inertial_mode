@@ -1,0 +1,5 @@
+# Pair every notebook with a .py file in "percent" format (# %% cell markers).
+# The .py is what git tracks; the .ipynb is local and gitignored.
+#   jupytext --set-formats ipynb,py:percent notebook.ipynb   # pair a new notebook
+#   jupytext --sync notebook.ipynb                           # propagate edits
+formats = "ipynb,py:percent"

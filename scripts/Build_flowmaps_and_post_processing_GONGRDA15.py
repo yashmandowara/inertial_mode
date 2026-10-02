@@ -25,6 +25,7 @@ Download all from there and profit!!!
 
 import os, glob, tarfile
 import numpy as np
+from inertial_mode.config import GONG_LVL2_FOLDER, GONG_MAPS_FOLDER
 from astropy.io import fits
 from astropy.time import Time
 from datetime import datetime
@@ -51,8 +52,8 @@ lat = np.arange(-90., 90., dpatch)[::-1]
 lon_carr  = np.arange(0., 360., dpatch)
 lon_stony = lon_carr - 180.
 
-source= '/scratch/seismo/mandowara/GONG_LVL2'
-target= '/scratch/seismo/mandowara/GONG_maps'
+source= f'{GONG_LVL2_FOLDER}'
+target= f'{GONG_MAPS_FOLDER}'
 
 ###############
 list_all_targz = glob.glob(source + '/*.tar.gz')
@@ -137,7 +138,7 @@ def r_interpol(u_og, r_in, r_out):
     #     return intp(r_out)
     return u_og
 
-main_folder = '/scratch/seismo/mandowara/GONG_maps'
+main_folder = f'{GONG_MAPS_FOLDER}'
 metadata = np.load(main_folder + '/metadata.npz')
 ux_og = fits.getdata(main_folder + "/ux_carr_raw.fits")
 uy_og = fits.getdata(main_folder + "/uy_carr_raw.fits")
@@ -177,7 +178,7 @@ def sinsoid_daily(t, a3, a4):
 ## outlier and yearly systematics removal
 ## no outlier removal needed for 15 deg tile data. no outliers detected
 
-main_folder = '/scratch/seismo/mandowara/GONG_maps'
+main_folder = f'{GONG_MAPS_FOLDER}'
 metadata = np.load(main_folder + '/metadata.npz')
 lat = metadata["lat"]
 lon = metadata["lon_carr"]
@@ -282,7 +283,7 @@ import itertools
 
 ## interpolation in longitude
 
-main_folder = '/scratch/seismo/mandowara/GONG_maps'
+main_folder = f'{GONG_MAPS_FOLDER}'
 metadata = np.load(main_folder + '/metadata.npz')
 lat = metadata["lat"]
 lon = metadata["lon"]

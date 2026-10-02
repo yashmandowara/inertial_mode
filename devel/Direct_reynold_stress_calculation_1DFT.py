@@ -326,9 +326,9 @@ plt.xlim(-90, 90)
 # %%
 ## Smoothing in latitude cut at l (legendre) and obtain error (std) between the smoothed value and real curve or MC from discarded l
 
-v_tot_dir_sm, _, v_tot_dir_err_r = project_onto_legendre_yash(v_tot_dir, v_tot_dir, lat, symmetryuphi='none', percentile=0.95, num_samples=1000)[:3]
+v_tot_dir_sm, _, v_tot_dir_err_r = project_onto_legendre(v_tot_dir, v_tot_dir, lat, symmetryuphi='none', percentile=0.95, num_samples=1000)[:3]
 
-v_tot_dir_sm_m, _, v_tot_dir_err_r_m = project_onto_legendre_yash(v_tot_dir, v_tot_dir, lat, symmetryuphi='-', percentile=0.95, num_samples=1000)[:3]
+v_tot_dir_sm_m, _, v_tot_dir_err_r_m = project_onto_legendre(v_tot_dir, v_tot_dir, lat, symmetryuphi='-', percentile=0.95, num_samples=1000)[:3]
 
 # %%
 ## filter the Stonyhurst RS plot in the same freqeuncies as themodes and see the sum of there filtered stony RS

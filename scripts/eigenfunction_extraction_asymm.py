@@ -20,7 +20,7 @@ u_factor = 2e-9 * dtt / (nt * nlon * nlon)
 
 # %%
 ## high res diffrot profile for critical latitude
-infile = '/data/seismo/zhichao/codes/proj_drot/dwnld-globalhs/output/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits'
+infile = f'{GLOBAL_HS_FITS}'
 hdus = fits.open(infile)
 om = np.nanmean(hdus['rot_nHz'].data,axis=0)  # one hemisphere [nHz], dimensions: [t,r,lat]
 err = np.nanmean(hdus['err'].data, axis=0)
@@ -197,7 +197,7 @@ for jj in range(len(M)):
     ut_efq, eft_arrq = project_time_dependence(fut_q, freq_filt_idx_q, td_q, m)
     rs_q = (up_efq.real * ut_efq.real + up_efq.imag * ut_efq.imag)/2
 
-    ffname = f'/scratch/seismo/mandowara/2025_07/sff_old_unsym/{dataset}_{m}_{comp}_{np.round(nu0)}.npz'
+    ffname = f'{SFF_UNSYM_DIR}/{dataset}_{m}_{comp}_{np.round(nu0)}.npz'
     np.savez(ffname,
         up_ef=up_ef, ut_ef=ut_ef, lat=lat, lon=lon, rs=rs, lat_lims=lat_lims, efp_arr=efp_arr, eft_arr=eft_arr,
         up_all_ind=up_all_ind, ut_all_ind=ut_all_ind, rs_all_ind=rs_all_ind, t_cm_ind=t_cm_ind,

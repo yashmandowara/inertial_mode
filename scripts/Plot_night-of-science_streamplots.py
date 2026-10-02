@@ -5,14 +5,15 @@ import glob
 import numpy as np
 import matplotlib.pyplot as plt
 from inertial_mode import get_eigenfunction_2d
+from inertial_mode.config import DIR_2025_05, DIR_2025_06
 
 # m = 5
-# #data3 = np.load('/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_3_lt+_-265.0.npz')
-# # data3 = np.load('/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_8_lt+_-113.0.npz')
-# data3 = np.load('/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_5_lt+_-172.0.npz')
+# #data3 = np.load(f'{DIR_2025_05}/hmi_rda_05_new_300_3_lt+_-265.0.npz')
+# # data3 = np.load(f'{DIR_2025_05}/hmi_rda_05_new_300_8_lt+_-113.0.npz')
+# data3 = np.load(f'{DIR_2025_05}/hmi_rda_05_new_300_5_lt+_-172.0.npz')
 
 proj_strp = ccrs.Orthographic(central_longitude=180,central_latitude=45)
-files = glob.glob('/scratch/seismo/mandowara/2025_05/hmi_rda_05_new_300_*hp-*.npz')
+files = glob.glob(f'{DIR_2025_05}/hmi_rda_05_new_300_*hp-*.npz')
 
 
 for j,f in enumerate(files):
@@ -53,5 +54,5 @@ for j,f in enumerate(files):
 
     # plt.title(f'$m={m},\\nu={np.round(nu0,1)}$ nHz', pad=8)
     plt.tight_layout()
-    plt.savefig(f'/scratch/seismo/mandowara/2025_06/Yash_m{m}_hl.png', dpi=300)
+    plt.savefig(f'{DIR_2025_06}/Yash_m{m}_hl.png', dpi=300)
     plt.close()

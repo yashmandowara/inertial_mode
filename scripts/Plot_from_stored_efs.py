@@ -18,7 +18,7 @@ plt.rcParams['ytick.right'] = True
 save_fig = True
 
 # %% ## read files
-ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/k*.npz')
+ffiles = glob.glob(f'{EF_DIR}/k*.npz')
 ffiles = sorted(ffiles, key=os.path.getmtime)
 # ffiles = ffiles[-5:] + ffiles[:-5] ##temporary fix to move last 5 files to top
 print(ffiles[0], '\n', np.load(ffiles[0]).files)
@@ -180,9 +180,9 @@ for I in np.arange(4):
         cb.ax.tick_params(labelsize=10)
 
     if save_fig:
-        # plt.savefig(f'/scratch/seismo/mandowara/2025_07/EFs_k{4*I+1}-{4*I+4}.pdf', bbox_inches='tight')
-        plt.savefig(f'/scratch/seismo/mandowara/2025_07/fig{I+3}.pdf', bbox_inches='tight')
-        plt.savefig(f'/scratch/seismo/mandowara/2025_07/fig{I+3}.png', bbox_inches='tight', dpi=300)
+        # plt.savefig(f'{FIG_DIR}/EFs_k{4*I+1}-{4*I+4}.pdf', bbox_inches='tight')
+        plt.savefig(f'{FIG_DIR}/fig{I+3}.pdf', bbox_inches='tight')
+        plt.savefig(f'{FIG_DIR}/fig{I+3}.png', bbox_inches='tight', dpi=300)
         plt.close('all')
 
 # %% [markdown]
@@ -261,8 +261,8 @@ legend_handles = [
 fig.legend(handles=legend_handles, loc='lower center', ncols=5, bbox_to_anchor=(0.5, -0.01), framealpha=1, edgecolor='none', fontsize=13)
 plt.tight_layout(rect=[0, 0.02, 1, 1])
 if save_fig:
-    fig.savefig('/scratch/seismo/mandowara/2025_07/fig7.pdf', bbox_inches='tight')
-    fig.savefig('/scratch/seismo/mandowara/2025_07/fig7.png', bbox_inches='tight', dpi=300)
+    fig.savefig(f'{FIG_DIR}/fig7.pdf', bbox_inches='tight')
+    fig.savefig(f'{FIG_DIR}/fig7.png', bbox_inches='tight', dpi=300)
     # plt.close('all')
 
 # %% f:RSsum for the paper all in one
@@ -335,8 +335,8 @@ for i, a in enumerate(ax):
 
 
 if save_fig:
-    plt.savefig('/scratch/seismo/mandowara/2025_07/fig9.pdf', bbox_inches='tight')
-    plt.savefig('/scratch/seismo/mandowara/2025_07/fig9.png', bbox_inches='tight', dpi=300)
+    plt.savefig(f'{FIG_DIR}/fig9.pdf', bbox_inches='tight')
+    plt.savefig(f'{FIG_DIR}/fig9.png', bbox_inches='tight', dpi=300)
 
 # %%
 
@@ -396,7 +396,7 @@ for i, a in enumerate(ax):
 
 
 if save_fig:
-    plt.savefig('/scratch/seismo/mandowara/2025_07/rs_sum.png', bbox_inches='tight', dpi=300)
+    plt.savefig(f'{FIG_DIR}/rs_sum.png', bbox_inches='tight', dpi=300)
 
 # %%  ### for figure:{f:rs_allto} __v2
 from matplotlib.colors import LinearSegmentedColormap, SymLogNorm
@@ -476,8 +476,8 @@ cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f'${int(x)}$'
 
 
 if save_fig:
-    plt.savefig('/scratch/seismo/mandowara/2025_07/fig8.pdf', bbox_inches='tight')
-    plt.savefig('/scratch/seismo/mandowara/2025_07/fig8.png', bbox_inches='tight', dpi=300)
+    plt.savefig(f'{FIG_DIR}/fig8.pdf', bbox_inches='tight')
+    plt.savefig(f'{FIG_DIR}/fig8.png', bbox_inches='tight', dpi=300)
 
 # %% ##### figure:{f:legendre_coeffs} rs
 
@@ -510,8 +510,8 @@ for j, f in enumerate(ffiles):
 
 plt.tight_layout()
 if save_fig:
-    plt.savefig('/scratch/seismo/mandowara/2025_07/figa1.pdf', bbox_inches='tight')
-    plt.savefig('/scratch/seismo/mandowara/2025_07/figa1.png', bbox_inches='tight', dpi=300)
+    plt.savefig(f'{FIG_DIR}/figa1.pdf', bbox_inches='tight')
+    plt.savefig(f'{FIG_DIR}/figa1.png', bbox_inches='tight', dpi=300)
 
 plt.rcParams['xtick.top'] = True
 plt.rcParams['ytick.right'] = True
@@ -584,7 +584,7 @@ legend_handles = [
 fig.legend(handles=legend_handles, loc='lower center', ncols=5, bbox_to_anchor=(0.5, -0.01), framealpha=1, edgecolor='none', fontsize=13)
 plt.tight_layout(rect=[0, 0.02, 1, 1])
 if save_fig:
-    fig.savefig('/scratch/seismo/mandowara/2025_07/vel_correlations.pdf', bbox_inches='tight')
+    fig.savefig(f'{FIG_DIR}/vel_correlations.pdf', bbox_inches='tight')
     plt.close('all')
 
 # %%

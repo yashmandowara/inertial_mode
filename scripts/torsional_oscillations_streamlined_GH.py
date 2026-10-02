@@ -21,7 +21,7 @@ plt.rcParams['ytick.right'] = True
 # %%
 
 r_idx = -1
-inp= '/scratch/seismo/mandowara/HMIRDA05'
+inp= f'{MAIN_FOLDER_fd05}'
 lon_stony= np.load(inp+'/metadata.npz')['loncm']
 lat = np.load(inp+'/metadata.npz')['lat']
 t = np.load(inp+'/metadata.npz')['t_mid_dec']
@@ -37,7 +37,7 @@ lat_val = abs(lat)<=85.
 
 # %%
 
-infile = '/data/seismo/zhichao/codes/proj_drot/dwnld-globalhs/output/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits'
+infile = f'{GLOBAL_HS_FITS}'
 hdus = fits.open(infile)
 om = np.nanmean(hdus['rot_nHz'].data,axis=0)  # one hemisphere [nHz], dimensions: [t,r,lat]
 err = np.nanmean(hdus['err'].data, axis=0)
@@ -77,7 +77,7 @@ dom_var = np.gradient(om_varsm, tmesh_years*365.25*86400, axis=0, edge_order=2) 
 
 # %%
 
-ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/*.npz')
+ffiles = glob.glob(f'{EF_DIR}/*.npz')
 RS = 0
 Rsun = 6.96e8  # radius of the sun in meters
 
@@ -106,18 +106,10 @@ for j in range(n_split):
 # up_stony = (up_stony + up_stony[:,:,::-1])/2.
 osc = np.nanmean(up_stony, axis=(1,3))-np.nanmean(up_stony, axis=(0,1,3))[None]
 
-def gaussian_filter_nan(data, sigma, axes):
-    data_nan = np.isnan(data)
-    data[data_nan] = 0
-    filtered_data = gaussian_filter(data, sigma=sigma, axes=axes)
-    norm = gaussian_filter((~data_nan).astype(float), sigma=sigma, axes=axes)
-    filtered_data[norm>0] /= norm[norm>0]
-    filtered_data[norm==0] = np.nan
-    return filtered_data
 
 # osc_sm1 = np.zeros_like(osc)
 # for i, f1 in enumerate(osc):
-#     f1_sm = project_onto_legendre_yash_1c(f1, lat, symmetry='+', percentile=0.95)[0]
+#     f1_sm = project_onto_legendre_1c(f1, lat, symmetry='+', percentile=0.95)[0]
 #     osc_sm1[i] = f1_sm.real
 # osc_sm1[:, ~lat_val] = np.nan
 # osc_sm = gaussian_filter_nan(osc_sm1, sigma=20, axes=0)
@@ -183,8 +175,8 @@ axs[3].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 plt.colorbar(axs[3].collections[0], ax=axs[3], orientation='vertical', label='(m/s$^2$)')
 
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/zonalFlows_vs_RS_GH.pdf', bbox_inches='tight')
-# plt.savefig('/scratch/seismo/mandowara/2025_07/zonalFlows_vs_RS_GH.png', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/zonalFlows_vs_RS_GH.pdf', bbox_inches='tight')
+# plt.savefig(f'{FIG_DIR}/zonalFlows_vs_RS_GH.png', bbox_inches='tight')
 plt.show()
 # %%
 

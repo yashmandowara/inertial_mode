@@ -24,40 +24,10 @@ plt.rcParams['ytick.minor.visible'] = True
 plt.rcParams['xtick.top'] = True
 plt.rcParams['ytick.right'] = True
 
-def interpolate_to_new_grid(arr, x, y, x_new, y_new):
-    interpolator = RegularGridInterpolator((x, y), arr, bounds_error=False, fill_value=0)
-    # Create meshgrid for evaluation points
-
-    X_new, Y_new = np.meshgrid(x_new, y_new, indexing='ij')
-    points = np.stack([X_new.ravel(), Y_new.ravel()], axis=-1)
-
-    # Interpolate and reshape back to (len(x_new), len(y_new))
-    arr_new = interpolator(points).reshape(len(x_new), len(y_new))
-    return arr_new
-
-def bin_1d(v1d, lat, lat_val):
-    # Bin v1d by 3
-    lat_bin = np.reshape(lat[lat_val], (-1,3)).mean(axis=1)
-    v1d_binned = np.zeros_like(lat_bin)
-    n = len(lat[lat_val])
-    idx_eq = np.argmin(abs(lat[lat_val]))
-    for i in range(len(v1d_binned)):
-        v1d_binned[i] = np.nanmean(v1d[3*i:3*i+3])
-    return v1d_binned, lat_bin
-
-def bin__1d(v, freq, bin_f):
-    # Bin v by bin_f in frequency
-    nf = len(freq)
-    freq_bin = np.reshape(freq[:bin_f*(nf//bin_f)], (-1,bin_f)).mean(axis=1)
-    v_bin = np.zeros((len(freq_bin), v.shape[1]))
-    for i in range(len(freq_bin)):
-        v_bin[i] = np.nanmean(v[bin_f*i:bin_f*(i+1)], axis=0)
-    return v_bin, freq_bin
-
 
 # %%
 
-with open('/scratch/seismo/mandowara/dwn/files_from_zc/activity-range.json') as f:
+with open(f'{ACTIVITY_RANGE_JSON}') as f:
     act_range = json.load(f)
 list(act_range['upper'])
 
@@ -71,7 +41,7 @@ ut, lat, colat = expand_grid_all_lats(ut, lat)
 lmmax = 30
 vort, div = calculate_vort_and_div_shtns(up, ut, colat, lon, lmmax, lmmax)
 
-fname = '/scratch/seismo/mandowara/2025_07/vort_m1-14_2D.pdf'
+fname = f'{FIG_DIR}/vort_m1-14_2D.pdf'
 
 ##### Uncomment as per requirement #####
 ##### for full time period
@@ -123,9 +93,9 @@ dfreqa = np.abs(freqa_sh[1] - freqa_sh[0])
 pvortq, pdivq = abs(fvortq_sh)**2 * u_factorq, abs(fdivq_sh)**2 * u_factorq
 dfreqq = np.abs(freqq_sh[1] - freqq_sh[0])
 # rs, rsa, rsq = pvort, pvorta, pvortq
-# fname = '/scratch/seismo/mandowara/2025_07/vort_m1-14_2D.pdf'
+# fname = f'{FIG_DIR}/vort_m1-14_2D.pdf'
 rs, rsa, rsq = pdiv, pdiva, pdivq
-fname = '/scratch/seismo/mandowara/2025_07/div_m1-14_2D.pdf'
+fname = f'{FIG_DIR}/div_m1-14_2D.pdf'
 
 # %%
 
@@ -202,8 +172,8 @@ for m in range(M_first, M_last):
     vq += trsq((FREQQ_SH, LATQ))
 
 
-v_bin = bin__1d(v, freq_sh, bin_f)[0]
-freq_bin = bin__1d(v, freq_sh, bin_f)[1]
+v_bin = bin_1d_freq(v, freq_sh, bin_f)[0]
+freq_bin = bin_1d_freq(v, freq_sh, bin_f)[1]
 mesh = ax[0].pcolormesh(freq_bin, lat, v_bin.T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)
 
 mesh = ax[1].pcolormesh(freqa_sh, lat, va.T, shading='auto', cmap=cmap, vmin=-_vmax, vmax=_vmax, rasterized=True)

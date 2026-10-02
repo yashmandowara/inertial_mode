@@ -54,7 +54,7 @@ Rsun = 6.96e8  # radius of the sun in meters
 
 # %% rotation data from GH
 
-infile = '/data/seismo/zhichao/codes/proj_drot/dwnld-globalhs/output/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits'
+infile = f'{GLOBAL_HS_FITS}'
 hdus = fits.open(infile)
 om = np.nanmean(hdus['rot_nHz'].data,axis=0)
 err = np.nanmean(hdus['err'].data, axis=0)
@@ -103,7 +103,7 @@ dom_var = dom_var_fft
 
 # %% ## extracted modes
 
-ffiles = glob.glob('/scratch/seismo/mandowara/2025_07/sff_old/ef_pp/*.npz')
+ffiles = glob.glob(f'{EF_DIR}/*.npz')
 RS = 0
 
 for f in ffiles:
@@ -118,7 +118,7 @@ n_split = len(t_cm)
 RS_grad = np.zeros((n_split, nlat))
 for j in range(n_split):
     RS_grad[j] = -np.gradient(RS[j]*(np.sin(colat_rad))**2, colat_rad, edge_order=1)/((np.sin(colat_rad))**2 *Rsun*r[r_idx])
-    # RS_grad[j] = -1/((np.sin(colat_rad))**2 *Rsun*r[r_idx]) * project_onto_legendre_yash_1c(RS[j]*(np.sin(colat_rad))**2, lat, symmetry='-', method='l_fix', l_cutoff=25)[0]
+    # RS_grad[j] = -1/((np.sin(colat_rad))**2 *Rsun*r[r_idx]) * project_onto_legendre_1c(RS[j]*(np.sin(colat_rad))**2, lat, symmetry='-', method='l_fix', l_cutoff=25)[0]
 
 RS[:, ~lat_val] = np.nan
 RS_grad[:, ~lat_val] = np.nan
@@ -143,6 +143,9 @@ rs_full_sm1 = np.nanmean(rs_full[:factor_72*(nt_new//factor_72)].reshape(nt_new/
 rs_full_sm1 = (rs_full_sm1-rs_full_sm1[:,::-1])/2.  # anti-symmetrize about the equator
 t_rsfull = np.nanmean(t_new[:factor_72*(nt_new//factor_72)].reshape(nt_new//factor_72,factor_72), axis=1)
 rs_full_sm = gaussian_filter_nan(rs_full_sm1, sigma=(5,1), axes=(0,1))
+# gaussian_filter_nan used to zero the caller's NaNs in place; rs_full_sm1 is
+# reused below (panel (e) and the RSS_act/RSS_quiet means) and relies on that.
+rs_full_sm1 = np.nan_to_num(rs_full_sm1)
 
 RS_full_grad = np.zeros_like(rs_full_sm)
 for j in range(rs_full_sm.shape[0]):
@@ -164,7 +167,7 @@ RS_full_unsym_grad[:, ~lat_val] = np.nan
 
 # %% ### RS_MZ interplay of torsional oscillation/zonal flows and meridional circulation
 
-folder = '/scratch/seismo/mandowara/HMIRDA05/'
+folder = f'{MAIN_FOLDER_fd05}/'
 lat_og = np.load(folder + 'metadata.npz')['lat']
 
 ## aproach 1: use the raw data to compute the constant offset for the meridional circulation, then add it back to the interpolated data to get the full meridional circulation, and then compute the Reynolds stress proxy from the full meridional circulation and zonal flows. This approach is necessary because the raw files still have 1 year systematics
@@ -234,7 +237,7 @@ rs_zfmc0_grad[:, ~lat_val] = np.nan
 # %% ### butterfly diagram
 ## Data from yuto
 
-npz = np.load('/data/seismo/mandowara/ext_data/bfly_smoothed.npz')
+npz = np.load(f'{EXT_DATA_FOLDER}/bfly_smoothed.npz')
 year = npz['arr_0']
 latdeg = npz['arr_1']
 bfly = npz['arr_2']
@@ -315,7 +318,7 @@ for ax in axs[::2]:
     ax.set_ylabel('Latitude')
 
 plt.tight_layout()
-plt.savefig('/scratch/seismo/mandowara/2025_07/RS_derivative_42.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/RS_derivative_42.pdf', bbox_inches='tight')
 plt.show()
 
 # %%
@@ -343,7 +346,7 @@ plt.show()
 # ax[0].set_yticks(np.arange(-90,91,30))
 
 # plt.tight_layout()
-# plt.savefig('/scratch/seismo/mandowara/2025_07/RS_MCZF.pdf', bbox_inches='tight')
+# plt.savefig(f'{FIG_DIR}/RS_MCZF.pdf', bbox_inches='tight')
 # plt.show()
 
 # %% ## RS latcuts
@@ -394,7 +397,7 @@ fig.legend(handles, labels,
            loc='upper center', bbox_to_anchor=(0.5, 0.11),
            bbox_transform=fig.transFigure,
            frameon=False, ncol=4, fontsize=16)
-plt.savefig('/scratch/seismo/mandowara/2025_07/RS_latcuts.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/RS_latcuts.pdf', bbox_inches='tight')
 plt.show()
 
 # %% ## RS and dRS with time
@@ -510,7 +513,7 @@ fig.legend(handles_r, labels_r,
            bbox_transform=fig.transFigure,
            frameon=False, ncol=2, fontsize=16)
 
-plt.savefig(f'/scratch/seismo/mandowara/2025_07/RS_timecuts.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/RS_timecuts.pdf', bbox_inches='tight')
 plt.show()
 
 # %% ## RS fluc and modes Erros before
@@ -608,7 +611,7 @@ for a in ax:
     a.tick_params(which='minor', length=4, width=0.8)
 
 plt.tight_layout(rect=[0, 0.03, 1, 1])
-plt.savefig('/scratch/seismo/mandowara/2025_07/fig10.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/fig10.pdf', bbox_inches='tight')
 
 print('Qmodes act, quiet:', np.nanmax(RS[cm_a]), np.nanmax(RS[cm_q]))
 print('Qtot act, quiet:', np.nanmax(RSS_act), np.nanmax(RSS_quiet))
@@ -674,7 +677,7 @@ ax[3].set_xlabel('Time (years)')
 
 plt.tight_layout()
 
-plt.savefig('/scratch/seismo/mandowara/2025_07/dMZ_dRSALL.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/dMZ_dRSALL.pdf', bbox_inches='tight')
 # %% qtot- qmodes
 
 plt.plot(lat[lat_good], RSS_act[lat_good]-RS[cm_a,lat_good], label='Active')
@@ -701,7 +704,7 @@ plt.ylabel('Latitude')
 ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 ax.yaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel0))
 
-plt.savefig('/scratch/seismo/mandowara/2025_07/Q_MZ.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/Q_MZ.pdf', bbox_inches='tight')
 
 # %%
 
@@ -729,6 +732,6 @@ ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
 plt.legend()
 
 plt.tight_layout()
-plt.savefig(f'/scratch/seismo/mandowara/2025_07/fig11.pdf', bbox_inches='tight')
+plt.savefig(f'{FIG_DIR}/fig11.pdf', bbox_inches='tight')
 plt.show()
 # %%
