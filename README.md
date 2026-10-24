@@ -120,6 +120,11 @@ docs/                 dataset and script documentation
 [**docs/scripts.md**](docs/scripts.md) lists every script, what it produces, and
 which are superseded — including an honest list of known rough edges.
 
+[**docs/paper_figures.md**](docs/paper_figures.md) is the figure workflow: how to
+get from a bare checkout to the numbered paper figures (`fig*.pdf`), and which
+script and line writes each one. Start there if you want to reproduce or
+regenerate a figure rather than read every script.
+
 ## Notebooks
 
 Notebooks are **not** tracked. The `.py` files in `scripts/` are the versioned
