@@ -36,10 +36,7 @@ accepts these eight IDs:
 > not explained anywhere in the code. Fill in what distinguishes them — a
 > reprocessing? a different correction? a different Carrington-rotation range? —
 > along with the time coverage of each.
-> Workflow (markdown) needed for running the scripts for reproducing the images for the paper -> list the scripts that create figures with naming convention: fig*.pdf
 > Data needed to be retained or copied by ZC
-> Current flowmaps (path)
-> generate TAG for the current state of main and then merge formal into main
 > amplitude correction (state what is good)
 > Flowmaps --> power spec (to do: 4 quantities, lat vs freq @ m and freq vs m @ latitudes, both symmetries and full, total power and normalized) --> eigenfunction extraction --> smoothing
 > separate scripts into paper/thesis/conference/others

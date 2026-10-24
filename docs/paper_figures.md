@@ -54,6 +54,46 @@ pip install -e '.[flowmaps]'
 python scripts/Build_flowmaps_and_post_processing_HMIRDA05.py
 ```
 
+#### Where the published figures' flow maps actually live
+
+The maps behind the figures in the paper are already built and sitting on
+institute storage. If you are on a machine that mounts `/scratch/seismo`, you do
+**not** need to re-run stage 1 — `read_flowmaps('hmi_rda_05_new_300')` finds them
+at the default `DATA_ROOT`:
+
+```
+/scratch/seismo/mandowara/HMIRDA05/            # = MAIN_FOLDER_fd05  (44 GB total)
+├── BBux_carr_intp.fits    4.7 GB   prograde u_phi, Carrington grid   <-- loaded
+├── BBuy_carr_intp.fits    4.7 GB   southward u_theta, Carrington grid <-- loaded
+├── metadata.npz           678 KB   lat / lon / r / t_mid_dec grids    <-- loaded
+├── BBux_stony_intp.fits, BBuy_stony_intp.fits   Stonyhurst-grid counterparts
+├── BBux_os.fits, BBuy_os.fits                   fitted 1-year systematic
+├── BBux_stony_sub.fits, BBuy_stony_sub.fits     systematic-subtracted, pre-interp
+├── ux_stony_raw.fits, uy_stony_raw.fits         stage-2 raw assembly
+└── raw/                   6.0 GB   grid_queries.fits + CR 2096–2299 (204 files)
+```
+
+Only the three files marked `<-- loaded` are read at run time
+([`pipeline_v2.py:136-147`](../src/inertial_mode/pipeline_v2.py#L136-L147)); the
+rest are stage-2/3/4 intermediates kept so the build is restartable. Written
+2025-08-14.
+
+What that dataset covers:
+
+| | |
+|---|---|
+| time | 2010-04-30 → 2025-07-15 (`t_mid_dec` 2010.329 → 2025.538), 14666 maps |
+| cadence | one map per 5° Carrington longitude, `dt ≈ 32730 s` (≈ 9.09 h) |
+| latitude | 69 points, −85° → +85° |
+| longitude | 144 points, 2.5° → 360° (Carrington) |
+| radius | 4 depths, r/R = 0.99 → 0.99725 |
+
+To point at a copy elsewhere, set `INERTIAL_MODE_DATA` (stage 0) so that
+`$INERTIAL_MODE_DATA/HMIRDA05` is the directory above — the layout, not the
+prefix, is what `read_flowmaps` depends on. The other seven `map_ID` values
+resolve to sibling directories under the same root; see
+[data.md](data.md#flow-map-datasets-map_id) for the full table.
+
 ### Stages 2–3 — eigenfunctions
 
 Needed if `EF_DIR` does not already hold `k_1.npz` … `k_16.npz`. Four of the
