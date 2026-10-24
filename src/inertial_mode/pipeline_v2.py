@@ -540,7 +540,7 @@ def calculate_fft_custom_window(u, sym, ac='old'):
     elif ac=='old':
         ac = find_amplitude_correction_old(u)
         if (sym=='+') or (sym=='-'):
-            ac = (ac+ac[:,:,::-1])/2.
+            ac = 2/(1/ac+1/ac[:,:,::-1]) ##(ac+ac[:,:,::-1])/2.
         fu = np.fft.fft2(np.nan_to_num(us), axes=(0,-1)) * ac
     elif ac=='old2':
         nlon_by_nlonp, nt_by_ntp = find_amplitude_correction(u)

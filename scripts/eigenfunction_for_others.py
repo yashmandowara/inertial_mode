@@ -26,6 +26,8 @@ up, ut, r = up[:,r_idx], ut[:,r_idx], r[r_idx]
 up, ut, r = up[:,None], ut[:, None], r[None]
 up = expand_grid_all_lats(up, lat)[0]
 ut, lat, colat = expand_grid_all_lats(ut, lat)
+up, ut, t = up[t<2020.8], ut[t<2020.8], t[t<2020.8]
+
 nt, nr, nlat, nlon = up.shape
 lat_anchor = 0
 u_factor = 2e-9 * dtt / (nt * nlon * nlon)
@@ -58,11 +60,11 @@ lat_val = trim_empty_lats(up)
 
 # %%
 # ==> parameters <==
-lat_lims = [-80,80] # latitude limits for the SVD analysis, Preferred ranges: HL modes: [-80,80]; other modes: [-72.5,72.5]
-m    = 2    # longitudinal wavenumber
-comp = 'p+' # 'p' or 't' for u_phi or u_theta, respectively | '-' or '+' for anti-symmetric or symmetric modes | 'p+' and 't-' are equivalent, as are 'p-' and 't+'
-filtr= 30   # frequency filter range, in nHz, DO NOT CHANGE
-nu0  = -180  # central frequency
+lat_lims = [-85, 85] # latitude limits for the SVD analysis, Preferred ranges: HL modes: [-85,85]; other modes: [-72.5,72.5]
+m    = 1    # longitudinal wavenumber
+comp = 'p-' # 'p' or 't' for u_phi or u_theta, respectively | '-' or '+' for anti-symmetric or symmetric modes | 'p+' and 't-' are equivalent, as are 'p-' and 't+'
+filtr= 2*8.5   # frequency filter range, in nHz
+nu0  = -88.63  # central frequency
 freq_filt = [nu0-filtr, nu0+filtr]
 freq_filt_idx = freq_filter(freq, freq_filt)
 fname = f'{OTHERS_DIR}/{dataset}_{m}_{comp}_{np.round(nu0)}_{lat_lims[1]}.npz' # output file name
