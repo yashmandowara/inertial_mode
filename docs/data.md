@@ -44,8 +44,7 @@ accepts these eight IDs:
 ### Building the HMI 5° maps from scratch (recommended)
 
 **`hmi_rda_05_new_300` is the dataset the pipeline works best with, and the one
-to use unless you have a specific reason not to.** Every other dataset has to be
-obtained from whoever produced it. This one you can rebuild end to end from the
+to use unless you have a specific reason not to.** This one you can rebuild end to end from the
 public JSOC archive, provided you have
 [`drms`](https://docs.sunpy.org/projects/drms/) access:
 
