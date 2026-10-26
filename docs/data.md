@@ -38,7 +38,7 @@ accepts these eight IDs:
 > along with the time coverage of each.
 > Data needed to be retained or copied by ZC
 > amplitude correction (state what is good)
-> Flowmaps --> power spec (to do: 4 quantities, lat vs freq @ m and freq vs m @ latitudes, both symmetries and full, total power and normalized) --> eigenfunction extraction --> smoothing
+> Flowmaps --> power spec (to do: 4 quantities, lat vs freq @ m and freq vs m @ latitudes, both symmetries and full, total power and normalized) -- more depth in 5 deg and 15 deg --> eigenfunction extraction --> smoothing
 > separate scripts into paper/thesis/conference/others
 
 ### Building the HMI 5° maps from scratch (recommended)
