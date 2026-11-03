@@ -392,6 +392,48 @@ hdu.writeto('%s/BBay_s.fits' % (MAIN_FOLDER_fd05),overwrite=True)
 
 print('script subtract_systematics.py successfully finished')
 
+
+# %% [markdown]
+# interpolate ux and uy in time (Stonyhurst frame, short interior gaps only)
+
+import numpy as np
+from astropy.io import fits
+from inertial_mode.config import MAIN_FOLDER_fd05
+
+max_gap = 3   # longest run of missing timesteps to fill (1 step = 1/72 CR ≈ 9.1 h)
+
+def fill_short_gaps(y, max_gap):
+    y = y.copy()
+    bad = ~np.isfinite(y)
+    if bad.all() or not bad.any():
+        return y
+    edges = np.diff(np.concatenate(([0], bad.astype(int), [0])))
+    starts, ends = np.where(edges == 1)[0], np.where(edges == -1)[0]   # NaN run = [s, e)
+    for s, e in zip(starts, ends):
+        if s == 0 or e == len(y) or (e - s) > max_gap:
+            continue   # leading/trailing gap or too long: leave NaN
+        y[s:e] = np.interp(np.arange(s, e), [s-1, e], [y[s-1], y[e]])
+    return y
+
+ux_sub_stony = fits.open('%s/BBux_stony_sub.fits' % (MAIN_FOLDER_fd05))[0].data
+uy_sub_stony = fits.open('%s/BBuy_stony_sub.fits' % (MAIN_FOLDER_fd05))[0].data
+
+ux_intpolt_stony = np.copy(ux_sub_stony)
+uy_intpolt_stony = np.copy(uy_sub_stony)
+nt, nr, nlat, nlon = ux_sub_stony.shape
+for k in range(nr):
+    for i in range(nlat):
+        for j in range(nlon):
+            ux_intpolt_stony[:,k,i,j] = fill_short_gaps(ux_sub_stony[:,k,i,j], max_gap)
+            uy_intpolt_stony[:,k,i,j] = fill_short_gaps(uy_sub_stony[:,k,i,j], max_gap)
+
+n_before, n_after = np.isnan(ux_sub_stony).sum(), np.isnan(ux_intpolt_stony).sum()
+print('filled %d of %d NaN points' % (n_before - n_after, n_before))
+
+fits.PrimaryHDU(ux_intpolt_stony).writeto('%s/BBux_stony_sub_tint.fits' % (MAIN_FOLDER_fd05), overwrite=True)
+fits.PrimaryHDU(uy_intpolt_stony).writeto('%s/BBuy_stony_sub_tint.fits' % (MAIN_FOLDER_fd05), overwrite=True)
+
+
 # %% [markdown]
 # interpolate ux and uy in longitude
 
@@ -430,8 +472,11 @@ dlon = np.abs(lons_stony[1] - lons_stony[0])
 # -----------------------------------------------
 
 # read velocities
-ux_sub_stony = fits.open('%s/BBux_stony_sub.fits' % (MAIN_FOLDER_fd05))[0].data
-uy_sub_stony = fits.open('%s/BBuy_stony_sub.fits' % (MAIN_FOLDER_fd05))[0].data
+# ux_sub_stony = fits.open('%s/BBux_stony_sub.fits' % (MAIN_FOLDER_fd05))[0].data
+# uy_sub_stony = fits.open('%s/BBuy_stony_sub.fits' % (MAIN_FOLDER_fd05))[0].data
+ux_sub_stony = fits.open('%s/BBux_stony_sub_tint.fits' % (MAIN_FOLDER_fd05))[0].data
+uy_sub_stony = fits.open('%s/BBuy_stony_sub_tint.fits' % (MAIN_FOLDER_fd05))[0].data
+
 
 # the longitude grid to which the data should be interpolated
 tile_size = 5
@@ -508,3 +553,5 @@ hdu.writeto('%s/BBuy_carr_intp.fits' % (MAIN_FOLDER_fd05),overwrite=True)
 # -----------------------------------------------
 
 print('script interpolate_data_longitude.py successfully finished')
+
+# %%

@@ -421,7 +421,7 @@ cmap = LinearSegmentedColormap.from_list('custom_cmap', cmap_colors)
 
 RS_vis = RS.copy()
 RS_vis[np.abs(RS_vis) < 1e-6] = np.nan
-_vm = 24
+_vm = np.floor(np.nanmax(RS_vis))+1
 
 RS_vis[1], RS_vis[2] = RS_vis[2], RS_vis[1].copy()
 _cl_arr_plot[1], _cl_arr_plot[2] = _cl_arr_plot[2], _cl_arr_plot[1].copy()

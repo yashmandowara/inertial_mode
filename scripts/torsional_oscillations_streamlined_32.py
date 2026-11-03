@@ -710,18 +710,16 @@ plt.savefig(f'{FIG_DIR}/Q_MZ.pdf', bbox_inches='tight')
 
 fig, ax = plt.subplots(1, 1, figsize=(5,4), sharex=True, sharey='col')
 
-lat_foc = 72.5
-lat_foc = np.argmin(abs(lat-lat_foc))
-lat_idx = np.argmin(abs(lat[lat_foc]-latMesh))
+lat_band = (67.5, 77.5)
+lat_foc = (lat >= lat_band[0]) & (lat <= lat_band[1])
 
 rs_full_4yr = []
 for j in range(len(t_cm)):
-    rs_full_4yr.append(np.nanmean(rs_full_sm[(t_rsfull>t[j*dttt]) & (t_rsfull<t[j*dttt+DT]),lat_foc], axis=0))
+    rs_full_4yr.append(np.nanmean(rs_full_sm[(t_rsfull>t[j*dttt]) & (t_rsfull<t[j*dttt+DT])][:,lat_foc]))
 
-ax.plot(t_cm, RS[:,lat_foc], 'k.--', lw=1.5, ms=10, label=r'$Q^{\rm modes}$')
-ax.plot(t_cm, rs_full_4yr, 'r.--', lw=1.5, ms=10, label=r'$Q^{\rm fluc}$')
-# ax[0].plot(t_cm, rs_mc_4yr, 'g.--', lw=1.5, ms=10, label=r'$Q^{\rm MC}$')
-ax.set_ylabel(f'$\\lambda={lat[lat_foc]:.1f}\\degree$'+'\n'+r'$Q$ (m$^2$/s$^2$)')
+ax.plot(t_cm, np.nanmean(RS[:,lat_foc], axis=1), 'r.--', lw=1.5, ms=10, label=r'$Q^{\rm modes}$')
+ax.plot(t_cm, rs_full_4yr, 'k.--', lw=1.5, ms=10, label=r'$Q^{\rm fluc}$')
+ax.set_ylabel(f'${lat_band[0]}\\degree\\leq\\lambda\\leq{lat_band[1]}\\degree$'+'\n'+r'$Q$ (m$^2$/s$^2$)')
 
 ax.axhline(0, color='gray', linestyle='-', linewidth=0.8)
 ax.yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))

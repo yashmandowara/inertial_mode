@@ -108,7 +108,7 @@ for jj in range(len(M)):
     filtr = 2*gamma
     freq_filt = [nu0-filtr, nu0+filtr]
     if do_fit==False:
-        nu0 = freq[freq_fit][np.argmax(pfit[freq_fit])]
+        nu0 = -100
         A = np.max(pfit[freq_fit])
         gamma = 7.5
         freq_filt = alternate[a_idx]

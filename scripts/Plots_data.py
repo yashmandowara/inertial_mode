@@ -84,8 +84,7 @@ else:
 	plt.show()
 
 # %%
-ac = find_amplitude_correction_old(up)
-ac = (ac + ac[:,:,::-1])/2.
+ac = find_amplitude_correction_old(np.nanmean([up, up[:,:,::-1]], axis=0))
 
 plt.figure(figsize=(5,2.2))
 plt.plot(lat, ac.flatten(), c='k')
@@ -97,9 +96,9 @@ plt.axvspan(-90, -85, color='gray', alpha=0.4)
 plt.axvspan(85, 90, color='gray', alpha=0.4)
 plt.gca().xaxis.set_major_formatter(mticker.FuncFormatter(mathdegree_ticklabel))
 plt.gca().yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
-plt.yticks(np.arange(0,21,5))
+plt.yticks(np.arange(0,16,5))
 # plt.grid(which='major', linestyle='--', linewidth=0.5)
-plt.ylim(0, 20)
+plt.ylim(0, 15)
 plt.minorticks_on()
 plt.tick_params(axis='both', which='both', top=True, bottom=True, left=True, right=True, direction='out')
 plt.tick_params(axis='both', which='major', length=6)

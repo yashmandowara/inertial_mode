@@ -524,11 +524,13 @@ def calculate_fft_custom_window(u, sym, ac='old'):
         The Fourier transform of input (u) after applying the custom window
     """
     if sym=='+':
-        us = (np.nan_to_num(u)+np.nan_to_num(u[:,:,::-1]))/2.
+        # us = (np.nan_to_num(u)+np.nan_to_num(u[:,:,::-1]))/2.
+        us = np.nanmean([u, u[:,:,::-1]], axis=0)
     elif sym=='-':
-        us = (np.nan_to_num(u)-np.nan_to_num(u[:,:,::-1]))/2.
+        # us = (np.nan_to_num(u)-np.nan_to_num(u[:,:,::-1]))/2.
+        us = np.nanmean([u, -u[:,:,::-1]], axis=0)
     else:
-        us = np.nan_to_num(u)
+        us = u#np.nan_to_num(u)
     if ac=='new':
         nlon_by_nlonp, nt_by_ntp = find_amplitude_correction(u)
         fu_m = np.fft.fft(np.nan_to_num(u), axis=-1) * nlon_by_nlonp
@@ -538,9 +540,10 @@ def calculate_fft_custom_window(u, sym, ac='old'):
         elif sym=='-':
             fu = (fu - fu[:,:,::-1])/2.
     elif ac=='old':
-        ac = find_amplitude_correction_old(u)
-        if (sym=='+') or (sym=='-'):
-            ac = 2/(1/ac+1/ac[:,:,::-1]) ##(ac+ac[:,:,::-1])/2.
+        ac = find_amplitude_correction_old(us)
+        # ac = find_amplitude_correction_old(u)
+        # if (sym=='+') or (sym=='-'):
+        #     ac = 2/(1/ac+1/ac[:,:,::-1]) ##(ac+ac[:,:,::-1])/2.
         fu = np.fft.fft2(np.nan_to_num(us), axes=(0,-1)) * ac
     elif ac=='old2':
         nlon_by_nlonp, nt_by_ntp = find_amplitude_correction(u)

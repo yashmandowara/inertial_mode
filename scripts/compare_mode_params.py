@@ -56,7 +56,6 @@ this_eq_nuerrup = []
 this_eq_nuerrlo = []
 this_eq_gammaerrup = []
 this_eq_gammaerrlo = []
-this_eq_vmaxerr = []
 
 this_hlp_m = []
 this_hlp_nu = []
@@ -66,7 +65,6 @@ this_hlp_nuerrup = []
 this_hlp_nuerrlo = []
 this_hlp_gammaerrup = []
 this_hlp_gammaerrlo = []
-this_hlp_vmaxerr = []
 
 this_hlm_m = []
 this_hlm_nu = []
@@ -76,7 +74,6 @@ this_hlm_nuerrup = []
 this_hlm_nuerrlo = []
 this_hlm_gammaerrup = []
 this_hlm_gammaerrlo = []
-this_hlm_vmaxerr = []
 
 for f in ffiles:
     data = np.load(f)
@@ -94,7 +91,6 @@ for f in ffiles:
         this_eq_nuerrlo.append(nu_err[0])
         this_eq_gammaerrup.append(gamma_err[1])
         this_eq_gammaerrlo.append(gamma_err[0])
-        this_eq_vmaxerr.append(data['vmax_err'])
     elif data['modetype'] == 'HL$+$':
         this_hlp_m.append(m)
         this_hlp_nu.append(nu0)
@@ -104,7 +100,6 @@ for f in ffiles:
         this_hlp_nuerrlo.append(nu_err[0])
         this_hlp_gammaerrup.append(gamma_err[1])
         this_hlp_gammaerrlo.append(gamma_err[0])
-        this_hlp_vmaxerr.append(data['vmax_err'])
     elif data['modetype'] == 'HL$-$':
         this_hlm_m.append(m)
         this_hlm_nu.append(nu0)
@@ -114,14 +109,12 @@ for f in ffiles:
         this_hlm_nuerrlo.append(nu_err[0])
         this_hlm_gammaerrup.append(gamma_err[1])
         this_hlm_gammaerrlo.append(gamma_err[0])
-        this_hlm_vmaxerr.append(data['vmax_err'])
 
 this_eq_sort = np.argsort(this_eq_m)
 this_eq_m = np.array(this_eq_m)[this_eq_sort]
 this_eq_nu = np.array(this_eq_nu)[this_eq_sort]
 this_eq_gamma = np.array(this_eq_gamma)[this_eq_sort]
 this_eq_u = np.array(this_eq_u)[this_eq_sort]
-this_eq_vmaxerr = np.array(this_eq_vmaxerr)[this_eq_sort]
 this_eq_nuerrup = np.array(this_eq_nuerrup)[this_eq_sort]
 this_eq_nuerrlo = np.array(this_eq_nuerrlo)[this_eq_sort]
 this_eq_gammaerrup = np.array(this_eq_gammaerrup)[this_eq_sort]
@@ -132,7 +125,6 @@ this_hlp_m = np.array(this_hlp_m)[this_hlp_sort]
 this_hlp_nu = np.array(this_hlp_nu)[this_hlp_sort]
 this_hlp_gamma = np.array(this_hlp_gamma)[this_hlp_sort]
 this_hlp_u = np.array(this_hlp_u)[this_hlp_sort]
-this_hlp_vmaxerr = np.array(this_hlp_vmaxerr)[this_hlp_sort]
 this_hlp_nuerrup = np.array(this_hlp_nuerrup)[this_hlp_sort]
 this_hlp_nuerrlo = np.array(this_hlp_nuerrlo)[this_hlp_sort]
 this_hlp_gammaerrup = np.array(this_hlp_gammaerrup)[this_hlp_sort]
@@ -143,7 +135,6 @@ this_hlm_m = np.array(this_hlm_m)[this_hlm_sort]
 this_hlm_nu = np.array(this_hlm_nu)[this_hlm_sort]
 this_hlm_gamma = np.array(this_hlm_gamma)[this_hlm_sort]
 this_hlm_u = np.array(this_hlm_u)[this_hlm_sort]
-this_hlm_vmaxerr = np.array(this_hlm_vmaxerr)[this_hlm_sort]
 this_hlm_nuerrup = np.array(this_hlm_nuerrup)[this_hlm_sort]
 this_hlm_nuerrlo = np.array(this_hlm_nuerrlo)[this_hlm_sort]
 this_hlm_gammaerrup = np.array(this_hlm_gammaerrup)[this_hlm_sort]
@@ -155,11 +146,8 @@ fig, ax = plt.subplots(nrows=3, ncols=1, figsize=(5.5,10))
 
 
 ax[0].plot(this_eq_m, this_eq_nu, 'r-')
-# ax[0].errorbar(this_eq_m, this_eq_nu, yerr=[this_eq_nuerrlo, this_eq_nuerrup], fmt='none', ecolor='r', elinewidth=1, capsize=3)
 ax[0].scatter(this_eq_m, this_eq_nu, facecolors='r', edgecolors='r', marker='.',s=200)
-# ax[0].errorbar(this_hlp_m, this_hlp_nu, yerr=[this_hlp_nuerrlo, this_hlp_nuerrup], fmt='none', ecolor='b', elinewidth=1, capsize=3)
 ax[0].scatter(this_hlp_m, this_hlp_nu, facecolors='b', edgecolors='white', marker='.',s=200)
-# ax[0].errorbar(this_hlm_m, this_hlm_nu, yerr=[this_hlm_nuerrlo, this_hlm_nuerrup], fmt='none', ecolor='k', elinewidth=1, capsize=3)
 ax[0].scatter(this_hlm_m, this_hlm_nu, facecolors='none', edgecolors='k', marker='.',s=200)
 ax[0].text(0.02, 0.98, '(a)', transform=ax[0].transAxes, fontsize=14, va='top', ha='left', bbox=dict(facecolor='white', edgecolor='none', alpha=0))
 ax[0].set_ylabel(r'$\nu_0$ (nHz)')
@@ -179,11 +167,8 @@ ax[1].set_xticks(np.arange(1,14,1))
 ax[1].set_ylim(bottom=0)
 
 ax[2].plot(this_eq_m, this_eq_u, 'r-')
-# ax[2].errorbar(this_eq_m, this_eq_u, yerr=this_eq_vmaxerr, fmt='none', ecolor='r', elinewidth=1, capsize=3)
 ax[2].scatter(this_eq_m, this_eq_u, facecolors='r', edgecolors='r', marker='.', s=200)
-# ax[2].errorbar(this_hlp_m, this_hlp_u, yerr=this_hlp_vmaxerr, fmt='none', ecolor='b', elinewidth=1, capsize=3)
 ax[2].scatter(this_hlp_m, this_hlp_u, facecolors='b', edgecolors='white', marker='.', s=200)
-# ax[2].errorbar(this_hlm_m, this_hlm_u, yerr=this_hlm_vmaxerr, fmt='none', ecolor='k', elinewidth=1, capsize=3)
 ax[2].scatter(this_hlm_m, this_hlm_u, facecolors='none', edgecolors='k', marker='.', s=200)
 ax[2].text(0.02, 0.98, '(c)', transform=ax[2].transAxes, fontsize=14, va='top', ha='left', bbox=dict(facecolor='white', edgecolor='none', alpha=0))
 ax[2].set_xlabel('$m$')
