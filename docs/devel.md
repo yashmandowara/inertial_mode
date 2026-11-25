@@ -13,8 +13,6 @@ versioned (see `.gitignore`).
 | [`Br_pipeline.py`](../devel/Br_pipeline.py) | Downloads HMI synoptic radial magnetic field maps (`hmi.b_synoptic`, `Br`) to `dwn/data` | needs NetDRMS (`module load … NetDRMS`) and the `gosip_swan` package from `/home/gosip` |
 | [`Direct_reynold_stress_calculation.py`](../devel/Direct_reynold_stress_calculation.py) | Earlier version of the direct Reynolds-stress calculation in the `Direct_RS_*` scripts | hard-coded output path |
 | [`Direct_reynold_stress_calculation_1DFT.py`](../devel/Direct_reynold_stress_calculation_1DFT.py) | Same, with a 1D Fourier transform in time (`fft_omega`) | |
-| [`Test_direct_rs_calculation.py`](../devel/Test_direct_rs_calculation.py) | Checks of the direct Reynolds-stress calculation, including synthetic data | |
-| [`Test_amplitude_correction.py`](../devel/Test_amplitude_correction.py) | Checks of the amplitude correction in `calculate_fft_custom_window` | |
 | [`change_of_frame.py`](../devel/change_of_frame.py) | Compares Stonyhurst and Carrington frames (`find_amplitude_correction`) | |
 | [`RS_supergranulation.py`](../devel/RS_supergranulation.py) | Reynolds stress from supergranulation (LCT) | |
 | [`m3_analysis_July25.py`](../devel/m3_analysis_July25.py) | m = 3 mode analysis against the sunspot number | reads the sunspot file from a hard-coded path |

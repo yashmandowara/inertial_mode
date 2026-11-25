@@ -6,6 +6,7 @@ from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
                                        read_flowmaps)
 import matplotlib.pyplot as plt
 from astropy.io import fits
+from inertial_mode.config import MAIN_FOLDER_fd05
 plt.rcParams['font.size'] = 10
 plt.rcParams['font.family'] = 'serif'
 plt.rcParams['mathtext.fontset'] = 'cm'
@@ -29,9 +30,9 @@ u_factor = 2e-9 * dtt / (nt * nlon * nlon)
 window_carr = np.where(~np.isfinite(up), np.nan, 1.)
 
 up, ut, lat, lon, r, t, dtt = read_flowmaps(dataset)
-up = fits.getdata('/scratch/seismo/mandowara/HMIRDA05/BBux_stony_intp.fits')
-ut = -fits.getdata('/scratch/seismo/mandowara/HMIRDA05/BBuy_stony_intp.fits')
-lon_stony = np.load('/scratch/seismo/mandowara/HMIRDA05/metadata.npz')['loncm']
+up = fits.getdata(f'{MAIN_FOLDER_fd05}/BBux_stony_intp.fits')
+ut = -fits.getdata(f'{MAIN_FOLDER_fd05}/BBuy_stony_intp.fits')
+lon_stony = np.load(f'{MAIN_FOLDER_fd05}/metadata.npz')['loncm']
 up, ut, r = up[:,r_idx], ut[:,r_idx], r[r_idx]
 up, ut, r = up[:,None], ut[:, None], r[None]
 up = expand_grid_all_lats(up, lat)[0]

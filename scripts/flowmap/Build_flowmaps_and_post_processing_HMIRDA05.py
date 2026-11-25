@@ -15,7 +15,9 @@
 # | 5 | fill interior time gaps of ≤ 3 steps | `BBux/BBuy_stony_sub_tint.fits` |
 # | 6 | interpolate onto a 2.5° longitude grid; reindex to Carrington | `BBux/BBuy_stony_intp.fits`, **`BBux/BBuy_carr_intp.fits`** |
 #
-# Only the bold files and `metadata.npz` are read downstream. Paths come from
+# `read_flowmaps` reads only the bold files and `metadata.npz`;
+# `scripts/others/Test_direct_rs_calculation.py` also reads the Stonyhurst
+# `BBux/BBuy_stony_intp.fits` and `loncm` from `metadata.npz`. Paths come from
 # `inertial_mode.config` (set `INERTIAL_MODE_DATA` first); see docs/data.md.
 
 # %% [markdown]

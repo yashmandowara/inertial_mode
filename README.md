@@ -106,7 +106,7 @@ scripts/              analysis and figure scripts (tracked) -- see docs/scripts.
   paper/                the paper-figure workflow
   thesis/               thesis figures
   conference/           talks, meetings, outreach
-  others/               general tools, variants, other analyses
+  others/               general tools, variants, synthetic-data checks, other analyses
 devel/                scratch work; mostly untracked, no guarantees -- see docs/devel.md
 tests/                smoke tests that run without data
 docs/                 documentation (see above)

@@ -14,7 +14,7 @@ under `conference/`.
 | [`paper/`](#paper--the-paper-workflow) | the workflow behind the paper figures |
 | [`thesis/`](#thesis) | thesis figures |
 | [`conference/`](#conference--talks-meetings-outreach) | talks, meetings and outreach |
-| [`others/`](#others) | general tools, variants and other analyses |
+| [`others/`](#others) | general tools, variants, synthetic-data checks and other analyses |
 
 > **TODO (needs the author):** the entries marked ⚠️ below have suffixes whose
 > meaning is not recoverable from the code. Fill in what `_32`, `_GH`, `_filt`,
@@ -71,7 +71,7 @@ and which line writes each figure.
 |---|---|
 | [`eigenfunction_for_others.py`](../scripts/others/eigenfunction_for_others.py) | **Start here.** One mode, end to end → `OTHERS_DIR`. See the [README quick start](../README.md#quick-start). |
 | [`eigenfunction_extraction_general.py`](../scripts/others/eigenfunction_extraction_general.py) | Extraction and smoothing of one mode, chosen by (m, comp, frequency), with an optional Lorentzian fit → `OUTPUT_ROOT/eigenfunctions_general`. The docstring explains the `comp` keyword. |
-| [`Plot_power_spectra.py`](../scripts/others/Plot_power_spectra.py) | Latitude–frequency and frequency–m power spectra of u_φ, u_θ, vorticity and divergence, used to choose the latitude band and fit range before extracting a mode → `FIG_DIR/Plot_power_spectra`. *Not yet committed.* |
+| [`Plot_power_spectra.py`](../scripts/others/Plot_power_spectra.py) | Latitude–frequency and frequency–m power spectra of u_φ, u_θ, vorticity and divergence, used to choose the latitude band and fit range before extracting a mode → `FIG_DIR/Plot_power_spectra`. |
 
 **Variants of the paper scripts**
 
@@ -85,6 +85,19 @@ and which line writes each figure.
 | [`torsional_oscillations_streamlined.py`](../scripts/others/torsional_oscillations_streamlined.py) | ⚠️ `zonalFlows_vs_RS.pdf` |
 | [`torsional_oscillations_streamlined_GH.py`](../scripts/others/torsional_oscillations_streamlined_GH.py) | ⚠️ `zonalFlows_vs_RS_GH.pdf/.png` |
 | [`torsional_oscillations_streamlined_32_filt.py`](../scripts/others/torsional_oscillations_streamlined_32_filt.py) | ⚠️ `RS_derivative_22_filt.pdf`, `zonalFlows_vs_RS_GH32_filt.pdf`; also reads the `hmi_rda_05_new_300` flow maps |
+
+**Synthetic-data checks**
+
+Validate the current and new algorithms on synthetic data, and check them against new
+flow maps: run them after changing the FFT, windowing or Reynolds-stress code, or
+when a new flow-map dataset is added. Despite the `Test_` prefix these are **not**
+unit tests: they need the flow maps and produce plots to inspect by eye. The
+data-free unit tests are in [`tests/`](../tests).
+
+| Script | What it does |
+|---|---|
+| [`Test_direct_rs_calculation.py`](../scripts/others/Test_direct_rs_calculation.py) | Direct Reynolds-stress calculation on a synthetic mode, built in the Carrington and Stonyhurst frames and masked with the real HMI 5° data coverage (`MAIN_FOLDER_fd05`) |
+| [`Test_amplitude_correction.py`](../scripts/others/Test_amplitude_correction.py) | Compares the `'new'`, `'old'` and `'old2'` amplitude corrections in `calculate_fft_custom_window`, on the flow maps and on a synthetic mode masked with the data coverage |
 
 **Other analyses**
 
