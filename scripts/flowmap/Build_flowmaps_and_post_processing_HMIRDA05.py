@@ -1,15 +1,43 @@
 # %% [markdown]
-# ## read and store raw data
+# # Build the HMI 5° flow maps (`hmi_rda_05_new_300`)
+#
+# Downloads the HMI ring-diagram inversions (`hmi.rdubinserD_fd05`) from JSOC and
+# turns them into the gridded flow maps that `read_flowmaps('hmi_rda_05_new_300')`
+# loads. Six flow-map build stages, one cell each. Every stage reads the previous stage's files
+# from disk, so after a crash you can re-run from the failed cell onward.
+#
+# | Build stage | Does | Writes (in `MAIN_FOLDER_fd05`) |
+# |---|---|---|
+# | 1 | download, one Carrington rotation (CR) per file | `raw/grid_queries.fits`, `raw/<CR>.fits` |
+# | 2 | assemble into Stonyhurst maps `(t, r, lat, lon)` | `ux/uy_stony_raw.fits`, `metadata.npz`, `metadata.pickle` |
+# | 3 | drop points with \|u\| > 300 m/s | `BBux/BBuy_os.fits` |
+# | 4 | fit and subtract a 1-year sinusoid per pixel | `BBux/BBuy_stony_sub.fits`, `BBax/BBay_s.fits` |
+# | 5 | fill interior time gaps of ≤ 3 steps | `BBux/BBuy_stony_sub_tint.fits` |
+# | 6 | interpolate onto a 2.5° longitude grid; reindex to Carrington | `BBux/BBuy_stony_intp.fits`, **`BBux/BBuy_carr_intp.fits`** |
+#
+# Only the bold files and `metadata.npz` are read downstream. Paths come from
+# `inertial_mode.config` (set `INERTIAL_MODE_DATA` first); see docs/data.md.
+
+# %% [markdown]
+# ## Flow-map build stage 1 — download from JSOC
+#
+# Queries the time, depth and horizontal grids once (→ `raw/grid_queries.fits`),
+# then the `Ux`, `Uy` inversions for every tile, one CR per file. Takes hours.
+# The first run may fail with a JSOC server timeout: ignore it and re-run.
+# Creates `raw/` if missing. Restartable: CRs below the highest one already in
+# `raw/` are skipped, and that highest one is fetched again in case it was cut
+# off; on a first run everything is fetched.
+
+# %%
 import drms
-import time, glob, pickle, os
+import time, glob, os
 import numpy as np
 from astropy.io import fits
-from astropy.time import Time
 from astropy.table import Table
-from scipy.interpolate import interp1d
-from scipy.optimize import least_squares
-from inertial_mode.config import RAW_FOLDER_fd05, MAIN_FOLDER_fd05
-from inertial_mode.post_processing import relate_lon
+from inertial_mode.config import RAW_FOLDER_fd05, ensure_dir
+
+ensure_dir(RAW_FOLDER_fd05)   # creates raw/ (and MAIN_FOLDER_fd05) on a fresh machine
+print(f'Writing to {os.path.dirname(RAW_FOLDER_fd05)} (set INERTIAL_MODE_DATA to change)')
 
 ### Time grid
 query_time = drms.Client(server='JSOC').query('hmi.rdubinserD_fd05[][][][0][0][0]', key='CarrRot, CMLon, MidTime')
@@ -33,21 +61,30 @@ hdulist.writeto(RAW_FOLDER_fd05+'/grid_queries.fits', overwrite=True)
 #### read: ff=fits.open(); Table(ff[1].data).to_pandas()
 
 cr_list = np.unique(query_time['CarrRot'])
-cr_done = glob.glob(RAW_FOLDER_fd05+'/*')
+cr_done = glob.glob(RAW_FOLDER_fd05+'/*.fits')
 
+# CRs already downloaded, from files named <CR>.fits (grid_queries.fits is skipped)
 cr__ = []
 for x in cr_done:
     try:
         cr__.append(int(os.path.basename(x).split('.')[0]))
-    except:
+    except ValueError:
         pass
 
-cr_done_max = np.nanmax(cr__)
+# Skip every CR below the highest one on disk; that highest one is fetched
+# again, since an interrupted run may have left it incomplete. On a first run
+# nothing is on disk, so nothing is skipped.
+cr_done_max = max(cr__, default=-np.inf)
 
-for cr in cr_list:
-    if cr < cr_done_max:
-        print(f'Carrington rotation {cr} already done, skipping...')
-        continue
+cr_todo = [cr for cr in cr_list if cr >= cr_done_max]
+n_skip = len(cr_list) - len(cr_todo)
+if n_skip:
+    print(f'{n_skip} Carrington rotations already done, skipping up to CR {int(cr_done_max) - 1}')
+print(f'Downloading {len(cr_todo)} Carrington rotations')
+
+t_start = time.time()
+for i, cr in enumerate(cr_todo, start=1):
+    t_cr = time.time()
     cl_arr = query_time[(query_time['CarrRot']==cr)]['CMLon']
     hdulist= fits.HDUList()
     for cl in cl_arr:
@@ -57,11 +94,23 @@ for cr in cr_list:
         hdulist.append(fits.BinTableHDU(query, name=str(cl)))
         time.sleep(1)
     hdulist.writeto(RAW_FOLDER_fd05+f'/{cr}.fits', overwrite=True)
+    # time for this CR, and an estimate of what is left from the average so far
+    elapsed = time.time() - t_start
+    left = elapsed / i * (len(cr_todo) - i)
+    print(f'CR {cr} done in {(time.time() - t_cr) / 60:.1f} min '
+          f'({i}/{len(cr_todo)}); about {left / 3600:.1f} h left')
 
 
 # %% [markdown]
-# read stored data and arrange into raw stonyhurst flowmaps
+# ## Flow-map build stage 2 — assemble raw Stonyhurst flow maps
+#
+# Places each tile's `Ux`, `Uy` on a regular `(t, r, lat, lon)` grid, with
+# longitude measured from the central meridian (Stonyhurst) and NaN where there
+# is no tile. One timestep = one central-meridian longitude step, 72 per CR
+# (≈ 9.1 h). Also writes the grids: `metadata.npz` (read by `read_flowmaps`)
+# and `metadata.pickle` (read by build stages 3–6).
 
+# %%
 import pickle
 from datetime import datetime
 
@@ -191,8 +240,12 @@ outfile.close()
 # %%
 
 # %% [markdown]
-# remove velocity outliers in the 5 degree ring-diagram data
+# ## Flow-map build stage 3 — remove velocity outliers
+#
+# Sets both components to NaN wherever either is NaN or \|u\| exceeds
+# `threshold` (300 m/s; the `_300` in the dataset ID).
 
+# %%
 # -----------------------------------------------
 
 # import basic packages
@@ -244,7 +297,7 @@ n_total1 = np.sum(~np.isnan(ux_outcut_stony))
 n_total2 = np.sum(~np.isnan(uy_outcut_stony))
 print('removed %d data points (%g %% of all %d/%d data points)' % (n_rem, n_rem/n_total1 * 100, n_total1, n_total2))
 
-# save radius-corrected velocities
+# save outlier-cleaned velocities
 hdu = fits.PrimaryHDU(ux_outcut_stony)
 hdu.writeto('%s/BBux_os.fits'%MAIN_FOLDER_fd05, overwrite=True)
 hdu = fits.PrimaryHDU(uy_outcut_stony)
@@ -253,8 +306,15 @@ hdu.writeto('%s/BBuy_os.fits'%MAIN_FOLDER_fd05, overwrite=True)
 print('script clean_outliers_5deg.py successfully finished')
 
 # %% [markdown]
-# subtract 1-year systematics from ux and uy
+# ## Flow-map build stage 4 — subtract the 1-year systematic
+#
+# The Earth's orbit (mainly the yearly B0-angle variation) imprints a yearly
+# signal on the measured flows.
+# For every depth and disk position, fits `a cos(2πνt) + b sin(2πνt) + c` with
+# ν = 1/year by least squares and subtracts it. The fit parameters are kept in
+# `BBax_s.fits` / `BBay_s.fits`.
 
+# %%
 # -----------------------------------------------
 
 # import basic packages
@@ -394,8 +454,13 @@ print('script subtract_systematics.py successfully finished')
 
 
 # %% [markdown]
-# interpolate ux and uy in time (Stonyhurst frame, short interior gaps only)
+# ## Flow-map build stage 5 — fill short gaps in time
+#
+# For each pixel, linearly interpolates runs of at most `max_gap` (3) missing
+# timesteps (≈ 27 h) that have data on both sides. Longer gaps, and gaps at
+# the start or end of the record, stay NaN.
 
+# %%
 import numpy as np
 from astropy.io import fits
 from inertial_mode.config import MAIN_FOLDER_fd05
@@ -435,8 +500,14 @@ fits.PrimaryHDU(uy_intpolt_stony).writeto('%s/BBuy_stony_sub_tint.fits' % (MAIN_
 
 
 # %% [markdown]
-# interpolate ux and uy in longitude
+# ## Flow-map build stage 6 — interpolate in longitude, reindex to Carrington
+#
+# Interpolates each `(t, r, lat)` row onto a regular 2.5° Stonyhurst longitude
+# grid (cubic for ≥ 4 points, fewer points → lower order), then maps every
+# timestep onto the Carrington grid with `relate_lon`. The Carrington files
+# are what `read_flowmaps` loads.
 
+# %%
 # -----------------------------------------------
 
 # import basic packages
