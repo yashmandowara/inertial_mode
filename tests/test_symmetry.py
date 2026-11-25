@@ -1,7 +1,8 @@
 """Equatorial symmetry decomposition and latitude-grid padding/trimming."""
 import numpy as np
 
-from inertial_mode import apply_symmetry, expand_grid_all_lats, trim_empty_lats
+from inertial_mode.pipeline_v2 import (apply_symmetry, expand_grid_all_lats,
+                                       trim_empty_lats)
 
 NT, NR, NLAT, NLON = 4, 1, 9, 6
 

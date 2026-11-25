@@ -3,7 +3,11 @@ import glob, os
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
-from inertial_mode import *
+from inertial_mode.config import EF_DIR, EXT_DATA_FOLDER, FIG_DIR
+from inertial_mode.pipeline_v2 import expand_grid_all_lats, read_flowmaps
+from inertial_mode.plotting_helpers import (gaussian_filter_nan,
+                                            math_ticklabel0,
+                                            mathdegree_ticklabel)
 from matplotlib.colors import LinearSegmentedColormap, SymLogNorm
 import pandas as pd
 

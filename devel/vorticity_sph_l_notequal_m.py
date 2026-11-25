@@ -1,7 +1,12 @@
 # %%
 import numpy as np
-from inertial_mode import *
-from astropy.io import fits
+import matplotlib.pyplot as plt
+import shtns
+from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
+                                       calculate_frequency,
+                                       calculate_spht_shtns,
+                                       calculate_vort_and_div_shtns,
+                                       expand_grid_all_lats, read_flowmaps)
 #### vorticity analysis for Hanasoge2025
 #### FT of sph harm coeffs of vorticity maps
 #### NO thermal rossby modes found in both 5 and 15 deg cases
@@ -91,7 +96,7 @@ plt.colorbar(label='power (s$^{-2}$nHz$^{-1}$)')
 plt.ylim(-400,400)
 plt.xlim(0,M)
 # plt.title(f'vort l=m+{diff}')
-plt.title(f'$\\zeta$ symmetric, $r\leq 0.98, \lambda<=30$', pad=20)
+plt.title('$\\zeta$ symmetric, $r\leq 0.98, \lambda<=30$', pad=20)
 plt.xlabel('m')
 plt.ylabel('frequency (nHz)')
 
@@ -112,14 +117,17 @@ plt.colorbar(label='power (s$^{-2}$nHz$^{-1}$)')
 plt.ylim(-400,400)
 plt.xlim(0,M)
 # plt.title(f'vort l=m+{diff}')
-plt.title(f'$\\zeta$ antisymmetric, $0.98<r<=0.99, 15<\lambda<=45$', pad=20)
+plt.title('$\\zeta$ antisymmetric, $0.98<r<=0.99, 15<\\lambda<=45$', pad=20)
 plt.xlabel('m')
 plt.ylabel('frequency (nHz)')
 
 # %%
 import numpy as np
-from inertial_mode import *
-from astropy.io import fits
+import matplotlib.pyplot as plt
+from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
+                                       calculate_frequency,
+                                       calculate_vort_and_div_shtns,
+                                       expand_grid_all_lats, read_flowmaps)
 #### vorticity analysis for Hanasoge2025
 #### FT of sph harm coeffs of vorticity maps
 #### NO thermal rossby modes found in both 5 and 15 deg cases

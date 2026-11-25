@@ -1,14 +1,18 @@
 # %%
 
 import numpy as np
-from inertial_mode import *
+from inertial_mode.config import FIG_DIR, GLOBAL_HS_FITS
+from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
+                                       calculate_frequency,
+                                       expand_grid_all_lats, read_flowmaps)
+from inertial_mode.binning import bin_1d_freq
+from inertial_mode.plotting_helpers import (math_ticklabel0, math_ticklabel1,
+                                            mathdegree_ticklabel)
 import matplotlib.pyplot as plt
 from astropy.io import fits
-import json, glob
 import matplotlib.ticker as mticker
 from matplotlib.colors import LinearSegmentedColormap
 from scipy.interpolate import CubicSpline
-from scipy.interpolate import RegularGridInterpolator as RGI
 
 
 plt.rcParams['font.size'] = 14

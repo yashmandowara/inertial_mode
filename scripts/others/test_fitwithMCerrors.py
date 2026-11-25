@@ -2,9 +2,8 @@
 # %%
 
 import numpy as np
-from inertial_mode import (compute_lorentz_ln, compute_MLE_ln, fit_MLE_params,
-                          generate_mc_realization, estimate_errors_mc)
-from inertial_mode.config import FIG_DIR, SFF_DIR
+from inertial_mode.pipeline_v2 import estimate_errors_mc, fit_MLE_params
+from inertial_mode.config import SFF_DIR
 
 
 ### Claude function(s) for Monte Carlo error estimation

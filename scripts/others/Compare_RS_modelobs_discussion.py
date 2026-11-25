@@ -2,7 +2,9 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib import ticker as mticker
-from inertial_mode import *
+from inertial_mode.config import EF_DIR, EIGENMODE_RZ_FINAL, FIG_DIR
+from inertial_mode.plotting_helpers import (math_ticklabel1,
+                                            mathdegree_ticklabel0)
 
 plt.rcParams['font.size'] = 13
 plt.rcParams['font.family'] = 'serif'

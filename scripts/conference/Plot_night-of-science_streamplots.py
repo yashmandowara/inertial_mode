@@ -4,7 +4,7 @@ from scipy.interpolate import griddata
 import glob
 import numpy as np
 import matplotlib.pyplot as plt
-from inertial_mode import get_eigenfunction_2d
+from inertial_mode.pipeline_v2 import get_eigenfunction_2d
 from inertial_mode.config import DIR_2025_05, DIR_2025_06
 
 # m = 5

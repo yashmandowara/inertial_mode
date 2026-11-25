@@ -5,8 +5,7 @@ from astropy.io import fits
 from datetime import datetime
 from astropy.time import Time
 import numpy as np
-from scipy.optimize import minimize, curve_fit
-from scipy.special import lpmn
+from scipy.optimize import minimize
 from scipy.integrate import simpson
 from scipy.ndimage import convolve1d
 
@@ -121,18 +120,6 @@ def read_flowmaps(map_ID, vortdiv=False):
         t  = Time(tt, format='datetime', scale='tai').decimalyear
         r  = np.asarray([1.])
         dt = 27.2753 * 3600.
-    elif map_ID=='hmi_rda_05_new':
-        inp= MAIN_FOLDER_fd05
-        rdv= np.load(inp+'/metadata.npz')
-        up = fits.getdata(inp+'/Bux_carr_intp.fits')
-        ut = fits.getdata(inp+'/Buy_carr_intp.fits')
-        # vd = np.load(inp+'/vortdiv_shtns_lm20.npz')
-        # vort, div = vd["vort"], vd["div"]
-        lon= rdv['lon']
-        lat= rdv['lat']
-        t  = rdv['t_mid_dec']
-        r  = rdv['r']
-        dt = (27.2753 * 86400) / (360 // 5)
     elif map_ID=='hmi_rda_05_new_300':
         inp= MAIN_FOLDER_fd05
         rdv= np.load(inp+'/metadata.npz')

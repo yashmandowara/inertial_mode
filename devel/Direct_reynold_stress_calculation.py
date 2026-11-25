@@ -9,7 +9,9 @@ from astropy.io import fits
 from scipy.interpolate import RegularGridInterpolator
 from scipy.interpolate import interp1d
 
-from inertial_mode import *
+from inertial_mode.pipeline_v2 import (calculate_fft, calculate_frequency,
+                                       expand_grid_all_lats, freq_filter,
+                                       read_flowmaps)
 
 plt.rcParams['font.size'] = 14
 plt.rcParams['font.family'] = 'serif'

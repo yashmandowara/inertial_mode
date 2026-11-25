@@ -1,6 +1,11 @@
 # %%
 import numpy as np
-from inertial_mode import *
+from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
+                                       calculate_frequency,
+                                       expand_grid_all_lats,
+                                       find_time_dependence, freq_filter,
+                                       gen_lat_mask, project_time_dependence,
+                                       read_flowmaps)
 import matplotlib.pyplot as plt
 plt.rcParams['font.family'] = 'serif'
 plt.rcParams['mathtext.fontset'] = 'cm'
@@ -192,7 +197,11 @@ plt.ylim(0,4)
 
 # %%
 import numpy as np
-from inertial_mode import *
+from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
+                                       calculate_frequency,
+                                       expand_grid_all_lats,
+                                       find_time_dependence, gen_lat_mask,
+                                       project_time_dependence, read_flowmaps)
 import matplotlib.pyplot as plt
 plt.rcParams['font.family'] = 'serif'
 plt.rcParams['mathtext.fontset'] = 'cm'

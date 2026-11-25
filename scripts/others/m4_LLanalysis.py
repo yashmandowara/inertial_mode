@@ -1,8 +1,11 @@
 # %%
 
 import numpy as np
-from inertial_mode import *
-from astropy.io import fits
+from inertial_mode.config import EXT_DATA_FOLDER
+from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
+                                       calculate_frequency,
+                                       calculate_vort_and_div_shtns,
+                                       expand_grid_all_lats, read_flowmaps)
 import matplotlib.pyplot as plt
 import pandas as pd
 

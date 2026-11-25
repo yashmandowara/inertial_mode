@@ -7,13 +7,17 @@
 import json
 import numpy as np
 import matplotlib.pyplot as plt
-from astropy.io import fits
-from scipy.interpolate import RegularGridInterpolator
-from scipy.interpolate import interp1d
 import matplotlib.ticker as mticker
 from scipy.interpolate import RegularGridInterpolator as RGI
 
-from inertial_mode import *
+from inertial_mode.config import ACTIVITY_RANGE_JSON, FIG_DIR
+from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
+                                       calculate_frequency,
+                                       calculate_vort_and_div_shtns,
+                                       expand_grid_all_lats, read_flowmaps)
+from inertial_mode.binning import bin_1d_freq
+from inertial_mode.plotting_helpers import (math_ticklabel0, math_ticklabel1,
+                                            mathdegree_ticklabel)
 
 plt.rcParams['font.size'] = 14
 plt.rcParams['font.family'] = 'serif'

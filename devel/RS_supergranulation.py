@@ -4,7 +4,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-from inertial_mode import *
+from inertial_mode.pipeline_v2 import read_flowmaps
 
 plt.rcParams['font.size'] = 12
 plt.rcParams['font.family'] = 'serif'

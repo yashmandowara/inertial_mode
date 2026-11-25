@@ -1,13 +1,13 @@
 # %%
 import numpy as np
-from inertial_mode import *
+from inertial_mode.pipeline_v2 import (calculate_vort_and_div_shtns,
+                                       get_eigenfunction_2d)
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import cartopy.crs as ccrs
 from scipy.interpolate import griddata
 import matplotlib
 import cv2
-from astropy.time import Time
 matplotlib.rcParams.update({'font.size': 12})
 proj = ccrs.Orthographic(central_longitude=180,central_latitude=15)
 image_folder = '/scratch/seismo/mandowara/2026_02/movie_stream/'

@@ -5,8 +5,12 @@ import numpy as np
 import matplotlib.pyplot as plt
 from astropy.io import fits
 from astropy.wcs import WCS
-from matplotlib.ticker import MaxNLocator
-from inertial_mode import *
+from inertial_mode.config import DWN_DATA_FOLDER, FIG_DIR, SFF_DIR
+from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
+                                       calculate_frequency,
+                                       expand_grid_all_lats, read_flowmaps)
+from inertial_mode.plotting_helpers import (math_ticklabel0,
+                                            mathdegree_ticklabel)
 import glob, os
 from matplotlib.colors import LinearSegmentedColormap
 import matplotlib.ticker as mticker

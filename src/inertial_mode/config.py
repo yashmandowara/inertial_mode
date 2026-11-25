@@ -21,11 +21,11 @@ __all__ = [
     'RAW_FOLDER_fd05', 'MAIN_FOLDER_fd05', 'RAW_FOLDER_fd15', 'MAIN_FOLDER_fd15',
     'PROXAUF_RDA_5DEG_FOLDER', 'PROXAUF_RDA_15DEG_FOLDER',
     'LEKSHMI_RDA_FOLDER', 'GONG_MAPS_FOLDER', 'GONG_LVL2_FOLDER',
-    'FIG_DIR', 'SFF_DIR', 'EF_DIR', 'EF_DIR_V1', 'SFF_UNSYM_DIR', 'MC_DIR', 'MC_GAMMA_DIR',
+    'FIG_DIR', 'SFF_DIR', 'EF_DIR', 'EF_DIR_V1', 'SFF_UNSYM_DIR',
     'OTHERS_DIR', 'DIR_2025_05', 'DIR_2025_06',
     'GLOBAL_HS_FITS', 'GLOBAL_HS_FITS_2024', 'ACTIVITY_RANGE_JSON', 'DWN_DATA_FOLDER',
     'EIGENMODE_ROOT', 'EIGENMODE_RZ_FINAL', 'TORSIONAL_RZ_ROOT',
-    'ZHICHAO_CODES', 'LEKSHMI_CODES', 'EXT_DATA_FOLDER',
+    'ZHICHAO_CODES', 'EXT_DATA_FOLDER',
 ]
 
 # --- roots -------------------------------------------------------------------
@@ -64,9 +64,7 @@ SFF_DIR = f'{OUTPUT_ROOT}/2025_07/sff_old'       # raw extracted eigenfunctions,
 EF_DIR = f'{OUTPUT_ROOT}/2025_07/sff_old/ef_pp'  # post-processed eigenfunctions, k_<m>.npz
 EF_DIR_V1 = f'{OUTPUT_ROOT}/2025_07/sff_old/_ef_pp_v1'
 SFF_UNSYM_DIR = f'{OUTPUT_ROOT}/2025_07/sff_old_unsym'
-MC_DIR = f'{OUTPUT_ROOT}/2025_06/mc_old2'        # Monte-Carlo noise realizations
-MC_GAMMA_DIR = f'{OUTPUT_ROOT}/2025_06/mc_old_72.5_SFF_gamma_novd'
-OTHERS_DIR = f'{OUTPUT_ROOT}/2025_06/others'     # output of scripts/eigenfunction_for_others.py
+OTHERS_DIR = f'{OUTPUT_ROOT}/2025_06/others'     # output of scripts/others/eigenfunction_for_others.py
 DIR_2025_06 = f'{OUTPUT_ROOT}/2025_06'
 DIR_2025_05 = f'{OUTPUT_ROOT}/2025_05'
 
@@ -79,7 +77,6 @@ ACTIVITY_RANGE_JSON = f'{DATA_ROOT}/dwn/files_from_zc/activity-range.json'
 # are other users' directories and can move or disappear without warning. If a
 # script fails on one of these, that is the first thing to check.
 ZHICHAO_CODES = '/data/seismo/zhichao/codes'
-LEKSHMI_CODES = f'{ZHICHAO_CODES}/lekshmi'
 # Global helioseismology differential-rotation inversions. Two vintages are in
 # use; they cover different time spans, so they are NOT interchangeable.
 GLOBAL_HS_FITS = (f'{ZHICHAO_CODES}/proj_drot/dwnld-globalhs/output/'

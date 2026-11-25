@@ -3,11 +3,10 @@
 # plot_new_test.ipynb
 
 import numpy as np
-from inertial_mode import *
+from inertial_mode.config import EF_DIR, MAIN_FOLDER_fd05
+from inertial_mode.pipeline_v2 import (expand_grid_all_lats,
+                                       legendre_coefficients, read_flowmaps)
 import matplotlib.pyplot as plt
-import matplotlib.ticker as mticker
-import cartopy.crs as ccrs
-from numpy.polynomial.legendre import Legendre
 from scipy.ndimage import gaussian_filter
 from astropy.io import fits
 import glob
@@ -54,7 +53,6 @@ t_c = np.array_split(t, n_split)
 t_c = np.asarray([np.nanmedian(t, axis=0) for t in t_c])
 
 # %%
-# ffiles = glob.glob(f'{MC_GAMMA_DIR}/hmi_rda_05_new_300*.npz')
 ffiles = glob.glob(f'{EF_DIR}/*.npz')
 RS = 0
 Rsun = 6.96e8  # radius of the sun in meters
@@ -173,7 +171,8 @@ plt.tight_layout()
 import glob
 import numpy as np
 import matplotlib.pyplot as plt
-from inertial_mode import *
+from inertial_mode.config import EF_DIR
+from inertial_mode.pipeline_v2 import legendre_coefficients
 
 rs_sum = 0
 FILES = glob.glob(f'{EF_DIR}/*.npz')

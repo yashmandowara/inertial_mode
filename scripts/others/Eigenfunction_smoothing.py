@@ -1,6 +1,10 @@
 # %%
 import numpy as np
-from inertial_mode import *
+from inertial_mode.config import GLOBAL_HS_FITS, SFF_DIR
+from inertial_mode.pipeline_v2 import (estimate_errors_mc,
+                                       estimate_vmax_error_propagation,
+                                       get_eigenfunction_2d)
+from inertial_mode.legendre_projection import project_onto_legendre_rs
 from astropy.io import fits
 # import matplotlib.pyplot as plt
 import glob, os

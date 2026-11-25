@@ -73,7 +73,22 @@ import numpy as np
 import matplotlib.pyplot as plt
 from astropy.io import fits
 
-from inertial_mode import *
+from inertial_mode.config import (ensure_dir, FIG_DIR, GLOBAL_HS_FITS,
+                                  OUTPUT_ROOT)
+from inertial_mode.pipeline_v2 import (apply_rotation_factor,
+                                       calculate_fft_custom_window,
+                                       calculate_frequency,
+                                       calculate_vort_and_div_shtns,
+                                       compute_lorentz_ln,
+                                       concatenate_fourier_transforms,
+                                       estimate_errors_mc,
+                                       expand_grid_all_lats,
+                                       find_rotation_factor,
+                                       find_time_dependence, fit_MLE_params,
+                                       freq_filter, gen_lat_mask,
+                                       get_eigenfunction_2d,
+                                       project_time_dependence, read_flowmaps)
+from inertial_mode.legendre_projection import project_onto_legendre_rs
 
 # %%
 # ----------------------------------------------------------------- settings

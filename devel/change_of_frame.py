@@ -2,9 +2,12 @@
 ##### basic modules and data import
 
 import numpy as np
-from inertial_mode import *
+from inertial_mode.pipeline_v2 import (calculate_fft, calculate_frequency,
+                                       calculate_vort_and_div_shtns,
+                                       expand_grid_all_lats,
+                                       find_amplitude_correction, freq_filter,
+                                       read_flowmaps)
 import matplotlib.pyplot as plt
-from astropy.io import fits
 plt.rcParams.update({"font.size":12})
 plt.rcParams['font.family'] = 'serif'
 plt.rcParams['mathtext.fontset'] = 'cm'

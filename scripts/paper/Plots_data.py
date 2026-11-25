@@ -4,7 +4,13 @@ import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 
-from inertial_mode import *
+from inertial_mode.config import FIG_DIR
+from inertial_mode.pipeline_v2 import (calculate_vort_and_div_shtns,
+                                       expand_grid_all_lats,
+                                       find_amplitude_correction_old,
+                                       read_flowmaps)
+from inertial_mode.plotting_helpers import (math_ticklabel0, math_ticklabel1,
+                                            mathdegree_ticklabel)
 
 plt.rcParams['font.size'] = 16
 plt.rcParams['font.family'] = 'serif'

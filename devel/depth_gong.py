@@ -1,15 +1,16 @@
 # %%
-from inertial_mode import *
+from inertial_mode.pipeline_v2 import (calculate_fft, expand_grid_all_lats,
+                                       read_flowmaps)
 import matplotlib.pyplot as plt
 import numpy as np
 
 # %%
 dataset = 'gong_rda_15_new'
 m = 15
-ux, uy, vort, div, lat, lon, r, t, dt = read_flowmaps(dataset)
+ux, uy, lat, lon, r, t, dt = read_flowmaps(dataset)
 ux = expand_grid_all_lats(ux, lat)[0]
 uy, lat, colat = expand_grid_all_lats(uy, lat)
-nt, nr, nlat, nlon = vort.shape
+nt, nr, nlat, nlon = ux.shape
 u_factor = 2e-9 * dt/ (nt * nlon * nlon)
 
 fuy = calculate_fft(uy)
@@ -28,8 +29,8 @@ plt.colorbar()
 
 # %%
 tm = t>2010.4
-ux, uy, vort, div, t = ux[tm], uy[tm], vort[tm], div[tm], t[tm]
-nt, nr, nlat, nlon = vort.shape
+ux, uy, t = ux[tm], uy[tm], t[tm]
+nt, nr, nlat, nlon = ux.shape
 u_factor = 2e-9 * dt/ (nt * nlon * nlon)
 
 fuy = calculate_fft(uy)

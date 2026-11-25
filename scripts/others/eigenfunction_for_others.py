@@ -3,7 +3,7 @@
 Worked example / entry point for new users. Edit the parameter block marked
 ``==> parameters <==`` below, then run::
 
-    python scripts/eigenfunction_for_others.py
+    python scripts/others/eigenfunction_for_others.py
 
 Requires the package to be installed (``pip install -e .``) and the flow-map
 data to be reachable; see docs/data.md.
@@ -11,7 +11,18 @@ data to be reachable; see docs/data.md.
 
 # %%
 import numpy as np
-from inertial_mode import *
+from inertial_mode.config import GLOBAL_HS_FITS_2024, OTHERS_DIR
+from inertial_mode.pipeline_v2 import (apply_rotation_factor,
+                                       calculate_fft_custom_window,
+                                       calculate_frequency,
+                                       calculate_vort_and_div_shtns,
+                                       concatenate_fourier_transforms,
+                                       expand_grid_all_lats,
+                                       find_rotation_factor,
+                                       find_time_dependence, freq_filter,
+                                       gen_lat_mask, get_eigenfunction_2d,
+                                       project_time_dependence, read_flowmaps,
+                                       trim_empty_lats)
 from astropy.io import fits
 import matplotlib.pyplot as plt
 

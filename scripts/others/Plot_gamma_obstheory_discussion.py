@@ -1,12 +1,8 @@
 # %%
 
 import numpy as np
-import cartopy.crs as ccrs
 import matplotlib.pyplot as plt
-import matplotlib.gridspec as gridspec
-import matplotlib.ticker as mticker
-import matplotlib.gridspec as gridspec
-from inertial_mode import *
+from inertial_mode.config import EF_DIR, FIG_DIR
 import glob
 
 plt.rcParams['font.size'] = 12

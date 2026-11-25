@@ -3,17 +3,10 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
-import matplotlib.gridspec as gridspec
 from inertial_mode.config import EIGENMODE_ROOT, TORSIONAL_RZ_ROOT
 import matplotlib.ticker as mticker
-from matplotlib.ticker import MaxNLocator
-from matplotlib.ticker import AutoMinorLocator
 import cartopy.crs as ccrs
 from scipy import interpolate
-from scipy.interpolate import RectBivariateSpline
-from astropy.table import Table
-from matplotlib.patches import Rectangle
-from matplotlib.lines import Line2D
 
 # ============================================================
 # Parameters
@@ -305,7 +298,6 @@ def draw_meridional(fig, axspec, pdata, qty_i=0, norm_i=1.0, level=None):
 
 times_idx = np.arange(118, 431) # 9 - 33 yrs
 
-from scipy.signal import butter, filtfilt
 
 freq_times_Rossby_linear =[[] for _ in range(17)]
 grtr_times_Rossby_linear =[[] for _ in range(17)]
@@ -346,9 +338,8 @@ for time in times_actual:
     import matplotlib.pyplot as plt
     import cartopy.crs as ccrs
     import matplotlib.ticker as mticker
-    from scipy.interpolate import RectBivariateSpline, interp1d
-    import matplotlib.gridspec as gridspec
-    from scipy import interpolate, ndimage
+    pass
+    from scipy import interpolate
 
 
 

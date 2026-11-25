@@ -1,10 +1,11 @@
 # %%
 import numpy as np
-from inertial_mode import *
-from astropy.io import fits
+from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
+                                       calculate_frequency,
+                                       calculate_vort_and_div_shtns,
+                                       expand_grid_all_lats, read_flowmaps)
 import matplotlib.pyplot as plt
 plt.rcParams.update({'font.size': 16, 'figure.figsize': (10, 6)})
-from IPython.display import Markdown, display
 
 # %%
 import pandas as pd

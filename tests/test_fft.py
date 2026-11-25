@@ -2,8 +2,9 @@
 import numpy as np
 import pytest
 
-from inertial_mode import (calculate_frequency, calculate_fft,
-                           calculate_fft_custom_window, freq_filter)
+from inertial_mode.pipeline_v2 import (calculate_fft,
+                                       calculate_fft_custom_window,
+                                       calculate_frequency, freq_filter)
 
 NT, NR, NLAT, NLON = 64, 1, 8, 16
 DT = 86400.0  # one day, in seconds

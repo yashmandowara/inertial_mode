@@ -1,8 +1,10 @@
 """Plotting/smoothing helpers and the binning module."""
 import numpy as np
 
-from inertial_mode import (gaussian_filter_nan, MaxTwoDecimalAutoLocator,
-                           bin_1d, bin_2d, bin_1d_freq, interpolate_to_new_grid)
+from inertial_mode.binning import (bin_1d, bin_1d_freq, bin_2d,
+                                   interpolate_to_new_grid)
+from inertial_mode.plotting_helpers import (gaussian_filter_nan,
+                                            MaxTwoDecimalAutoLocator)
 
 
 # --- gaussian_filter_nan -----------------------------------------------------

@@ -23,7 +23,7 @@ Download all from there and profit!!!
 
 #%%
 
-import os, glob, tarfile
+import glob, tarfile
 import numpy as np
 from inertial_mode.config import GONG_LVL2_FOLDER, GONG_MAPS_FOLDER
 from astropy.io import fits
@@ -126,7 +126,6 @@ print(target)
 
 from astropy.io import fits
 import numpy as np
-from scipy.interpolate import CubicSpline
 import itertools
 
 ## Interpolate the radius kernel to a common radius grid --disabled--
@@ -163,7 +162,6 @@ fits.writeto(main_folder + "/uy_carr_rintp.fits", uy_ri, overwrite=True)
 #%%
 
 import numpy as np
-import matplotlib.pyplot as plt
 from astropy.io import fits
 from scipy.optimize import curve_fit
 import itertools

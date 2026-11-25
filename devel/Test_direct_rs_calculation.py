@@ -1,6 +1,9 @@
 # %%
 import numpy as np
-from inertial_mode import *
+from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
+                                       calculate_frequency,
+                                       expand_grid_all_lats, fft_omega,
+                                       read_flowmaps)
 import matplotlib.pyplot as plt
 from astropy.io import fits
 plt.rcParams['font.size'] = 10

@@ -5,7 +5,12 @@ import cartopy.crs as ccrs
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 import matplotlib.ticker as mticker
-from inertial_mode import *
+from inertial_mode.config import EF_DIR, FIG_DIR
+from inertial_mode.pipeline_v2 import compute_lorentz_ln
+from inertial_mode.plotting_helpers import (math_ticklabel0, math_ticklabel1,
+                                            mathdegree_ticklabel,
+                                            mathdegree_ticklabel0,
+                                            MaxTwoDecimalAutoLocator)
 
 plt.rcParams['font.size'] = 12
 plt.rcParams['font.family'] = 'serif'
@@ -400,7 +405,6 @@ if save_fig:
 
 # %%  ### for figure:{f:rs_allto} __v2
 from matplotlib.colors import LinearSegmentedColormap, SymLogNorm
-from matplotlib.patches import FancyBboxPatch
 RS=np.asarray(RS)
 RSA=np.asarray(RSA)
 RSQ=np.asarray(RSQ)

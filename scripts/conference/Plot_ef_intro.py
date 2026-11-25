@@ -4,10 +4,10 @@ import numpy as np
 from scipy.interpolate import RegularGridInterpolator
 import cartopy.crs as ccrs
 import matplotlib.pyplot as plt
-import matplotlib.gridspec as gridspec
 import matplotlib.ticker as mticker
 import matplotlib.gridspec as gridspec
-from inertial_mode import *
+from inertial_mode.config import EF_DIR, FIG_DIR
+from inertial_mode.pipeline_v2 import calculate_vort_and_div_shtns
 
 plt.rcParams['font.size'] = 12
 plt.rcParams['font.family'] = 'serif'

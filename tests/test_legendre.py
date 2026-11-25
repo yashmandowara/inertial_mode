@@ -2,7 +2,8 @@
 import numpy as np
 from numpy.polynomial.legendre import legval
 
-from inertial_mode import fit_legendre, smooth_legendre, project_onto_legendre
+from inertial_mode.pipeline_v2 import fit_legendre, smooth_legendre
+from inertial_mode.legendre_projection import project_onto_legendre
 
 
 def test_fit_legendre_recovers_a_single_planted_mode():

@@ -3,11 +3,14 @@
 # plot_new_test.ipynb
 
 import numpy as np
-from inertial_mode import *
+from inertial_mode.pipeline_v2 import (calculate_frequency,
+                                       expand_grid_all_lats, fft_omega,
+                                       read_flowmaps)
+from inertial_mode.legendre_projection import project_onto_legendre
 import matplotlib.pyplot as plt
 from astropy.io import fits
 from scipy.interpolate import RegularGridInterpolator, CubicSpline
-import json, glob
+import json
 plt.rcParams['font.size'] = 14
 plt.rcParams['font.family'] = 'serif'
 plt.rcParams['mathtext.fontset'] = 'cm'
@@ -226,7 +229,6 @@ for m in range(14):
 plt.close('all')
 
 # %%
-from scipy.ndimage import uniform_filter1d
 
 v_tot = 0
 for m in range(1,14):

@@ -2,7 +2,7 @@
 # data rearrangement into fits Table
 
 import numpy as np
-import glob, re, os, sys
+import glob, re, os
 from astropy.time import Time
 from astropy.io import fits
 from astropy.table import Table
@@ -136,12 +136,10 @@ for crr in np.unique(CarrRot.astype(int)):
 # store raw flowmaps and create dictionary to store grid information
 
 import pickle
-import itertools
 import numpy as np
 from astropy.table import Table
 from astropy.io import fits
 from astropy.time import Time
-from scipy.interpolate import interp1d
 
 # grid_data  = fits.open(RAW_FOLDER_fd15+'/grid_queries.fits')
 metadata = np.load(MAIN_FOLDER_fd15+ '/metadata_raw.npz')
@@ -246,8 +244,6 @@ np.savez(MAIN_FOLDER_fd15 + '/metadata.npz', r_target=r_target, t_mid_dec=t_temp
 # subtract 1-year systematics from ux and uy
 
 # import basic packages
-import sys
-import itertools
 import numpy as np
 from astropy.io import fits
 import pickle
@@ -392,8 +388,6 @@ print('script subtract_systematics.py successfully finished')
 # -----------------------------------------------
 
 # import basic packages
-import sys
-import itertools
 import numpy as np
 from astropy.io import fits
 import pickle

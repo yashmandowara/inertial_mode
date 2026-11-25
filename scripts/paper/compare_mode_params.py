@@ -1,10 +1,9 @@
 # %%
 import numpy as np
-from inertial_mode import *
+from inertial_mode.config import EF_DIR, FIG_DIR
 import matplotlib.pyplot as plt
 import glob
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 
 plt.rcParams['font.size'] = 14
 plt.rcParams['font.family'] = 'serif'

@@ -4,7 +4,6 @@ import os, sys
 from datetime import datetime
 from astropy.io import fits
 from astropy.wcs import WCS
-from astropy.table import Table
 import numpy as np
 sys.path.insert(0, '/home/gosip')
 os.system('module load GCC/12.2.0 GSL/2.7 intel/2023.03 NetDRMS/2024.02.1-1')

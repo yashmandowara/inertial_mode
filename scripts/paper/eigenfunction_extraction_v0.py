@@ -1,6 +1,16 @@
 # %%
 import numpy as np
-from inertial_mode import *
+from inertial_mode.config import GLOBAL_HS_FITS, SFF_DIR
+from inertial_mode.pipeline_v2 import (apply_rotation_factor,
+                                       calculate_fft_custom_window,
+                                       calculate_frequency,
+                                       concatenate_fourier_transforms,
+                                       expand_grid_all_lats,
+                                       find_rotation_factor,
+                                       find_time_dependence, fit_MLE_params,
+                                       freq_filter, gen_lat_mask,
+                                       get_eigenfunction_2d,
+                                       project_time_dependence, read_flowmaps)
 from astropy.io import fits
 
 # %%
@@ -13,7 +23,6 @@ up, ut, r = up[:,None], ut[:, None], r[None]
 up = expand_grid_all_lats(up, lat)[0]
 ut, lat, colat = expand_grid_all_lats(ut, lat)
 lmmax = 30
-vort, div = calculate_vort_and_div_shtns(up, ut, colat, lon, lmmax, lmmax)
 nt, nr, nlat, nlon = up.shape
 lat_anchor = 0
 u_factor = 2e-9 * dtt / (nt * nlon * nlon)
@@ -247,6 +256,3 @@ for jj in range(len(M)):
     print(ffname)
 
 # %%
-
-# LEKSHMI NEWDATA
-# np.load(f'{LEKSHMI_CODES}/GONG_RD_syst_corrected_2001to2024_Cr.npz').files

@@ -1,8 +1,16 @@
+# %% [markdown]
+# **DEPRECATED / ABANDONED.** Figures for the 2024 WAVES and S3 talks, kept for
+# reference only. It does not run: it imports from old `base.`/`proj.` packages
+# and uses an outdated `read_flowmaps` call. See docs/devel.md.
+
 # %%
 import numpy as np
 import matplotlib.pyplot as plt
-from scipy.interpolate import CubicSpline
-from inertial_mode import *
+from inertial_mode.pipeline_v2 import (apply_rotation_factor, calculate_fft,
+                                       calculate_vort_div_diff,
+                                       expand_grid_all_lats,
+                                       find_rotation_factor,
+                                       get_eigenfunction_2d, read_flowmaps)
 import matplotlib
 matplotlib.rcParams.update({'font.size': 16})
 
@@ -115,7 +123,6 @@ plt.savefig('/scratch/seismo/mandowara/2024_S3/fig06.png', dpi=200)
 # %%
 import numpy as np
 import matplotlib.pyplot as plt
-from scipy.interpolate import CubicSpline
 from base.inertial_mode.pipeline_v2 import *
 import matplotlib
 matplotlib.rcParams.update({'font.size': 16})
@@ -190,7 +197,6 @@ plt.savefig('/scratch/seismo/mandowara/2024_S3/fig07.png', dpi=200)
 # %%
 import numpy as np
 import matplotlib.pyplot as plt
-from scipy.interpolate import CubicSpline
 from base.inertial_mode.pipeline_v2 import *
 import matplotlib
 from proj.inertial_mode.pipeline_v2.find_error import get_eigenfunction
