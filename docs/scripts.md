@@ -1,12 +1,20 @@
 # Script index
 
-Every tracked script in [`scripts/`](../scripts). They are jupytext "percent"
-files — run them top to bottom with `python`, or open them as notebooks (see
-the README section on notebooks).
+Every script in [`scripts/`](../scripts), grouped by folder. Each is a jupytext
+file: run it with `python` or open it as a [notebook](../README.md#notebooks).
+Inputs are flow maps (via `read_flowmaps`, see [data.md](data.md)) or the
+eigenfunctions in `EF_DIR`. Paths come from
+[`config.py`](../src/inertial_mode/config.py) (see
+[data.md → Paths](data.md#paths)), except for the one hard-coded path noted
+under `conference/`.
 
-Most scripts consume either raw flow maps via `read_flowmaps` (see
-[data.md](data.md)) or the stored eigenfunctions in `EF_DIR`. Paths come from
-`inertial_mode.config`; nothing is hard-coded any more, with one noted exception.
+| Folder | Contents |
+|---|---|
+| [`flowmap/`](#flowmap--building-flow-maps) | building the flow-map datasets |
+| [`paper/`](#paper--the-paper-workflow) | the workflow behind the paper figures |
+| [`thesis/`](#thesis) | thesis figures |
+| [`conference/`](#conference--talks-meetings-outreach) | talks, meetings and outreach |
+| [`others/`](#others) | general tools, variants and other analyses |
 
 > **TODO (needs the author):** the entries marked ⚠️ below have suffixes whose
 > meaning is not recoverable from the code. Fill in what `_32`, `_GH`, `_filt`,
@@ -15,86 +23,99 @@ Most scripts consume either raw flow maps via `read_flowmaps` (see
 
 ---
 
-## 1. Building flow maps from raw data
+## `flowmap/` — building flow maps
 
-Run once per dataset; they download/assemble and post-process the ring-diagram
-inversions. Expensive, and some steps must run on a host with DRMS access.
-
-| Script | What it does |
-|---|---|
-| `Build_flowmaps_and_post_processing_HMIRDA05.py` | **HMI 5° tiles → `MAIN_FOLDER_fd05`, producing `hmi_rda_05_new_300` — the dataset the pipeline works best with.** Pulls `hmi.rdubinserD_fd05` from JSOC via `drms`, so with JSOC access you can build it from the ground up rather than sourcing it from someone. Five stages; see [data.md](data.md#building-the-hmi-5-maps-from-scratch-recommended). Stage 1 is long but restartable. |
-| `Build_flowmaps_and_post_processing_HMIRDA15.py` | HMI 15° tiles → `MAIN_FOLDER_fd15`. Needs `show_info` (NetDRMS) on the `helio` host. |
-| `Build_flowmaps_and_post_processing_GONGRDA15.py` | GONG 15° tiles → `GONG_MAPS_FOLDER`. Its module docstring explains how to fetch the raw tarballs from gong.nso.edu. |
-
-## 2. Extracting eigenfunctions
+Run once per dataset. Each script explains its own flow-map build stages in its header.
 
 | Script | What it does |
 |---|---|
-| `eigenfunction_for_others.py` | **Start here.** Self-contained worked example: pick a dataset, `m`, component and central frequency; SVD-extract one eigenfunction; write an `.npz` to `OTHERS_DIR`. The parameter block is marked `==> parameters <==`. |
-| `eigenfunction_extraction_v0.py` | The production extraction loop over many modes → `SFF_DIR`. |
-| `eigenfunction_extraction_asymm.py` | ⚠️ Self-labelled `### NO SYMMETRY, DO NOT USE` at the top of the file. Kept for reference; do not build on it. |
-| `Eigenfunction_smoothing.py` | Legendre-projects and smooths the raw eigenfunctions in `SFF_DIR` → the `k_<m>.npz` files in `EF_DIR` that most plotting scripts read. |
-| `Eigenfunction_smoothing_smoothtest.py` | ⚠️ Variant of the above exploring the `l_cutoff` choice. |
+| [`Build_flowmaps_and_post_processing_HMIRDA05.py`](../scripts/flowmap/Build_flowmaps_and_post_processing_HMIRDA05.py) | HMI 5° → `hmi_rda_05_new_300`, the recommended dataset. Needs JSOC access only. See [data.md → Building](data.md#building-the-hmi-5-maps-from-scratch-recommended). |
+| [`Build_flowmaps_and_post_processing_HMIRDA15.py`](../scripts/flowmap/Build_flowmaps_and_post_processing_HMIRDA15.py) | HMI 15° → `MAIN_FOLDER_fd15`. Needs `show_info` (NetDRMS) on the `helio` host. |
+| [`Build_flowmaps_and_post_processing_GONGRDA15.py`](../scripts/flowmap/Build_flowmaps_and_post_processing_GONGRDA15.py) | GONG 15° → `GONG_MAPS_FOLDER`. The docstring explains how to fetch the raw tarballs from gong.nso.edu. |
 
-## 3. Reynolds stress
+## `paper/` — the paper workflow
+
+In workflow order; see [paper_figures.md](paper_figures.md) for how to run them
+and which line writes each figure.
 
 | Script | What it does |
 |---|---|
-| `Direct_RS_calculation_and_plot.py` | Reynolds stress computed directly from the flow maps rather than from the fitted modes. |
-| `Direct_RS_calculation_and_plot_2DFFT.py` | ⚠️ `_2DFFT` variant. Produces `figc1`, `figc2`, `fig12`. |
-| `Direct_RS_calculation_and_plot_overlapm1.py` | ⚠️ `_overlapm1` variant. Produces `reynold_stress_1Dfft_m1.pdf`. |
-| `Direct_vorticity_div_2DFFT.py` | Vorticity and divergence power spectra → `vort_m1-14_2D.pdf`, `div_m1-14_2D.pdf`, `vort_1Dpower.pdf`. |
-| `Compare_RS_modelobs_discussion.py` | Overlays observed Reynolds stress against Mukhopadhyay's eigenmode models. |
-| `modepower_vs_Br.py` | Mode power and SVD Reynolds stress against the radial magnetic field. |
+| [`eigenfunction_extraction_v0.py`](../scripts/paper/eigenfunction_extraction_v0.py) | Extraction of the 16 paper modes → `SFF_DIR` ([workflow stage 2](paper_figures.md#workflow-stages-23--eigenfunctions)). |
+| [`Eigenfunction_smoothing_smoothtest.py`](../scripts/paper/Eigenfunction_smoothing_smoothtest.py) | Legendre projection, smoothing and error bars, `SFF_DIR` → `EF_DIR/k_<n>.npz` ([workflow stage 3](paper_figures.md#workflow-stages-23--eigenfunctions)). |
+| [`Plots_data.py`](../scripts/paper/Plots_data.py) | `fig1`, `figb1`, `data_vorticity` — data overview |
+| [`compare_mode_params.py`](../scripts/paper/compare_mode_params.py) | `fig2`, `mode_crossing_m3.pdf` |
+| [`Plot_from_stored_efs.py`](../scripts/paper/Plot_from_stored_efs.py) | `fig3`–`fig9`, `figa1`, `EFs_k*` — eigenfunction galleries |
+| [`torsional_oscillations_streamlined_32.py`](../scripts/paper/torsional_oscillations_streamlined_32.py) | ⚠️ `fig10`, `fig11`, `RS_derivative_42.pdf`, `RS_MCZF.pdf`, `RS_latcuts.pdf`, `RS_timecuts.pdf`, `Q_MZ.pdf`, `dMZ_dRSALL.pdf` |
+| [`Direct_RS_calculation_and_plot_2DFFT.py`](../scripts/paper/Direct_RS_calculation_and_plot_2DFFT.py) | ⚠️ Reynolds stress directly from the flow maps → `fig12`, `figc1`, `figc2` |
 
-## 4. Torsional oscillations / zonal flows
-
-⚠️ Five variants of the same analysis. All read `EF_DIR`; the `_32` pair also
-reads raw flow maps for `hmi_rda_05_new_300`.
+## `thesis/`
 
 | Script | Output |
 |---|---|
-| `torsional_oscillations.py` | the original, longest version |
-| `torsional_oscillations_streamlined.py` | `zonalFlows_vs_RS.pdf` |
-| `torsional_oscillations_streamlined_GH.py` | `zonalFlows_vs_RS_GH.pdf/.png` |
-| `torsional_oscillations_streamlined_32.py` | `RS_derivative_42.pdf`, `RS_MCZF.pdf`, `RS_latcuts.pdf`, `RS_timecuts.pdf`, `fig10/11`, `Q_MZ.pdf`, `dMZ_dRSALL.pdf` |
-| `torsional_oscillations_streamlined_32_filt.py` | `RS_derivative_22_filt.pdf`, `zonalFlows_vs_RS_GH32_filt.pdf` |
+| [`Plot_DR.py`](../scripts/thesis/Plot_DR.py) | `DR_hmi.v_sht_2drls.pdf`, `Thesis_DR*.png`, `Thesis_SI_regions.png` |
 
-## 5. Figures and analysis
+## `conference/` — talks, meetings, outreach
 
 | Script | Output |
 |---|---|
-| `Plots_data.py` | `fig1`, `figb1`, `data_vorticity` — the data-overview figures |
-| `Plot_from_stored_efs.py` | `EFs_k*`, `fig7`, `fig8`, `fig9` — eigenfunction galleries from `EF_DIR` |
-| `Plot_m1238_ef.py` | `ef_m1238.pdf`, `efdiv_m1238.pdf`, `ef_m123x2.pdf` |
-| `Plot_ef_intro.py` | `ef_intro.pdf` |
-| `Plot_m3_powervst.py` | `powervsm`, `powervslat`, `m3_powervst_o`, `singular_values.png` |
-| `Plot_DR.py` | `DR_hmi.v_sht_2drls.pdf`, `Thesis_DR*.png`, `Thesis_SI_regions.png` |
-| `Plot_gamma_obstheory_discussion.py` | `gamma_m.pdf` — observed vs theoretical linewidths |
-| `compare_mode_params.py` | `fig2.pdf`, `mode_crossing_m3.pdf` |
-| `m3_LinearModel_Sup.py` | supplementary m=3 linear-model figures from the theory grids |
-| `m4_LLanalysis.py` | m=4 low-latitude analysis |
-| `powerSpectra_LonMeanRemoved.py` | power spectra with the longitudinal mean removed |
-| `Plot_ef_intro.py`, `Plot_night-of-science_streamplots.py` | outreach/talk figures (orthographic streamplots) |
-| `Plots_Berlin2025.py` | conference-talk figures. **The only script that still hard-codes its output path** (`/scratch/seismo/mandowara/2025_Berlin`), deliberately — it is a one-off and not worth a config entry. |
-| `test_fitwithMCerrors.py` | Despite the name this is **not** a unit test — it is a scratch script exercising the Monte-Carlo error estimation on real spectra. The real tests are in [`tests/`](../tests). |
+| [`Plots_Berlin2025.py`](../scripts/conference/Plots_Berlin2025.py) | conference-talk figures. **The only script with a hard-coded output path** (`/scratch/seismo/mandowara/2025_Berlin`), on purpose: a one-off. |
+| [`Fachbeirat_2026.py`](../scripts/conference/Fachbeirat_2026.py) | figures for the 2026 Fachbeirat meeting → `FB2026_*.png` |
+| [`Plot_ef_intro.py`](../scripts/conference/Plot_ef_intro.py) | `ef_intro.pdf` |
+| [`Plot_night-of-science_streamplots.py`](../scripts/conference/Plot_night-of-science_streamplots.py) | outreach figures (orthographic streamplots) |
+
+## `others/`
+
+**General tools**
+
+| Script | What it does |
+|---|---|
+| [`eigenfunction_for_others.py`](../scripts/others/eigenfunction_for_others.py) | **Start here.** One mode, end to end → `OTHERS_DIR`. See the [README quick start](../README.md#quick-start). |
+| [`eigenfunction_extraction_general.py`](../scripts/others/eigenfunction_extraction_general.py) | Extraction and smoothing of one mode, chosen by (m, comp, frequency), with an optional Lorentzian fit → `OUTPUT_ROOT/eigenfunctions_general`. The docstring explains the `comp` keyword. |
+| [`Plot_power_spectra.py`](../scripts/others/Plot_power_spectra.py) | Latitude–frequency and frequency–m power spectra of u_φ, u_θ, vorticity and divergence, used to choose the latitude band and fit range before extracting a mode → `FIG_DIR/Plot_power_spectra`. *Not yet committed.* |
+
+**Variants of the paper scripts**
+
+| Script | What it does |
+|---|---|
+| [`Eigenfunction_smoothing.py`](../scripts/others/Eigenfunction_smoothing.py) | Same as `paper/Eigenfunction_smoothing_smoothtest.py`, but the printed table uses a propagated error on the peak velocity (`estimate_vmax_error_propagation`). Writes the same `EF_DIR/k_<n>.npz` files. |
+| [`eigenfunction_extraction_asymm.py`](../scripts/others/eigenfunction_extraction_asymm.py) | ⚠️ Self-labelled `NO SYMMETRY, DO NOT USE`. Kept for reference. |
+| [`Direct_RS_calculation_and_plot.py`](../scripts/others/Direct_RS_calculation_and_plot.py) | Reynolds stress computed directly from the flow maps, not from the fitted modes. |
+| [`Direct_RS_calculation_and_plot_overlapm1.py`](../scripts/others/Direct_RS_calculation_and_plot_overlapm1.py) | ⚠️ `_overlapm1` variant → `reynold_stress_1Dfft_m1.pdf`. |
+| [`torsional_oscillations.py`](../scripts/others/torsional_oscillations.py) | ⚠️ the original, longest torsional-oscillation analysis |
+| [`torsional_oscillations_streamlined.py`](../scripts/others/torsional_oscillations_streamlined.py) | ⚠️ `zonalFlows_vs_RS.pdf` |
+| [`torsional_oscillations_streamlined_GH.py`](../scripts/others/torsional_oscillations_streamlined_GH.py) | ⚠️ `zonalFlows_vs_RS_GH.pdf/.png` |
+| [`torsional_oscillations_streamlined_32_filt.py`](../scripts/others/torsional_oscillations_streamlined_32_filt.py) | ⚠️ `RS_derivative_22_filt.pdf`, `zonalFlows_vs_RS_GH32_filt.pdf`; also reads the `hmi_rda_05_new_300` flow maps |
+
+**Other analyses**
+
+| Script | Output |
+|---|---|
+| [`Direct_vorticity_div_2DFFT.py`](../scripts/others/Direct_vorticity_div_2DFFT.py) | vorticity and divergence power spectra → `vort_m1-14_2D.pdf`, `div_m1-14_2D.pdf`, `vort_1Dpower.pdf` |
+| [`Compare_RS_modelobs_discussion.py`](../scripts/others/Compare_RS_modelobs_discussion.py) | observed Reynolds stress against Mukhopadhyay's eigenmode models |
+| [`modepower_vs_Br.py`](../scripts/others/modepower_vs_Br.py) | mode power and SVD Reynolds stress against the radial magnetic field |
+| [`Plot_gamma_obstheory_discussion.py`](../scripts/others/Plot_gamma_obstheory_discussion.py) | `gamma_m.pdf` — observed vs theoretical linewidths |
+| [`Plot_m1238_ef.py`](../scripts/others/Plot_m1238_ef.py) | `ef_m1238.pdf`, `efdiv_m1238.pdf`, `ef_m123x2.pdf` |
+| [`Plot_m3_powervst.py`](../scripts/others/Plot_m3_powervst.py) | `powervsm`, `powervslat`, `m3_powervst_o`, `singular_values.png` |
+| [`m3_LinearModel_Sup.py`](../scripts/others/m3_LinearModel_Sup.py) | supplementary m=3 linear-model figures from the theory grids |
+| [`m4_LLanalysis.py`](../scripts/others/m4_LLanalysis.py) | m=4 low-latitude analysis |
+| [`powerSpectra_LonMeanRemoved.py`](../scripts/others/powerSpectra_LonMeanRemoved.py) | power spectra with the longitudinal mean removed |
+| [`test_fitwithMCerrors.py`](../scripts/others/test_fitwithMCerrors.py) | **Not** a unit test (those are in [`tests/`](../tests)) — a scratch script for the Monte-Carlo error estimation on real spectra |
 
 ---
 
 ## Known rough edges
 
-Honest notes so you do not lose time on them:
-
-- `Direct_vorticity_div_2DFFT.py` references undefined names `nta` / `ntq`
-  (lines 165–170), and `m3_LinearModel_Sup.py` references an undefined `f_diff`
-  (line 260). These predate the cleanup and mean those specific cells cannot run
-  as written — they presumably relied on state from an interactive session.
-- `sinusoid` / `sinusoid_resid` are still duplicated between the two
-  `Build_flowmaps_*_HMIRDA{05,15}.py` scripts. They close over a script-level
-  global (`nu_1y`), so hoisting them into the package would change their
-  signature and both call sites; not worth the risk for two rarely-run scripts.
-- `torsional_oscillations_streamlined_32.py` has an explicit
-  `rs_full_sm1 = np.nan_to_num(rs_full_sm1)` after its `gaussian_filter_nan`
-  call. That preserves behaviour that used to happen implicitly, when the helper
-  still mutated its input. Remove it only if you want those NaNs excluded from
-  panel (e) and the active/quiet means — which will change those numbers.
+- [`Direct_vorticity_div_2DFFT.py`](../scripts/others/Direct_vorticity_div_2DFFT.py#L169)
+  uses undefined `nta` / `ntq` (lines 169–174), and
+  [`m3_LinearModel_Sup.py`](../scripts/others/m3_LinearModel_Sup.py#L253) an undefined
+  `f_diff` (line 253). Those cells cannot run as written; they presumably relied
+  on state from an interactive session.
+- `sinusoid` / `sinusoid_resid` are duplicated between the HMIRDA05 and
+  HMIRDA15 build scripts. They close over a script-level global (`nu_1y`), so
+  moving them into the package would change their signature; not worth it for
+  two rarely run scripts.
+- [`torsional_oscillations_streamlined_32.py`](../scripts/paper/torsional_oscillations_streamlined_32.py#L154)
+  calls `rs_full_sm1 = np.nan_to_num(rs_full_sm1)` after `gaussian_filter_nan`.
+  This keeps behaviour that used to happen implicitly, back when the helper
+  mutated its input. Removing it excludes those NaNs from panel (e) and the
+  active/quiet means, which changes those numbers.

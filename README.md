@@ -18,119 +18,107 @@ and Reynolds stresses.
 
 ## Install
 
+**Before installing, make sure a compatible FFTW 3 library is present.**
+`shtns` (spherical harmonic transforms) is compiled during `pip install` and
+needs FFTW and a C compiler; it is the usual point of failure.
+
+For reference, the environment used for this work built `shtns` 3.7.3 against
+the system FFTW 3.3.9 (`/usr/lib64/libfftw3.so.3`) with gcc 7.5, on SLES 15
+SP4. No `module load` was needed.
+
 ```bash
 conda create -n inertial_mode python=3.13
 conda activate inertial_mode
-pip install -r requirements.txt
+pip install -r requirements.txt   # exact pins used for the published results
 pip install -e .
 ```
 
-`shtns` (spherical harmonic transforms) builds from source and needs a C
-compiler and FFTW. It is the usual point of failure on a fresh machine — if
-`pip install -r requirements.txt` fails, that is almost certainly where.
-
-Two dependency files, on purpose:
-
-- `pyproject.toml` — lower bounds. Use this for ordinary development.
-- `requirements.txt` — exact pins, verified against the Python 3.13 environment
-  the published results were produced in. Use this to reproduce them.
-
-Check the install:
+For ordinary development, `pyproject.toml`'s lower bounds are enough
+(`pip install -e .` alone). Check the install — the tests need no data:
 
 ```bash
 pip install -e '.[test]'
-pytest
+MPLBACKEND=agg pytest
 ```
-
-The test suite runs on synthetic arrays and needs **no data**, so it works on a
-laptop. If it passes, your environment is correct.
 
 ## Data
 
-None of the data is in this repository. It lives on institute storage under
-`/scratch/seismo`. Without that mounted you can install the package, read the
-code and run the tests, but not the analysis scripts.
+No data ships with the repository. Before running any script, **set your data
+and output paths** — see [docs/data.md → Paths](docs/data.md#paths). Then
+either:
 
-**One exception, and it is the important one:** the HMI 5° ring-diagram flow
-maps (`hmi_rda_05_new_300`) — the dataset the pipeline works best with — can be
-rebuilt from scratch from the public JSOC archive if you have
-[`drms`](https://docs.sunpy.org/projects/drms/) access:
-
-```bash
-pip install -e '.[flowmaps]'
-python scripts/Build_flowmaps_and_post_processing_HMIRDA05.py
-```
-
-So you are not dependent on anyone else's storage to run the full analysis.
-See [docs/data.md](docs/data.md#building-the-hmi-5-maps-from-scratch-recommended)
-for the five build stages and what each writes.
-
-All paths are defined in [`src/inertial_mode/config.py`](src/inertial_mode/config.py)
-and can be redirected without editing it:
-
-```bash
-export INERTIAL_MODE_DATA=/path/to/inputs
-export INERTIAL_MODE_OUT=/path/to/outputs
-```
-
-[**docs/data.md**](docs/data.md) describes the eight flow-map datasets, what
-`read_flowmaps` returns, and — if you have your own flow maps — the exact array
-shapes and units you need to supply to use the rest of the pipeline. The
-pipeline itself never touches the filesystem, so substituting your own data is
-straightforward.
+- use the existing flow maps on institute storage (`/scratch/seismo`), or
+- build the recommended dataset, `hmi_rda_05_new_300`, yourself from JSOC —
+  see [docs/data.md → Building](docs/data.md#building-the-hmi-5-maps-from-scratch-recommended), or
+- [bring your own flow maps](docs/data.md#using-your-own-flow-maps).
 
 ## Quick start
 
-`scripts/eigenfunction_for_others.py` extracts a single mode end to end and is
-the intended entry point:
-
-```bash
-python scripts/eigenfunction_for_others.py
-```
-
-Edit the block marked `==> parameters <==` first:
+[`scripts/others/eigenfunction_for_others.py`](scripts/others/eigenfunction_for_others.py)
+extracts a single mode end to end. Edit its `==> parameters <==` block first:
 
 | parameter | meaning |
 |---|---|
-| `dataset` | which flow-map set to read; see [docs/data.md](docs/data.md) |
+| `dataset` | flow-map set to read; see [`map_ID`](docs/data.md#flow-map-datasets-map_id) |
 | `m` | longitudinal wavenumber |
 | `comp` | `'p'`/`'t'` for u_φ / u_θ, `'+'`/`'-'` for symmetric / antisymmetric. `'p+'` ≡ `'t-'`, `'p-'` ≡ `'t+'` |
 | `nu0` | central frequency of the filter, nHz (negative = retrograde) |
 | `filtr` | half-width of the frequency filter, nHz. Leave at 30. |
 | `lat_lims` | latitude range for the SVD. `[-80, 80]` for high-latitude modes, `[-72.5, 72.5]` for the rest. |
 
-It writes an `.npz` to `OTHERS_DIR`.
+```bash
+python scripts/others/eigenfunction_for_others.py   # writes an .npz to OTHERS_DIR
+```
+
+To reproduce the paper figures instead, follow
+[docs/paper_figures.md](docs/paper_figures.md).
+
+## Documentation
+
+| | |
+|---|---|
+| [docs/data.md](docs/data.md) | paths, flow-map datasets, building them, array shapes and units, external inputs |
+| [docs/paper_figures.md](docs/paper_figures.md) | the pipeline from flow maps to the paper figures, and which script writes each figure |
+| [docs/scripts.md](docs/scripts.md) | every script, what it produces, which are superseded, known rough edges |
+| [docs/devel.md](docs/devel.md) | the tracked scratch scripts in `devel/` and their status |
 
 ## Repository layout
+
+> **Where the eigenfunction noise is computed:** in
+> [`legendre_projection.py`](src/inertial_mode/legendre_projection.py), not in
+> `pipeline_v2.py`. `project_onto_legendre_rs` smooths an eigenfunction by
+> keeping Legendre coefficients up to `l_cutoff` and treats the rest as noise.
+> Random realisations of that discarded part give the error bars on u_φ, u_θ
+> and the Reynolds stress (`num_samples` draws). Errors on the fitted mode
+> frequency and linewidth come separately from `estimate_errors_mc` in
+> `pipeline_v2.py`.
 
 ```
 src/inertial_mode/    the installable package
   config.py             all data and output locations (the only place with paths)
-  pipeline_v2.py        flow maps, FFTs, symmetry, SVD extraction, mode fitting, noise
-  legendre_projection.py  Legendre projection and smoothing of eigenfunctions
+  pipeline_v2.py        flow maps, FFTs, symmetry, SVD extraction, mode fitting
+  legendre_projection.py  Legendre projection, smoothing and noise (error bars) of eigenfunctions
   binning.py            latitude/frequency binning and regridding
   post_processing.py    Carrington <-> Stonyhurst longitude reindexing
   plotting_helpers.py   tick formatters, locators, NaN-aware smoothing
 scripts/              analysis and figure scripts (tracked) -- see docs/scripts.md
-devel/                scratch work; mostly untracked, no guarantees
+  flowmap/              building the flow-map datasets
+  paper/                the paper-figure workflow
+  thesis/               thesis figures
+  conference/           talks, meetings, outreach
+  others/               general tools, variants, other analyses
+devel/                scratch work; mostly untracked, no guarantees -- see docs/devel.md
 tests/                smoke tests that run without data
-docs/                 dataset and script documentation
+docs/                 documentation (see above)
 ```
-
-[**docs/scripts.md**](docs/scripts.md) lists every script, what it produces, and
-which are superseded — including an honest list of known rough edges.
-
-[**docs/paper_figures.md**](docs/paper_figures.md) is the figure workflow: how to
-get from a bare checkout to the numbered paper figures (`fig*.pdf`), and which
-script and line writes each one. Start there if you want to reproduce or
-regenerate a figure rather than read every script.
 
 ## Notebooks
 
-Notebooks are **not** tracked. The `.py` files in `scripts/` are the versioned
-form: they are [jupytext](https://jupytext.readthedocs.io) "percent" files, with
-`# %%` cell markers, and open directly as notebooks in Jupyter or VS Code. This
-keeps diffs readable and cell output out of git.
+Notebooks are **not** tracked. The `.py` files are
+[jupytext](https://jupytext.readthedocs.io) "percent" files: run them top to
+bottom with `python`, or open them as notebooks in Jupyter or VS Code (cells are
+marked `# %%`). If you create a notebook, pair it, or it will not be versioned.
+Four notebooks in `scripts/` are currently unpaired.
 
 ```bash
 pip install -e '.[notebooks]'
@@ -138,15 +126,19 @@ jupytext --set-formats ipynb,py:percent scripts/my_analysis.ipynb  # pair a new 
 jupytext --sync scripts/my_analysis.ipynb                          # propagate edits
 ```
 
-If you create a notebook, pair it — otherwise your work is not versioned. Four
-notebooks in `scripts/` are currently unpaired and therefore untracked.
+## Importing from the package
 
-## A note on `import *`
+`import inertial_mode` loads nothing. Import each name from the submodule that
+defines it (listed in [`__init__.py`](src/inertial_mode/__init__.py)):
 
-The scripts use `from inertial_mode import *`. Every module declares `__all__`,
-so this imports the project's own functions and nothing else — it no longer
-leaks `numpy`, `shtns`, `scipy` helpers or `datetime` into the caller's
-namespace, as it once did. `tests/test_import.py` enforces that.
+```python
+from inertial_mode.config import FIG_DIR
+from inertial_mode.pipeline_v2 import read_flowmaps, calculate_fft
+```
+
+`from inertial_mode import *` no longer provides any functions. Each public name lives in exactly
+one submodule's `__all__`; [`tests/test_import.py`](tests/test_import.py)
+checks this.
 
 ## License
 

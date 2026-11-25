@@ -1,21 +1,19 @@
-# Paper figure index
+# Paper figures
 
-The figures that follow the `fig*.pdf` naming convention are the numbered
-figures of the paper. This page maps each one back to the script and line that
-writes it, so you can regenerate a single figure without reading every script.
+The numbered paper figures are the files named `fig*.pdf`. This page shows how
+to get from a bare checkout to them, and which script and line writes each one.
 
 ---
 
 ## Workflow: how to generate these figures
 
-**Where to start:** figures are the *last* stage of a four-stage pipeline. Each
-stage writes files that the next one reads, so you cannot run a plotting script
-against a bare checkout — nothing in this repository ships with data. Work out
-how far down the chain you already are, then start at the first stage whose
-output you are missing.
+Figures are the last of five **workflow stages**, each reading the previous
+stage's files. Start at the first workflow stage whose output you are missing.
+(Workflow stage 1 runs the flow-map build script, which has six **flow-map build
+stages** of its own; see [data.md](data.md#building-the-hmi-5-maps-from-scratch-recommended).)
 
 ```
- (0) configure paths          src/inertial_mode/config.py  or  $INERTIAL_MODE_DATA / $INERTIAL_MODE_OUT
+ (0) configure paths          $INERTIAL_MODE_DATA / $INERTIAL_MODE_OUT
       |
  (1) flow maps                Build_flowmaps_and_post_processing_HMIRDA05.py  -->  MAIN_FOLDER_fd05
       |                       dataset ID: hmi_rda_05_new_300                       (hours; restartable)
@@ -23,62 +21,47 @@ output you are missing.
  (2) raw eigenfunctions       eigenfunction_extraction_v0.py                  -->  SFF_DIR
       |                       16 modes: M = [1,1,2,2,3,3,4,...,13]                 (long)
       |
- (3) smoothed eigenfunctions  Eigenfunction_smoothing.py                      -->  EF_DIR/k_1..16.npz
+ (3) smoothed eigenfunctions  Eigenfunction_smoothing_smoothtest.py           -->  EF_DIR/k_1..16.npz
       |                                                                            (minutes)
  (4) figures                  the five scripts below                          -->  FIG_DIR/fig*.pdf
 ```
 
-### Stage 0 — paths (always)
+### Workflow stage 0 — paths
 
-Every path lives in `src/inertial_mode/config.py`. Either edit `DATA_ROOT` and
-`OUTPUT_ROOT` there, or set the two environment variables:
+Set `INERTIAL_MODE_DATA` and `INERTIAL_MODE_OUT` as in
+[data.md → Paths](data.md#paths), and check that `FIG_DIR`
+(`$INERTIAL_MODE_OUT/2025_07`) is where you want the figures.
 
-```bash
-export INERTIAL_MODE_DATA=/path/to/your/inputs
-export INERTIAL_MODE_OUT=/path/to/your/outputs
-pip install -e .
-```
+### Workflow stage 1 — flow maps
 
-Confirm `FIG_DIR` points where you want the PDFs before running anything —
-three of the five scripts save unconditionally and will overwrite what is there.
+All five figure scripts use `hmi_rda_05_new_300`. **If your machine mounts
+`/scratch/seismo`, skip this workflow stage**: the maps are
+[already built](#existing-flow-maps-on-scratchseismo). Otherwise build them as
+described in
+[data.md → Building](data.md#building-the-hmi-5-maps-from-scratch-recommended).
 
-### Stage 1 — flow maps
+#### Existing flow maps on `/scratch/seismo`
 
-Needed only if you do not already have a flow-map dataset on disk. With JSOC
-access you can build the recommended one from scratch; see
-[data.md](data.md#building-the-hmi-5-maps-from-scratch-recommended). All five
-figure scripts assume `hmi_rda_05_new_300`.
-
-```bash
-pip install -e '.[flowmaps]'
-python scripts/Build_flowmaps_and_post_processing_HMIRDA05.py
-```
-
-#### Where the published figures' flow maps actually live
-
-The maps behind the figures in the paper are already built and sitting on
-institute storage. If you are on a machine that mounts `/scratch/seismo`, you do
-**not** need to re-run stage 1 — `read_flowmaps('hmi_rda_05_new_300')` finds them
-at the default `DATA_ROOT`:
+`read_flowmaps('hmi_rda_05_new_300')` finds these at the default `DATA_ROOT`.
+Each file is labelled with the flow-map build stage that writes it (see the
+[build script](../scripts/flowmap/Build_flowmaps_and_post_processing_HMIRDA05.py):
 
 ```
-/scratch/seismo/mandowara/HMIRDA05/            # = MAIN_FOLDER_fd05  (44 GB total)
-├── BBux_carr_intp.fits    4.7 GB   prograde u_phi, Carrington grid   <-- loaded
-├── BBuy_carr_intp.fits    4.7 GB   southward u_theta, Carrington grid <-- loaded
-├── metadata.npz           678 KB   lat / lon / r / t_mid_dec grids    <-- loaded
-├── BBux_stony_intp.fits, BBuy_stony_intp.fits   Stonyhurst-grid counterparts
-├── BBux_os.fits, BBuy_os.fits                   fitted 1-year systematic
-├── BBux_stony_sub.fits, BBuy_stony_sub.fits     systematic-subtracted, pre-interp
-├── ux_stony_raw.fits, uy_stony_raw.fits         stage-2 raw assembly
-└── raw/                   6.0 GB   grid_queries.fits + CR 2096–2299 (204 files)
+/scratch/seismo/mandowara/HMIRDA05/            # = MAIN_FOLDER_fd05  (59 GB)
+├── BBux_carr_intp.fits, BBuy_carr_intp.fits     build stage 6, Carrington grid   <-- loaded
+├── metadata.npz                                 build stage 2, grids             <-- loaded
+├── BBux_stony_intp.fits, BBuy_stony_intp.fits   build stage 6, Stonyhurst grid
+├── BBux_stony_sub_tint.fits, BBuy_...           build stage 5, short time gaps filled
+├── BBux_stony_sub.fits, BBuy_stony_sub.fits     build stage 4, 1-year systematic removed
+├── BBax_s.fits, BBay_s.fits                     build stage 4, fit parameters of that systematic
+├── BBux_os.fits, BBuy_os.fits                   build stage 3, outliers removed
+├── ux_stony_raw.fits, uy_stony_raw.fits, metadata.pickle   build stage 2
+└── raw/                                         build stage 1: grid_queries.fits + CR 2096–2299
 ```
 
-Only the three files marked `<-- loaded` are read at run time
-([`pipeline_v2.py:136-147`](../src/inertial_mode/pipeline_v2.py#L136-L147)); the
-rest are stage-2/3/4 intermediates kept so the build is restartable. Written
-2025-08-14.
-
-What that dataset covers:
+Only the files marked `<-- loaded` are read
+([`pipeline_v2.py:123-134`](../src/inertial_mode/pipeline_v2.py#L123-L134)).
+The paper figures were made from these maps.
 
 | | |
 |---|---|
@@ -88,125 +71,89 @@ What that dataset covers:
 | longitude | 144 points, 2.5° → 360° (Carrington) |
 | radius | 4 depths, r/R = 0.99 → 0.99725 |
 
-To point at a copy elsewhere, set `INERTIAL_MODE_DATA` (stage 0) so that
-`$INERTIAL_MODE_DATA/HMIRDA05` is the directory above — the layout, not the
-prefix, is what `read_flowmaps` depends on. The other seven `map_ID` values
-resolve to sibling directories under the same root; see
-[data.md](data.md#flow-map-datasets-map_id) for the full table.
+To use a copy elsewhere, point `INERTIAL_MODE_DATA` at its parent:
+`read_flowmaps` needs `$INERTIAL_MODE_DATA/HMIRDA05/` with this layout.
 
-### Stages 2–3 — eigenfunctions
+### Workflow stages 2–3 — eigenfunctions
 
-Needed if `EF_DIR` does not already hold `k_1.npz` … `k_16.npz`. Four of the
-five figure scripts read nothing else.
+Needed if `EF_DIR` does not already hold `k_1.npz` … `k_16.npz`. Before running:
 
-```bash
-python scripts/eigenfunction_extraction_v0.py   # -> SFF_DIR, one .npz per mode
-python scripts/Eigenfunction_smoothing.py       # -> EF_DIR/k_<n>.npz
-```
-
-The 16 modes come from the `M` list at the top of
-[`eigenfunction_extraction_v0.py`](../scripts/eigenfunction_extraction_v0.py);
-extract all of them, because the `fig3`–`fig9` panel grids are built from
-whatever `EF_DIR` contains and assume 16 files.
-
-### Stage 4 — the figures
-
-With `EF_DIR` populated, run whichever of the five scripts covers the figure you
-want (see the tables below). Order does not matter between them.
+- **Extract all 16 modes** (the `M` list in
+  [`eigenfunction_extraction_v0.py`](../scripts/paper/eigenfunction_extraction_v0.py)).
+  The `fig3`–`fig9` panel grids assume 16 files in `EF_DIR`.
+- **Workflow stage 3 reads [`GLOBAL_HS_FITS`](data.md#external-inputs-owned-by-other-people)**
+  ([`Eigenfunction_smoothing_smoothtest.py:10`](../scripts/paper/Eigenfunction_smoothing_smoothtest.py#L10)),
+  which is in another user's directory. If workflow stage 3 fails on a fresh machine,
+  check that path first. Do not substitute `GLOBAL_HS_FITS_2024`: it covers a
+  different time span, and the published figures used `GLOBAL_HS_FITS`.
 
 ```bash
-python scripts/Plots_data.py                                 # fig1,  figb1
-python scripts/compare_mode_params.py                        # fig2
-python scripts/Plot_from_stored_efs.py                       # fig3-fig9, figa1
-python scripts/torsional_oscillations_streamlined_32.py      # fig10, fig11
-python scripts/Direct_RS_calculation_and_plot_2DFFT.py       # fig12, figc1, figc2
+python scripts/paper/eigenfunction_extraction_v0.py          # -> SFF_DIR, one .npz per mode
+python scripts/paper/Eigenfunction_smoothing_smoothtest.py   # -> EF_DIR/k_<n>.npz
 ```
 
-These are jupytext "percent" files. Running them with `python` top to bottom
-works, but for figure tweaking open them as notebooks (see the README section on
-notebooks) and re-run only the cell you care about — most of the runtime is in
-the data loading at the top.
+### Workflow stage 4 — the figures
 
-**If you only want to reproduce the whole set and have the data:** run the five
-commands above; that is the entire figure stage.
+Run whichever scripts cover the figures you want, in any order. **Each one
+overwrites its figures in `FIG_DIR` as soon as it runs.** Copy any figures you
+want to keep first. `Plots_data.py` and `Plot_from_stored_efs.py` have a
+`save_fig` flag near the top (default `True`); the other three always save.
 
-You do **not** need to populate `MC_DIR` / `MC_GAMMA_DIR` for any of this.
-`Eigenfunction_smoothing.py` computes its own error bars in-process
-(`project_onto_legendre_rs(..., num_samples=1000)` and `estimate_errors_mc`);
-those directories hold older standalone Monte-Carlo runs that the figure
-pipeline does not read.
+```bash
+python scripts/paper/Plots_data.py                              # fig1,  figb1
+python scripts/paper/compare_mode_params.py                     # fig2
+python scripts/paper/Plot_from_stored_efs.py                    # fig3-fig9, figa1
+python scripts/paper/torsional_oscillations_streamlined_32.py   # fig10, fig11
+python scripts/paper/Direct_RS_calculation_and_plot_2DFFT.py    # fig12, figc1, figc2
+```
 
-It does, however, need one **external** input:
-[`Eigenfunction_smoothing.py:8`](../scripts/Eigenfunction_smoothing.py#L8) opens
-`GLOBAL_HS_FITS`, the global-helioseismology differential-rotation inversion,
-which lives under `ZHICHAO_CODES` — another user's directory, outside
-`DATA_ROOT`. If stage 3 fails on a fresh machine, check that path first. Note
-also that `config.py` offers two vintages (`GLOBAL_HS_FITS` and
-`GLOBAL_HS_FITS_2024`) covering different time spans; they are not
-interchangeable, and the published figures used `GLOBAL_HS_FITS`.
+Most of the runtime is loading data, so to tweak a single figure, open the
+script as a [notebook](../README.md#notebooks) and re-run only its cell.
 
 > **TODO (needs the author):** confirm which of the five scripts can be run
 > against a dataset other than `hmi_rda_05_new_300`.
 
 ---
 
-All of them go to `FIG_DIR` (see `inertial_mode.config`, currently
-`<OUTPUT_ROOT>/2025_07`). Every script listed here also writes a `.png`
-alongside the `.pdf`, at the same stem.
+## Figure index
 
-Naming: `fig<N>` are the main-text figures, `figa*` / `figb*` / `figc*` the
-appendix figures (appendix A, B, C).
-
-## Main text
+`fig<N>` are main-text figures; `figa*` / `figb*` / `figc*` are appendices A, B
+and C. All are written to `FIG_DIR`, as `.pdf` plus a `.png` of the same name
+(except `fig10`, `fig11` and `figb1`, which are PDF only).
 
 | Figure | Script | Line |
 |---|---|---|
-| `fig1` | [`Plots_data.py`](../scripts/Plots_data.py) | 82 |
-| `fig2` | [`compare_mode_params.py`](../scripts/compare_mode_params.py) | 204 |
-| `fig3`–`fig6` | [`Plot_from_stored_efs.py`](../scripts/Plot_from_stored_efs.py) | 184 |
-| `fig7` | [`Plot_from_stored_efs.py`](../scripts/Plot_from_stored_efs.py) | 264 |
-| `fig8` | [`Plot_from_stored_efs.py`](../scripts/Plot_from_stored_efs.py) | 479 |
-| `fig9` | [`Plot_from_stored_efs.py`](../scripts/Plot_from_stored_efs.py) | 338 |
-| `fig10` | [`torsional_oscillations_streamlined_32.py`](../scripts/torsional_oscillations_streamlined_32.py) | 614 |
-| `fig11` | [`torsional_oscillations_streamlined_32.py`](../scripts/torsional_oscillations_streamlined_32.py) | 735 |
-| `fig12` | [`Direct_RS_calculation_and_plot_2DFFT.py`](../scripts/Direct_RS_calculation_and_plot_2DFFT.py) | 459 |
+| `fig1` | [`Plots_data.py`](../scripts/paper/Plots_data.py#L88) | 88 |
+| `fig2` | [`compare_mode_params.py`](../scripts/paper/compare_mode_params.py#L188) | 188 |
+| `fig3`–`fig6` | [`Plot_from_stored_efs.py`](../scripts/paper/Plot_from_stored_efs.py#L189) | 189 |
+| `fig7` | [`Plot_from_stored_efs.py`](../scripts/paper/Plot_from_stored_efs.py#L269) | 269 |
+| `fig8` | [`Plot_from_stored_efs.py`](../scripts/paper/Plot_from_stored_efs.py#L483) | 483 |
+| `fig9` | [`Plot_from_stored_efs.py`](../scripts/paper/Plot_from_stored_efs.py#L343) | 343 |
+| `fig10` | [`torsional_oscillations_streamlined_32.py`](../scripts/paper/torsional_oscillations_streamlined_32.py#L620) | 620 |
+| `fig11` | [`torsional_oscillations_streamlined_32.py`](../scripts/paper/torsional_oscillations_streamlined_32.py#L739) | 739 |
+| `fig12` | [`Direct_RS_calculation_and_plot_2DFFT.py`](../scripts/paper/Direct_RS_calculation_and_plot_2DFFT.py#L463) | 463 |
+| `figa1` | [`Plot_from_stored_efs.py`](../scripts/paper/Plot_from_stored_efs.py#L517) | 517 |
+| `figb1` | [`Plots_data.py`](../scripts/paper/Plots_data.py#L112) | 112 |
+| `figc1` | [`Direct_RS_calculation_and_plot_2DFFT.py`](../scripts/paper/Direct_RS_calculation_and_plot_2DFFT.py#L550) | 550 |
+| `figc2` | [`Direct_RS_calculation_and_plot_2DFFT.py`](../scripts/paper/Direct_RS_calculation_and_plot_2DFFT.py#L412) | 412 |
 
-`fig3`–`fig6` are one figure per set of four modes, written by the
-`for I in np.arange(4)` loop as `fig{I+3}.pdf`. The modes come from the 16
-`k_*.npz` files in `EF_DIR`, **ordered by file modification time**
-(`sorted(ffiles, key=os.path.getmtime)`), so which mode lands in which panel
-depends on when the files were written — re-running `Eigenfunction_smoothing.py`
-on a subset can reshuffle them.
+`fig3`–`fig6` come from one loop (`for I in np.arange(4)`), with four modes per
+figure. The modes are taken from `EF_DIR` **in file-modification-time order**,
+so re-running `Eigenfunction_smoothing_smoothtest.py` on a subset of modes can reshuffle
+the panels.
 
-## Appendix
-
-| Figure | Script | Line |
-|---|---|---|
-| `figa1` | [`Plot_from_stored_efs.py`](../scripts/Plot_from_stored_efs.py) | 513 |
-| `figb1` | [`Plots_data.py`](../scripts/Plots_data.py) | 107 |
-| `figc1` | [`Direct_RS_calculation_and_plot_2DFFT.py`](../scripts/Direct_RS_calculation_and_plot_2DFFT.py) | 546 |
-| `figc2` | [`Direct_RS_calculation_and_plot_2DFFT.py`](../scripts/Direct_RS_calculation_and_plot_2DFFT.py) | 408 |
-
-## By script
-
-Five scripts cover the whole set. Three of them write several figures, so run
-them top to bottom rather than hunting for one cell.
+What each script reads:
 
 | Script | Writes | Reads |
 |---|---|---|
-| [`Plots_data.py`](../scripts/Plots_data.py) | `fig1`, `figb1` | raw flow maps via `read_flowmaps` |
-| [`compare_mode_params.py`](../scripts/compare_mode_params.py) | `fig2` | fitted mode parameters |
-| [`Plot_from_stored_efs.py`](../scripts/Plot_from_stored_efs.py) | `fig3`–`fig9`, `figa1` | the `k_*.npz` eigenfunctions in `EF_DIR` |
-| [`torsional_oscillations_streamlined_32.py`](../scripts/torsional_oscillations_streamlined_32.py) | `fig10`, `fig11` | `EF_DIR` plus raw maps for `hmi_rda_05_new_300` |
-| [`Direct_RS_calculation_and_plot_2DFFT.py`](../scripts/Direct_RS_calculation_and_plot_2DFFT.py) | `fig12`, `figc1`, `figc2` | raw flow maps |
+| [`Plots_data.py`](../scripts/paper/Plots_data.py) | `fig1`, `figb1` | raw flow maps |
+| [`compare_mode_params.py`](../scripts/paper/compare_mode_params.py) | `fig2` | `EF_DIR` (the fitted ν₀, γ stored in each `k_*.npz`) |
+| [`Plot_from_stored_efs.py`](../scripts/paper/Plot_from_stored_efs.py) | `fig3`–`fig9`, `figa1` | `EF_DIR` |
+| [`torsional_oscillations_streamlined_32.py`](../scripts/paper/torsional_oscillations_streamlined_32.py) | `fig10`, `fig11` | `EF_DIR` and raw flow maps |
+| [`Direct_RS_calculation_and_plot_2DFFT.py`](../scripts/paper/Direct_RS_calculation_and_plot_2DFFT.py) | `fig12`, `figc1`, `figc2` | raw flow maps |
 
-Each also writes non-`fig*` output — exploratory plots under other names. See
-[scripts.md](scripts.md) for the full per-script output lists.
-
-`Plots_data.py` and `Plot_from_stored_efs.py` gate their saves behind a
-`save_fig` flag near the top (both default to `True`); the other three save
-unconditionally. So every script here overwrites files in `FIG_DIR` as soon as
-you run it.
+These scripts also write other exploratory plots; [scripts.md](scripts.md)
+lists them.
 
 > **TODO (needs the author):** this page records *where* each figure is made,
 > not *what it shows*. Add a one-line caption per figure, and confirm the
