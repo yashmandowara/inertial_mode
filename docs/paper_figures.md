@@ -15,7 +15,7 @@ stages** of its own; see [data.md](data.md#building-the-hmi-5-maps-from-scratch-
 ```
  (0) configure paths          $INERTIAL_MODE_DATA / $INERTIAL_MODE_OUT
       |
- (1) flow maps                Build_flowmaps_and_post_processing_HMIRDA05.py  -->  MAIN_FOLDER_fd05
+ (1) flow maps                build_flowmaps_hmi_rda_05.py                    -->  MAIN_FOLDER_fd05
       |                       dataset ID: hmi_rda_05_new_300                       (hours; restartable)
       |
  (2) raw eigenfunctions       modes_extraction.py                             -->  SFF_DIR
@@ -44,7 +44,7 @@ described in
 
 `read_flowmaps('hmi_rda_05_new_300')` finds these at the default `DATA_ROOT`.
 Each file is labelled with the flow-map build stage that writes it (see the
-[build script](../scripts/flowmap/Build_flowmaps_and_post_processing_HMIRDA05.py):
+[build script](../scripts/flowmap/build_flowmaps_hmi_rda_05.py):
 
 ```
 /scratch/seismo/mandowara/HMIRDA05/            # = MAIN_FOLDER_fd05  (59 GB)

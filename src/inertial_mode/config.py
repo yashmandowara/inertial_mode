@@ -43,7 +43,7 @@ def ensure_dir(path):
     return path
 
 
-# --- HMI ring-diagram flow maps (built by scripts/Build_flowmaps_and_post_processing_*) ---
+# --- HMI ring-diagram flow maps (built by scripts/flowmap/build_flowmaps_*) ---
 RAW_FOLDER_fd05 = f'{DATA_ROOT}/HMIRDA05/raw'
 MAIN_FOLDER_fd05 = f'{DATA_ROOT}/HMIRDA05'
 RAW_FOLDER_fd15 = f'{DATA_ROOT}/HMIRDA15/raw'

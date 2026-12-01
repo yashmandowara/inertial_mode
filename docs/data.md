@@ -50,12 +50,12 @@ they move with `INERTIAL_MODE_DATA` (see [Paths](#paths)).
 | `hmi_rda_15_old` | HMI | 15° | (3328, 31, 24, 48) | 2010.33 – 2020.68 | 1.9 GB | `/scratch/seismo/mandowara/Proxauf_RDA_data/run1-15deg/`<br>`ux/uy_intpollon_carr_15deg_2096_240_2234_015.fits`, `rdvgrids_15deg_2096_240_2234_015.pickle` | Gizon et al. (2021) |
 | `gong_rda_15_old` | GONG | 15° | (6062, 1, 19, 48) | 2001.55 – 2020.41 | 0.1 GB | `/scratch/seismo/mandowara/Lekshmi_RDA_data/`<br>`Vx/Vy_allcorrn_Carrington.fits`, `Time.fits`, `Latitude.fits`, `Longitude.fits` | from Lekshmi; no depth axis on disk, so `read_flowmaps` adds `nr = 1` |
 | **`hmi_rda_05_new_300`** | **HMI** | **5°** | **(14666, 4, 69, 144)** | **2010.33 – 2025.54** | **9.3 GB** | `/scratch/seismo/mandowara/HMIRDA05/`<br>`BBux/BBuy_carr_intp.fits`, `metadata.npz` | **Recommended.** Built from JSOC by the script [below](#building-the-hmi-5-maps-from-scratch-recommended) |
-| `hmi_rda_15_new` | HMI | 15° | (4803, 31, 23, 48) | 2010.33 – 2025.27 | 2.6 GB | `/scratch/seismo/mandowara/HMIRDA15/`<br>`ux/uy_carr_intp.fits`, `metadata.npz` | built by [`Build_flowmaps_and_post_processing_HMIRDA15.py`](../scripts/flowmap/Build_flowmaps_and_post_processing_HMIRDA15.py) |
-| `gong_rda_15_new` | GONG | 15° | (6799, 52, 24, 48) | 2001.75 – 2023.43 | 6.5 GB | `/scratch/seismo/mandowara/GONG_maps/`<br>`ux/uy_carr_rintp.fits`, `metadata.npz` | built by [`Build_flowmaps_and_post_processing_GONGRDA15.py`](../scripts/flowmap/Build_flowmaps_and_post_processing_GONGRDA15.py) from the raw GONG data |
+| `hmi_rda_15_new` | HMI | 15° | (4803, 31, 23, 48) | 2010.33 – 2025.27 | 2.6 GB | `/scratch/seismo/mandowara/HMIRDA15/`<br>`ux/uy_carr_intp.fits`, `metadata.npz` | built by [`build_flowmaps_hmi_rda_15.py`](../scripts/flowmap/build_flowmaps_hmi_rda_15.py) |
+| `gong_rda_15_new` | GONG | 15° | (6799, 52, 24, 48) | 2001.75 – 2023.43 | 6.5 GB | `/scratch/seismo/mandowara/GONG_maps/`<br>`ux/uy_carr_rintp.fits`, `metadata.npz` | built by [`build_flowmaps_gong_rda_15.py`](../scripts/flowmap/build_flowmaps_gong_rda_15.py) from the raw GONG data |
 
 ### Building the HMI 5° maps from scratch (recommended)
 
-[`Build_flowmaps_and_post_processing_HMIRDA05.py`](../scripts/flowmap/Build_flowmaps_and_post_processing_HMIRDA05.py)
+[`build_flowmaps_hmi_rda_05.py`](../scripts/flowmap/build_flowmaps_hmi_rda_05.py)
 rebuilds `hmi_rda_05_new_300` from the public JSOC series `hmi.rdubinserD_fd05`,
 so you need only [`drms`](https://docs.sunpy.org/projects/drms/) access and
 ~60 GB of disk — no one else's storage. It runs six **flow-map build stages**: download → assemble
@@ -79,7 +79,7 @@ Before you run it:
 
 ```bash
 pip install -e '.[flowmaps]'
-python scripts/flowmap/Build_flowmaps_and_post_processing_HMIRDA05.py
+python scripts/flowmap/build_flowmaps_hmi_rda_05.py
 ```
 
 The 15° HMI and GONG builders are structured the same way, but the HMI one also

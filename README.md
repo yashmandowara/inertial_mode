@@ -84,7 +84,7 @@ mounts that disk, the flow maps already exist and you can skip step 1. See
 ### 1. Build the flow maps
 
 ```bash
-python scripts/flowmap/Build_flowmaps_and_post_processing_HMIRDA05.py
+python scripts/flowmap/build_flowmaps_hmi_rda_05.py
 ```
 
 Downloads the HMI 5° ring-diagram fits from JSOC (needs only
