@@ -48,8 +48,8 @@ and which line writes each figure.
 
 | Script | Output |
 |---|---|
-| [`Plot_DR.py`](../scripts/thesis/Plot_DR.py) | `DR_hmi.v_sht_2drls.pdf`, `Thesis_DR*.png`, `Thesis_SI_regions.png` |
-| [`Plot_ef_intro.py`](../scripts/thesis/Plot_ef_intro.py) | eigenfunction figure for the thesis introduction → `ef_intro.pdf` |
+| [`differential_rotation.py`](../scripts/thesis/differential_rotation.py) | `DR_hmi.v_sht_2drls.pdf`, `Thesis_DR*.png`, `Thesis_SI_regions.png` |
+| [`intro_mode_sphere_maps.py`](../scripts/thesis/intro_mode_sphere_maps.py) | eigenfunction figure for the thesis introduction → `ef_intro.pdf` |
 
 ## `conference/` — talks, meetings, outreach
 
