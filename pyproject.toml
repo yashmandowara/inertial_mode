@@ -25,7 +25,6 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest>=8"]
-notebooks = ["jupytext>=1.16", "jupyterlab"]
 # Only needed to rebuild the HMI flow maps from JSOC
 # (scripts/flowmap/Build_flowmaps_and_post_processing_HMIRDA05.py).
 flowmaps = ["drms>=0.7"]

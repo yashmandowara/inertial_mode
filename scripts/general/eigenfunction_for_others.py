@@ -3,7 +3,7 @@
 Worked example / entry point for new users. Edit the parameter block marked
 ``==> parameters <==`` below, then run::
 
-    python scripts/others/eigenfunction_for_others.py
+    python scripts/general/eigenfunction_for_others.py
 
 Requires the package to be installed (``pip install -e .``) and the flow-map
 data to be reachable; see docs/data.md.

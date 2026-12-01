@@ -64,7 +64,7 @@ SFF_DIR = f'{OUTPUT_ROOT}/2025_07/sff_old'       # raw extracted eigenfunctions,
 EF_DIR = f'{OUTPUT_ROOT}/2025_07/sff_old/ef_pp'  # post-processed eigenfunctions, k_<m>.npz
 EF_DIR_V1 = f'{OUTPUT_ROOT}/2025_07/sff_old/_ef_pp_v1'
 SFF_UNSYM_DIR = f'{OUTPUT_ROOT}/2025_07/sff_old_unsym'
-OTHERS_DIR = f'{OUTPUT_ROOT}/2025_06/others'     # output of scripts/others/eigenfunction_for_others.py
+OTHERS_DIR = f'{OUTPUT_ROOT}/2025_06/others'     # output of scripts/general/eigenfunction_for_others.py
 DIR_2025_06 = f'{OUTPUT_ROOT}/2025_06'
 DIR_2025_05 = f'{OUTPUT_ROOT}/2025_05'
 

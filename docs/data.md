@@ -39,8 +39,6 @@ How to read the names:
   Wherever \|u_x\| or \|u_y\| exceeds 300 m/s at a given time, depth, latitude
   and longitude, both components are set to NaN (flow-map build stage 3).
 
-> **TODO (needs the author):** link the Gizon et al. (2021) paper.
-
 Locations are the defaults from
 [`config.py`](../src/inertial_mode/config.py). All are under `DATA_ROOT`, so
 they move with `INERTIAL_MODE_DATA` (see [Paths](#paths)).
@@ -55,12 +53,6 @@ they move with `INERTIAL_MODE_DATA` (see [Paths](#paths)).
 | `hmi_rda_15_new` | HMI | 15° | (4803, 31, 23, 48) | 2010.33 – 2025.27 | 2.6 GB | `/scratch/seismo/mandowara/HMIRDA15/`<br>`ux/uy_carr_intp.fits`, `metadata.npz` | built by [`Build_flowmaps_and_post_processing_HMIRDA15.py`](../scripts/flowmap/Build_flowmaps_and_post_processing_HMIRDA15.py) |
 | `gong_rda_15_new` | GONG | 15° | (6799, 52, 24, 48) | 2001.75 – 2023.43 | 6.5 GB | `/scratch/seismo/mandowara/GONG_maps/`<br>`ux/uy_carr_rintp.fits`, `metadata.npz` | built by [`Build_flowmaps_and_post_processing_GONGRDA15.py`](../scripts/flowmap/Build_flowmaps_and_post_processing_GONGRDA15.py) from the raw GONG data |
 
-> **TODO (needs the author):**
-> Data needed to be retained or copied by ZC
-> amplitude correction (state what is good)
-> Flowmaps --> power spec (to do: 4 quantities, lat vs freq @ m and freq vs m @ latitudes, both symmetries and full, total power and normalized) -- more depth in 5 deg and 15 deg and different time chunks --> eigenfunction extraction --> smoothing
-> email to IT support: list the true path of flowmap data/output used for streamplots night of science/ to be archived, inode quota reduction
-
 ### Building the HMI 5° maps from scratch (recommended)
 
 [`Build_flowmaps_and_post_processing_HMIRDA05.py`](../scripts/flowmap/Build_flowmaps_and_post_processing_HMIRDA05.py)
@@ -69,7 +61,7 @@ so you need only [`drms`](https://docs.sunpy.org/projects/drms/) access and
 ~60 GB of disk — no one else's storage. It runs six **flow-map build stages**: download → assemble
 Stonyhurst maps → remove outliers → subtract the 1-year systematic → fill short
 time gaps → interpolate in longitude and reindex to Carrington. Each stage is a
-notebook cell explained in the script's header, together with the files it
+`# %%` cell explained in the script's header, together with the files it
 writes. `read_flowmaps` loads only `BBux/BBuy_carr_intp.fits` and
 `metadata.npz`.
 
@@ -83,8 +75,7 @@ Before you run it:
   `raw/`, so nothing already downloaded is lost.
 - **Build stage 1 (the download) takes hours.**
 - **Build stages 2–6 are separate cells,** each reading the previous stage's files, so
-  after a failure you can re-run from that cell onward (see
-  [Notebooks](../README.md#notebooks)).
+  after a failure you can re-run from that cell onward.
 
 ```bash
 pip install -e '.[flowmaps]'
@@ -155,7 +146,7 @@ directories, kept so existing output is still found.
 | `EF_DIR` | smoothed eigenfunctions, `k_<m>.npz` — what most plotting scripts read |
 | `EF_DIR_V1` | an earlier version of the above |
 | `SFF_UNSYM_DIR` | eigenfunctions extracted without the symmetry decomposition |
-| `OTHERS_DIR` | output of [`eigenfunction_for_others.py`](../scripts/others/eigenfunction_for_others.py) |
+| `OTHERS_DIR` | output of [`eigenfunction_for_others.py`](../scripts/general/eigenfunction_for_others.py) |
 | `FIG_DIR` | where nearly every `savefig` lands |
 
 How these are produced, workflow stage by workflow stage: [paper_figures.md](paper_figures.md#workflow-how-to-generate-these-figures).

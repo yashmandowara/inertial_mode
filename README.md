@@ -1,30 +1,219 @@
-# inertial_mode
+# inertial_mode — Solar Inertial Modes from Ring-Diagram Flow Maps
 
-Analysis pipeline for **solar inertial modes** measured from ring-diagram
-helioseismology flow maps.
+Analysis pipeline that measures **solar inertial modes** and their horizontal
+**Reynolds stresses** from HMI and GONG ring-diagram flow maps. It takes maps of
+the near-surface horizontal flows, decomposes them in longitude and time,
+isolates each mode by frequency filtering and a singular value decomposition in
+latitude, and returns its eigenfunction, frequency, linewidth and Reynolds
+stress, with error bars.
 
-The Sun's convection zone supports large-scale, low-frequency oscillations —
-inertial modes — restored by rotation rather than by pressure or buoyancy. This
-code takes horizontal flow maps from HMI and GONG ring-diagram analysis,
-decomposes them in longitude and time, isolates individual modes by frequency
-filtering and an SVD in latitude, and returns their eigenfunctions, linewidths
-and Reynolds stresses.
+This is the code behind Mandowara et al.,
+[arXiv:2611.41653](https://arxiv.org/abs/2611.41653) (submitted to A&A).
 
-> **TODO:** add the DOI / arXiv link for the paper this supports, and populate
-> `CITATION.cff`. The repository currently contains no reference to a
-> publication, which is the first thing an outside reader looks for.
+## Contents
+
+- [What this repository does](#what-this-repository-does)
+- [The pipeline, end to end](#the-pipeline-end-to-end)
+- [Quickstart: running it from scratch](#quickstart-running-it-from-scratch)
+- [Reproducing the paper](#reproducing-the-paper)
+- [Repository layout](#repository-layout)
+- [Installation and dependencies](#installation-and-dependencies)
+- [Testing](#testing)
+- [Using the package in your own code](#using-the-package-in-your-own-code)
+- [Related publications](#related-publications)
+- [Author](#author)
 
 ---
 
-## Install
+## What this repository does
 
-**Before installing, make sure a compatible FFTW 3 library is present.**
-`shtns` (spherical harmonic transforms) is compiled during `pip install` and
-needs FFTW and a C compiler; it is the usual point of failure.
+The Sun's convection zone supports large-scale, low-frequency oscillations —
+**inertial modes** — restored by rotation rather than by pressure or buoyancy.
+They include the retrograde equatorial Rossby (ER) modes and the high-latitude
+(HL) modes.
 
-For reference, the environment used for this work built `shtns` 3.7.3 against
-the system FFTW 3.3.9 (`/usr/lib64/libfftw3.so.3`) with gcc 7.5, on SLES 15
-SP4. No `module load` was needed.
+This code measures them in 15 years of HMI 5° ring-diagram flow maps (and
+optionally HMI 15° and GONG 15° maps). For each mode it extracts the latitudinal
+profiles of u_φ and u_θ, smooths them by Legendre projection, and computes the
+Reynolds stress ⟨u_θ′ u_φ′⟩ that the mode carries. The scripts in
+[`scripts/paper/`](scripts/paper) reproduce every figure of the accompanying
+paper.
+
+## The pipeline, end to end
+
+```mermaid
+flowchart LR
+    A[JSOC / GONG<br>ring-diagram fits] --> B[Flow maps]
+    B --> C[Power spectra]
+    C --> D[One mode:<br>extract + smooth]
+    D --> E[Sphere plots]
+    B --> P1[Paper: 16 modes]
+    P1 --> P2[Smoothed<br>+ error bars]
+    P2 --> P3[Paper figures]
+```
+
+| Step | Script(s) | Reads | Writes | Reference |
+|---|---|---|---|---|
+| Flow maps | [`scripts/flowmap/`](scripts/flowmap) | JSOC `hmi.rdubinserD_fd05` (or raw GONG / HMI 15°) | `MAIN_FOLDER_fd05` (≈ 60 GB, hours, restartable) | [docs/data.md](docs/data.md) |
+| Power spectra *(optional)* | [`scripts/general/`](scripts/general) | flow maps | `FIG_DIR/Plot_power_spectra` | [docs/scripts.md](docs/scripts.md#general--general-tools) |
+| One mode | [`scripts/general/`](scripts/general) | flow maps | `OUTPUT_ROOT/eigenfunctions_general` | [docs/scripts.md](docs/scripts.md#general--general-tools) |
+| Sphere plots | [`scripts/general/`](scripts/general) | `eigenfunctions_general` | `FIG_DIR/eigenfunctions_sphere` | [docs/scripts.md](docs/scripts.md#general--general-tools) |
+| Paper: 16 modes | [`scripts/paper/`](scripts/paper) | flow maps | `SFF_DIR` | [docs/paper_figures.md](docs/paper_figures.md#workflow-stages-23--eigenfunctions) |
+| Paper: smoothing | [`scripts/paper/`](scripts/paper) | `SFF_DIR` | `EF_DIR/k_<n>.npz` | [docs/paper_figures.md](docs/paper_figures.md#workflow-stages-23--eigenfunctions) |
+| Paper: figures | [`scripts/paper/`](scripts/paper) | `EF_DIR`, flow maps | `FIG_DIR/fig*.pdf` | [docs/paper_figures.md](docs/paper_figures.md#figure-index) |
+
+All locations (`MAIN_FOLDER_fd05`, `SFF_DIR`, `EF_DIR`, `FIG_DIR`, …) are
+defined in one place, [`config.py`](src/inertial_mode/config.py), and follow two
+environment variables. This README covers only what you need to get the chain
+running; the linked docs have the details.
+
+## Quickstart: running it from scratch
+
+### 0. Install and set your paths
+
+```bash
+pip install -e .                                   # see Installation for details
+export INERTIAL_MODE_DATA=/path/to/flowmaps        # where flow maps are read from
+export INERTIAL_MODE_OUT=/path/to/outputs          # where eigenfunctions and figures go
+```
+
+Both default to the author's directories on `/scratch/seismo`. If your machine
+mounts that disk, the flow maps already exist and you can skip step 1. See
+[docs/data.md → Paths](docs/data.md#paths).
+
+### 1. Build the flow maps
+
+```bash
+python scripts/flowmap/Build_flowmaps_and_post_processing_HMIRDA05.py
+```
+
+Downloads the HMI 5° ring-diagram fits from JSOC (needs only
+[`drms`](https://docs.sunpy.org/projects/drms/), installed with `pip install -e '.[flowmaps]'`) and builds the recommended
+dataset, `hmi_rda_05_new_300`: Stonyhurst maps → outlier removal → 1-year
+systematic subtracted → short gaps filled → Carrington grid. It is restartable
+if interrupted. The other datasets, and how to bring your own flow maps, are in
+[docs/data.md](docs/data.md).
+
+### 2. Look at the power spectra *(optional)*
+
+```bash
+python scripts/general/Plot_power_spectra.py       # -> FIG_DIR/Plot_power_spectra/
+```
+
+Latitude–frequency and frequency–m spectra of u_φ, u_θ, vorticity and
+divergence. Use them to pick a mode's frequency and latitude band before
+extracting it.
+
+### 3. Extract a mode
+
+To extract **one mode of your choice**, edit the settings cell of
+[`scripts/general/eigenfunction_extraction_general.py`](scripts/general/eigenfunction_extraction_general.py):
+
+| setting | meaning |
+|---|---|
+| `dataset` | flow-map set to read; see [`map_ID`](docs/data.md#flow-map-datasets-map_id) |
+| `m` | longitudinal wavenumber |
+| `comp` | three characters, e.g. `'hp-'`: latitude band of the target spectrum (`h` 60–75°, `m` 30–60°, `l` 0–15°), quantity (`p` u_φ, `t` u_θ, `v` vorticity, `d` divergence), and its parity (`+`/`-`). Sets the mode symmetry and the SVD latitude range. |
+| `FREQ_FIT_RANGE` | frequency range of the target spectrum to fit, nHz (negative = retrograde) |
+| `DO_FIT` | `True`: fit a Lorentzian to find ν₀ and γ. `False`: give `NU0` and `GAMMA` by hand. |
+| `EF_FIELDS` | `'vel'` (u_φ, u_θ) or `'vortdiv'` (divergence, vorticity) |
+
+```bash
+python scripts/general/eigenfunction_extraction_general.py
+# -> OUTPUT_ROOT/eigenfunctions_general/<dataset>_r<r>_<EF_FIELDS>/<dataset>_<m>_<comp>_<nu0>.npz
+```
+
+It first shows the target spectrum with the fit, so you can check it before
+the slow extraction runs. The output holds both the raw and the
+Legendre-smoothed eigenfunction, with error bars.
+
+### 4. Plot the mode on the sphere
+
+```bash
+python scripts/general/Plot_eigenfunctions_sphere.py   # -> FIG_DIR/eigenfunctions_sphere/
+```
+
+Orthographic maps of u_φ, u_θ, their product and the vorticity with
+streamlines, seen from the north pole, the equator and the south pole. It
+plots the most recent file from step 3 unless you set `EF_FILE`.
+
+## Reproducing the paper
+
+Everything in this section concerns only the figures of the
+[paper](#related-publications). It needs the flow maps from
+[step 1](#1-build-the-flow-maps) (`hmi_rda_05_new_300`); the full walkthrough,
+including which line writes each figure, is in
+[docs/paper_figures.md](docs/paper_figures.md).
+
+### 1. Extract the 16 paper modes
+
+```bash
+python scripts/paper/eigenfunction_extraction_v0.py          # -> SFF_DIR, one .npz per mode
+```
+
+### 2. Smooth them and compute error bars
+
+```bash
+python scripts/paper/Eigenfunction_smoothing_smoothtest.py   # -> EF_DIR/k_1..16.npz
+```
+
+Projects each eigenfunction onto Legendre polynomials, keeps the low-degree
+part, and treats the rest as noise to get error bars on u_φ, u_θ and the
+Reynolds stress. Errors on the mode frequency and linewidth come from a
+Monte-Carlo fit. It reads one external file, `GLOBAL_HS_FITS`; check that path
+first if this step fails on a new machine.
+
+### 3. Make the figures
+
+```bash
+python scripts/paper/Plots_data.py                              # fig1,  figb1
+python scripts/paper/compare_mode_params.py                     # fig2
+python scripts/paper/Plot_from_stored_efs.py                    # fig3-fig9, figa1
+python scripts/paper/torsional_oscillations_streamlined_32.py   # fig10, fig11
+python scripts/paper/Direct_RS_calculation_and_plot_2DFFT.py    # fig12, figc1, figc2
+```
+
+Each script **overwrites** its figures in `FIG_DIR`. Which line writes which
+figure is listed in [docs/paper_figures.md](docs/paper_figures.md#figure-index).
+
+## Repository layout
+
+```
+src/inertial_mode/        the installable package
+  config.py                 all data and output locations (the only place with paths)
+  pipeline_v2.py            flow maps, FFTs, symmetry, SVD extraction, mode fitting
+  legendre_projection.py    Legendre projection, smoothing and error bars of eigenfunctions
+  binning.py                latitude/frequency binning and regridding
+  post_processing.py        Carrington <-> Stonyhurst longitude reindexing
+  plotting_helpers.py       tick formatters, locators, NaN-aware smoothing
+scripts/                  analysis and figure scripts -- see docs/scripts.md
+  flowmap/                  building the flow-map datasets
+  general/                  any mode: power spectra, single-mode extraction, sphere plots
+  paper/                    reproducing the paper: 16 modes, smoothing, figures
+  thesis/                   thesis figures
+  conference/               talks, meetings, outreach
+  others/                   variants, synthetic-data checks, other analyses
+devel/                    scratch work, no guarantees -- see docs/devel.md
+tests/                    smoke tests that run without data
+docs/                     documentation
+  data.md                   paths, datasets, building them, array shapes and units
+  paper_figures.md          from flow maps to each paper figure
+  scripts.md                every script and what it produces
+  devel.md                  the scratch scripts in devel/
+  todo.md                   open items
+```
+
+## Installation and dependencies
+
+- **Python** ≥ 3.11 ([`pyproject.toml`](pyproject.toml)); the paper used 3.13
+- **numpy, scipy, astropy, matplotlib** and the rest of
+  [`requirements.txt`](requirements.txt)
+- **[shtns](https://bitbucket.org/nschaeff/shtns)** for spherical harmonic
+  transforms. It is compiled during `pip install` and needs **FFTW 3** and a C
+  compiler — the usual point of failure. The paper environment built shtns 3.7.3
+  against the system FFTW 3.3.9 with gcc 7.5 on SLES 15 SP4.
+- **[drms](https://docs.sunpy.org/projects/drms/)** to download HMI data from
+  JSOC (stage 1 only): `pip install -e '.[flowmaps]'`
 
 ```bash
 conda create -n inertial_mode python=3.13
@@ -33,100 +222,21 @@ pip install -r requirements.txt   # exact pins used for the published results
 pip install -e .
 ```
 
-For ordinary development, `pyproject.toml`'s lower bounds are enough
-(`pip install -e .` alone). Check the install — the tests need no data:
+For ordinary development, `pip install -e .` alone is enough: it uses the lower
+bounds in `pyproject.toml`.
+
+## Testing
 
 ```bash
 pip install -e '.[test]'
-MPLBACKEND=agg pytest
+pytest
 ```
 
-## Data
+The tests in [`tests/`](tests) need no data. Scripts named `Test_*.py` in
+`scripts/others/` are **not** unit tests: they check the algorithms on synthetic
+data and need the flow maps (see [docs/scripts.md](docs/scripts.md#others)).
 
-No data ships with the repository. Before running any script, **set your data
-and output paths** — see [docs/data.md → Paths](docs/data.md#paths). Then
-either:
-
-- use the existing flow maps on institute storage (`/scratch/seismo`), or
-- build the recommended dataset, `hmi_rda_05_new_300`, yourself from JSOC —
-  see [docs/data.md → Building](docs/data.md#building-the-hmi-5-maps-from-scratch-recommended), or
-- [bring your own flow maps](docs/data.md#using-your-own-flow-maps).
-
-## Quick start
-
-[`scripts/others/eigenfunction_for_others.py`](scripts/others/eigenfunction_for_others.py)
-extracts a single mode end to end. Edit its `==> parameters <==` block first:
-
-| parameter | meaning |
-|---|---|
-| `dataset` | flow-map set to read; see [`map_ID`](docs/data.md#flow-map-datasets-map_id) |
-| `m` | longitudinal wavenumber |
-| `comp` | `'p'`/`'t'` for u_φ / u_θ, `'+'`/`'-'` for symmetric / antisymmetric. `'p+'` ≡ `'t-'`, `'p-'` ≡ `'t+'` |
-| `nu0` | central frequency of the filter, nHz (negative = retrograde) |
-| `filtr` | half-width of the frequency filter, nHz. Leave at 30. |
-| `lat_lims` | latitude range for the SVD. `[-80, 80]` for high-latitude modes, `[-72.5, 72.5]` for the rest. |
-
-```bash
-python scripts/others/eigenfunction_for_others.py   # writes an .npz to OTHERS_DIR
-```
-
-To reproduce the paper figures instead, follow
-[docs/paper_figures.md](docs/paper_figures.md).
-
-## Documentation
-
-| | |
-|---|---|
-| [docs/data.md](docs/data.md) | paths, flow-map datasets, building them, array shapes and units, external inputs |
-| [docs/paper_figures.md](docs/paper_figures.md) | the pipeline from flow maps to the paper figures, and which script writes each figure |
-| [docs/scripts.md](docs/scripts.md) | every script, what it produces, which are superseded, known rough edges |
-| [docs/devel.md](docs/devel.md) | the tracked scratch scripts in `devel/` and their status |
-
-## Repository layout
-
-> **Where the eigenfunction noise is computed:** in
-> [`legendre_projection.py`](src/inertial_mode/legendre_projection.py), not in
-> `pipeline_v2.py`. `project_onto_legendre_rs` smooths an eigenfunction by
-> keeping Legendre coefficients up to `l_cutoff` and treats the rest as noise.
-> Random realisations of that discarded part give the error bars on u_φ, u_θ
-> and the Reynolds stress (`num_samples` draws). Errors on the fitted mode
-> frequency and linewidth come separately from `estimate_errors_mc` in
-> `pipeline_v2.py`.
-
-```
-src/inertial_mode/    the installable package
-  config.py             all data and output locations (the only place with paths)
-  pipeline_v2.py        flow maps, FFTs, symmetry, SVD extraction, mode fitting
-  legendre_projection.py  Legendre projection, smoothing and noise (error bars) of eigenfunctions
-  binning.py            latitude/frequency binning and regridding
-  post_processing.py    Carrington <-> Stonyhurst longitude reindexing
-  plotting_helpers.py   tick formatters, locators, NaN-aware smoothing
-scripts/              analysis and figure scripts (tracked) -- see docs/scripts.md
-  flowmap/              building the flow-map datasets
-  paper/                the paper-figure workflow
-  thesis/               thesis figures
-  conference/           talks, meetings, outreach
-  others/               general tools, variants, synthetic-data checks, other analyses
-devel/                scratch work; mostly untracked, no guarantees -- see docs/devel.md
-tests/                smoke tests that run without data
-docs/                 documentation (see above)
-```
-
-## Notebooks
-
-Notebooks are **not** tracked. The `.py` files are
-[jupytext](https://jupytext.readthedocs.io) "percent" files: run them top to
-bottom with `python`, or open them as notebooks in Jupyter or VS Code (cells are
-marked `# %%`). If you create a notebook, pair it, or it will not be versioned.
-Four notebooks in `scripts/` are currently unpaired.
-
-```bash
-pip install -e '.[notebooks]'
-jupytext --set-formats ipynb,py:percent scripts/my_analysis.ipynb  # pair a new one
-jupytext --sync scripts/my_analysis.ipynb                          # propagate edits
-```
-
-## Importing from the package
+## Using the package in your own code
 
 `import inertial_mode` loads nothing. Import each name from the submodule that
 defines it (listed in [`__init__.py`](src/inertial_mode/__init__.py)):
@@ -136,12 +246,15 @@ from inertial_mode.config import FIG_DIR
 from inertial_mode.pipeline_v2 import read_flowmaps, calculate_fft
 ```
 
-`from inertial_mode import *` no longer provides any functions. Each public name lives in exactly
-one submodule's `__all__`; [`tests/test_import.py`](tests/test_import.py)
-checks this.
+## Related publications
 
-## License
+- Mandowara, Y., Liang, Z.-C., Bogart, R. S., Bekki, Y., Gizon, L.,
+  *Surface measurements of horizontal Reynolds stresses associated with solar
+  inertial modes*, submitted to Astronomy & Astrophysics,
+  [arXiv:2611.41653](https://arxiv.org/abs/2611.41653).
 
-> **TODO:** not yet chosen. Until a license is added, this code carries no
-> grant of reuse rights. MIT or BSD-3-Clause are the usual choices for this kind
-> of astronomy analysis code; check whether your institute mandates one.
+## Author
+
+**Yash Mandowara**
+
+No license has been chosen yet.

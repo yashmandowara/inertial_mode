@@ -107,11 +107,8 @@ python scripts/paper/torsional_oscillations_streamlined_32.py   # fig10, fig11
 python scripts/paper/Direct_RS_calculation_and_plot_2DFFT.py    # fig12, figc1, figc2
 ```
 
-Most of the runtime is loading data, so to tweak a single figure, open the
-script as a [notebook](../README.md#notebooks) and re-run only its cell.
-
-> **TODO (needs the author):** confirm which of the five scripts can be run
-> against a dataset other than `hmi_rda_05_new_300`.
+Most of the runtime is loading data, so to tweak a single figure, re-run only
+its `# %%` cell in an interactive session.
 
 ---
 
@@ -154,7 +151,3 @@ What each script reads:
 
 These scripts also write other exploratory plots; [scripts.md](scripts.md)
 lists them.
-
-> **TODO (needs the author):** this page records *where* each figure is made,
-> not *what it shows*. Add a one-line caption per figure, and confirm the
-> appendix lettering (`a`/`b`/`c`) matches the submitted manuscript.

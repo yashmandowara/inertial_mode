@@ -2,9 +2,7 @@
 # devel/ that are deliberately not versioned. Do not remove this rule.
 _[^_]*
 
-# Notebooks are not tracked. The paired `.py` files (jupytext percent format,
-# `# %%` cell markers) are the versioned form -- see jupytext.toml and the
-# README section "Notebooks". Edit either; `jupytext --sync` keeps them in step.
+# Notebooks are not tracked; the .py scripts are the versioned form.
 *.ipynb
 .ipynb_checkpoints/
 

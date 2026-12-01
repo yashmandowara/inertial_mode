@@ -1,7 +1,7 @@
 # Script index
 
-Every script in [`scripts/`](../scripts), grouped by folder. Each is a jupytext
-file: run it with `python` or open it as a [notebook](../README.md#notebooks).
+Every script in [`scripts/`](../scripts), grouped by folder. Run each with
+`python`; cells are marked `# %%`.
 Inputs are flow maps (via `read_flowmaps`, see [data.md](data.md)) or the
 eigenfunctions in `EF_DIR`. Paths come from
 [`config.py`](../src/inertial_mode/config.py) (see
@@ -14,12 +14,8 @@ under `conference/`.
 | [`paper/`](#paper--the-paper-workflow) | the workflow behind the paper figures |
 | [`thesis/`](#thesis) | thesis figures |
 | [`conference/`](#conference--talks-meetings-outreach) | talks, meetings and outreach |
-| [`others/`](#others) | general tools, variants, synthetic-data checks and other analyses |
-
-> **TODO (needs the author):** the entries marked ⚠️ below have suffixes whose
-> meaning is not recoverable from the code. Fill in what `_32`, `_GH`, `_filt`,
-> `_2DFFT`, `_overlapm1` and `_carr` denote, and mark which member of each
-> family is current. Until then a newcomer cannot tell these apart.
+| [`general/`](#general--general-tools) | general tools: power spectra, single-mode extraction and plotting |
+| [`others/`](#others) | variants, synthetic-data checks and other analyses |
 
 ---
 
@@ -63,15 +59,18 @@ and which line writes each figure.
 | [`Plot_ef_intro.py`](../scripts/conference/Plot_ef_intro.py) | `ef_intro.pdf` |
 | [`Plot_night-of-science_streamplots.py`](../scripts/conference/Plot_night-of-science_streamplots.py) | outreach figures (orthographic streamplots) |
 
-## `others/`
+## `general/` — general tools
 
-**General tools**
+The place to start if you want a mode that is not in the paper.
 
 | Script | What it does |
 |---|---|
-| [`eigenfunction_for_others.py`](../scripts/others/eigenfunction_for_others.py) | **Start here.** One mode, end to end → `OTHERS_DIR`. See the [README quick start](../README.md#quick-start). |
-| [`eigenfunction_extraction_general.py`](../scripts/others/eigenfunction_extraction_general.py) | Extraction and smoothing of one mode, chosen by (m, comp, frequency), with an optional Lorentzian fit → `OUTPUT_ROOT/eigenfunctions_general`. The docstring explains the `comp` keyword. |
-| [`Plot_power_spectra.py`](../scripts/others/Plot_power_spectra.py) | Latitude–frequency and frequency–m power spectra of u_φ, u_θ, vorticity and divergence, used to choose the latitude band and fit range before extracting a mode → `FIG_DIR/Plot_power_spectra`. |
+| [`eigenfunction_for_others.py`](../scripts/general/eigenfunction_for_others.py) | One mode, end to end → `OTHERS_DIR`. |
+| [`eigenfunction_extraction_general.py`](../scripts/general/eigenfunction_extraction_general.py) | **Start here.** Extraction and smoothing of one mode, chosen by (m, comp, frequency), with an optional Lorentzian fit → `OUTPUT_ROOT/eigenfunctions_general`. The docstring explains the `comp` keyword. See the [README quickstart](../README.md#3-extract-a-mode). |
+| [`Plot_power_spectra.py`](../scripts/general/Plot_power_spectra.py) | Latitude–frequency and frequency–m power spectra of u_φ, u_θ, vorticity and divergence, used to choose the latitude band and fit range before extracting a mode → `FIG_DIR/Plot_power_spectra`. |
+| [`Plot_eigenfunctions_sphere.py`](../scripts/general/Plot_eigenfunctions_sphere.py) | Orthographic (cartopy) maps of one eigenfunction from `eigenfunction_extraction_general.py`: the two extraction fields, their product and, for `'vel'` files, the vorticity with streamlines; north, equatorial and south views, with the critical latitudes marked. Raw or smoothed eigenfunction, full series or active / quiet Sun → `FIG_DIR/eigenfunctions_sphere`. Also reads the `EF_DIR/k_<n>.npz` files. |
+
+## `others/`
 
 **Variants of the paper scripts**
 
