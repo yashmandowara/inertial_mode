@@ -3,7 +3,7 @@
 Power spectra of the flow maps.
 
 Collects the power-spectrum diagnostics that sit between the flow maps and
-`eigenfunction_extraction_v0.py`. That script collapses a spectrum to one
+`modes_extraction.py`. That script collapses a spectrum to one
 dimension (`pfit`, a latitude average over a band) before fitting a Lorentzian;
 the plots here keep the full dependence, so you can see which latitudes and
 frequencies a ridge actually occupies before choosing the latitude band and fit
@@ -34,7 +34,7 @@ the parity of the *mode* it belongs to are not the same thing, so SYM_CONVENTION
 picks which one the figures are grouped by:
 
   'mode'  (default) --- one figure per mode symmetry, the grouping
-          `eigenfunction_extraction_v0.py` uses. An equatorially symmetric mode
+          `modes_extraction.py` uses. An equatorially symmetric mode
           (S = '+') has u_theta even and u_phi odd about the equator; zeta_r is
           then even and delta_h odd (both follow from the curl and divergence of
           a field with that parity). So S = '+' takes u_phi '-', u_theta '+',

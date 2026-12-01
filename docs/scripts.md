@@ -36,13 +36,13 @@ and which line writes each figure.
 
 | Script | What it does |
 |---|---|
-| [`eigenfunction_extraction_v0.py`](../scripts/paper/eigenfunction_extraction_v0.py) | Extraction of the 16 paper modes → `SFF_DIR` ([workflow stage 2](paper_figures.md#workflow-stages-23--eigenfunctions)). |
-| [`Eigenfunction_smoothing_smoothtest.py`](../scripts/paper/Eigenfunction_smoothing_smoothtest.py) | Legendre projection, smoothing and error bars, `SFF_DIR` → `EF_DIR/k_<n>.npz` ([workflow stage 3](paper_figures.md#workflow-stages-23--eigenfunctions)). |
-| [`Plots_data.py`](../scripts/paper/Plots_data.py) | `fig1`, `figb1`, `data_vorticity` — data overview |
-| [`compare_mode_params.py`](../scripts/paper/compare_mode_params.py) | `fig2`, `mode_crossing_m3.pdf` |
-| [`Plot_from_stored_efs.py`](../scripts/paper/Plot_from_stored_efs.py) | `fig3`–`fig9`, `figa1`, `EFs_k*` — eigenfunction galleries |
+| [`modes_extraction.py`](../scripts/paper/modes_extraction.py) | Extraction of the 16 paper modes → `SFF_DIR` ([workflow stage 2](paper_figures.md#workflow-stages-23--eigenfunctions)). |
+| [`modes_smoothing_and_errors.py`](../scripts/paper/modes_smoothing_and_errors.py) | Legendre projection, smoothing and error bars, `SFF_DIR` → `EF_DIR/k_<n>.npz` ([workflow stage 3](paper_figures.md#workflow-stages-23--eigenfunctions)). |
+| [`flowmap_snapshots_and_amp_correction.py`](../scripts/paper/flowmap_snapshots_and_amp_correction.py) | `fig1`, `figb1`, `data_vorticity` — data overview |
+| [`modes_frequency_and_linewidth.py`](../scripts/paper/modes_frequency_and_linewidth.py) | `fig2`, `mode_crossing_m3.pdf` |
+| [`modes_eigenfunction_and_reynolds_stress.py`](../scripts/paper/modes_eigenfunction_and_reynolds_stress.py) | `fig3`–`fig9`, `figa1`, `EFs_k*` — eigenfunction galleries |
 | [`reynolds_stress_modes_vs_fluc.py`](../scripts/paper/reynolds_stress_modes_vs_fluc.py) | ⚠️ `fig10`, `fig11`, `RS_derivative_42.pdf`, `RS_MCZF.pdf`, `RS_latcuts.pdf`, `RS_timecuts.pdf`, `Q_MZ.pdf`, `dMZ_dRSALL.pdf` |
-| [`Direct_RS_calculation_and_plot_2DFFT.py`](../scripts/paper/Direct_RS_calculation_and_plot_2DFFT.py) | ⚠️ Reynolds stress directly from the flow maps → `fig12`, `figc1`, `figc2` |
+| [`reynolds_stress_direct_fourier.py`](../scripts/paper/reynolds_stress_direct_fourier.py) | ⚠️ Reynolds stress directly from the flow maps → `fig12`, `figc1`, `figc2` |
 
 ## `thesis/`
 
@@ -75,7 +75,7 @@ The place to start if you want a mode that is not in the paper.
 
 | Script | What it does |
 |---|---|
-| [`Eigenfunction_smoothing.py`](../scripts/others/Eigenfunction_smoothing.py) | Same as `paper/Eigenfunction_smoothing_smoothtest.py`, but the printed table uses a propagated error on the peak velocity (`estimate_vmax_error_propagation`). Writes the same `EF_DIR/k_<n>.npz` files. |
+| [`Eigenfunction_smoothing.py`](../scripts/others/Eigenfunction_smoothing.py) | Same as `paper/modes_smoothing_and_errors.py`, but the printed table uses a propagated error on the peak velocity (`estimate_vmax_error_propagation`). Writes the same `EF_DIR/k_<n>.npz` files. |
 | [`eigenfunction_extraction_asymm.py`](../scripts/others/eigenfunction_extraction_asymm.py) | ⚠️ Self-labelled `NO SYMMETRY, DO NOT USE`. Kept for reference. |
 | [`Direct_RS_calculation_and_plot.py`](../scripts/others/Direct_RS_calculation_and_plot.py) | Reynolds stress computed directly from the flow maps, not from the fitted modes. |
 | [`Direct_RS_calculation_and_plot_overlapm1.py`](../scripts/others/Direct_RS_calculation_and_plot_overlapm1.py) | ⚠️ `_overlapm1` variant → `reynold_stress_1Dfft_m1.pdf`. |

@@ -150,13 +150,13 @@ including which line writes each figure, is in
 ### 1. Extract the 16 paper modes
 
 ```bash
-python scripts/paper/eigenfunction_extraction_v0.py          # -> SFF_DIR, one .npz per mode
+python scripts/paper/modes_extraction.py                         # -> SFF_DIR, one .npz per mode
 ```
 
 ### 2. Smooth them and compute error bars
 
 ```bash
-python scripts/paper/Eigenfunction_smoothing_smoothtest.py   # -> EF_DIR/k_1..16.npz
+python scripts/paper/modes_smoothing_and_errors.py               # -> EF_DIR/k_1..16.npz
 ```
 
 Projects each eigenfunction onto Legendre polynomials, keeps the low-degree
@@ -168,11 +168,11 @@ first if this step fails on a new machine.
 ### 3. Make the figures
 
 ```bash
-python scripts/paper/Plots_data.py                              # fig1,  figb1
-python scripts/paper/compare_mode_params.py                     # fig2
-python scripts/paper/Plot_from_stored_efs.py                    # fig3-fig9, figa1
-python scripts/paper/reynolds_stress_modes_vs_fluc.py   # fig10, fig11
-python scripts/paper/Direct_RS_calculation_and_plot_2DFFT.py    # fig12, figc1, figc2
+python scripts/paper/flowmap_snapshots_and_amp_correction.py     # fig1,  figb1
+python scripts/paper/modes_frequency_and_linewidth.py            # fig2
+python scripts/paper/modes_eigenfunction_and_reynolds_stress.py  # fig3-fig9, figa1
+python scripts/paper/reynolds_stress_modes_vs_fluc.py            # fig10, fig11
+python scripts/paper/reynolds_stress_direct_fourier.py           # fig12, figc1, figc2
 ```
 
 Each script **overwrites** its figures in `FIG_DIR`. Which line writes which

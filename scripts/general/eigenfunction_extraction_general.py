@@ -2,8 +2,8 @@
 """
 Extract and smooth the eigenfunction of ONE mode, chosen by (m, comp, frequency).
 
-Combines `eigenfunction_extraction_v0.py` (SVD extraction) and
-`Eigenfunction_smoothing_smoothtest.py` (Legendre smoothing) for a single mode
+Combines `modes_extraction.py` (SVD extraction) and
+`modes_smoothing_and_errors.py` (Legendre smoothing) for a single mode
 and writes the raw and the smoothed eigenfunctions of u_phi, u_theta, the
 horizontal divergence and the radial vorticity to one .npz file:
 
@@ -59,10 +59,10 @@ Output keys (X = up, ut, ud, uv)
 --------------------------------
 Products: rs = <u_phi u_theta> (Reynolds stress), dz = <delta zeta>, each
 averaged over longitude.
-Raw (velocity names as in eigenfunction_extraction_v0 / SFF_DIR files):
+Raw (velocity names as in modes_extraction / SFF_DIR files):
   X_ef, efp_arr, eft_arr, efd_arr, efv_arr, rs, dz, time_dep, s,
   freq, pfit, freq_fit, fit_range, freq_filt, freq_bins, nu0, gamma, A, B, ...
-Smoothed (velocity names as in Eigenfunction_smoothing_smoothtest):
+Smoothed (velocity names as in modes_smoothing_and_errors):
   X_sm, X_sm2d, X_err_r, X_err_i, fl_X,
   rs_sm, rs_sm2d, rs_err, fl_rs, dz_sm, dz_sm2d, dz_err, fl_dz, l_arr, mask,
   modetype, sym, sym_p, sym_t, y_1d, svd_fields, symmetrize, crit_lat_surf, nu_err, gamma_err
@@ -335,7 +335,7 @@ lat_val = abs(lat) <= LAT_VALID
 def smooth(a, b, prod):
     """
     Legendre smoothing of the (nlat,) eigenfunction pair (ef[a], ef[b]), zeroed
-    beyond LAT_VALID. Keys follow Eigenfunction_smoothing_smoothtest.py with the
+    beyond LAT_VALID. Keys follow modes_smoothing_and_errors.py with the
     field prefixes a, b and the product prefix prod ('rs' or 'dz').
     """
     a_e, b_e = ef[a][R_IDX], ef[b][R_IDX]
