@@ -49,6 +49,7 @@ and which line writes each figure.
 | Script | Output |
 |---|---|
 | [`Plot_DR.py`](../scripts/thesis/Plot_DR.py) | `DR_hmi.v_sht_2drls.pdf`, `Thesis_DR*.png`, `Thesis_SI_regions.png` |
+| [`Plot_ef_intro.py`](../scripts/thesis/Plot_ef_intro.py) | eigenfunction figure for the thesis introduction → `ef_intro.pdf` |
 
 ## `conference/` — talks, meetings, outreach
 
@@ -56,7 +57,6 @@ and which line writes each figure.
 |---|---|
 | [`Plots_Berlin2025.py`](../scripts/conference/Plots_Berlin2025.py) | conference-talk figures. **The only script with a hard-coded output path** (`/scratch/seismo/mandowara/2025_Berlin`), on purpose: a one-off. |
 | [`Fachbeirat_2026.py`](../scripts/conference/Fachbeirat_2026.py) | figures for the 2026 Fachbeirat meeting → `FB2026_*.png` |
-| [`Plot_ef_intro.py`](../scripts/conference/Plot_ef_intro.py) | `ef_intro.pdf` |
 | [`Plot_night-of-science_streamplots.py`](../scripts/conference/Plot_night-of-science_streamplots.py) | outreach figures (orthographic streamplots) |
 
 ## `general/` — general tools
