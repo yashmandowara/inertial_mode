@@ -146,6 +146,7 @@ directories, kept so existing output is still found.
 | `EF_DIR` | smoothed eigenfunctions, `k_<m>.npz` — what most plotting scripts read |
 | `EF_DIR_V1` | an earlier version of the above |
 | `SFF_UNSYM_DIR` | eigenfunctions extracted without the symmetry decomposition |
+| `OUTPUT_ROOT/eigenfunctions_general` | output of [`eigenfunction_extraction_general.py`](../scripts/general/eigenfunction_extraction_general.py): raw and smoothed u_φ, u_θ, divergence and vorticity eigenfunctions, one `.npz` per (dataset, m, comp, ν₀, time span); the key list is in the script's docstring |
 | `OTHERS_DIR` | output of [`eigenfunction_for_others.py`](../scripts/general/eigenfunction_for_others.py) |
 | `FIG_DIR` | where nearly every `savefig` lands |
 

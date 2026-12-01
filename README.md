@@ -117,16 +117,17 @@ To extract **one mode of your choice**, edit the settings cell of
 | `comp` | three characters, e.g. `'hp-'`: latitude band of the target spectrum (`h` 60–75°, `m` 30–60°, `l` 0–15°), quantity (`p` u_φ, `t` u_θ, `v` vorticity, `d` divergence), and its parity (`+`/`-`). Sets the mode symmetry and the SVD latitude range. |
 | `FREQ_FIT_RANGE` | frequency range of the target spectrum to fit, nHz (negative = retrograde) |
 | `DO_FIT` | `True`: fit a Lorentzian to find ν₀ and γ. `False`: give `NU0` and `GAMMA` by hand. |
-| `EF_FIELDS` | `'vel'` (u_φ, u_θ) or `'vortdiv'` (divergence, vorticity) |
+| `TIME_RANGE` | `(start, end)` in decimal years; `None` (default) uses the full time series |
+| `SVD_FIELDS` | pair the SVD is done on: `'vel'` (u_φ, u_θ) or `'vortdiv'` (divergence, vorticity). Eigenfunctions of all four are saved. |
 
 ```bash
 python scripts/general/eigenfunction_extraction_general.py
-# -> OUTPUT_ROOT/eigenfunctions_general/<dataset>_r<r>_<EF_FIELDS>/<dataset>_<m>_<comp>_<nu0>.npz
+# -> OUTPUT_ROOT/eigenfunctions_general/<dataset>_r<r>_<SVD_FIELDS>/<dataset>_<m>_<comp>_<nu0>_t<t0>-<t1>.npz
 ```
 
 It first shows the target spectrum with the fit, so you can check it before
-the slow extraction runs. The output holds both the raw and the
-Legendre-smoothed eigenfunction, with error bars.
+the slow extraction runs. The output holds the raw and Legendre-smoothed
+eigenfunctions of u_φ, u_θ, divergence and vorticity, with error bars.
 
 ### 4. Plot the mode on the sphere
 
@@ -134,7 +135,7 @@ Legendre-smoothed eigenfunction, with error bars.
 python scripts/general/Plot_eigenfunctions_sphere.py   # -> FIG_DIR/eigenfunctions_sphere/
 ```
 
-Orthographic maps of u_φ, u_θ, their product and the vorticity with
+Orthographic maps of u_φ, u_θ, the horizontal divergence and the vorticity with
 streamlines, seen from the north pole, the equator and the south pole. It
 plots the most recent file from step 3 unless you set `EF_FILE`.
 
