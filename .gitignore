@@ -26,3 +26,6 @@ dist/
 *.png
 *.fits
 *.zip
+
+# Local single-mode script, kept on disk but not versioned.
+scripts/general/eigenfunction_for_others.py

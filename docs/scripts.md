@@ -65,7 +65,6 @@ The place to start if you want a mode that is not in the paper.
 
 | Script | What it does |
 |---|---|
-| [`eigenfunction_for_others.py`](../scripts/general/eigenfunction_for_others.py) | One mode, end to end → `OTHERS_DIR`. |
 | [`eigenfunction_extraction_general.py`](../scripts/general/eigenfunction_extraction_general.py) | **Start here.** Extraction and smoothing of one mode, chosen by (m, comp, frequency), with an optional Lorentzian fit, over the full series or a chosen `TIME_RANGE`. Saves the u_φ, u_θ, divergence and vorticity eigenfunctions, all projected onto one SVD time dependence → `OUTPUT_ROOT/eigenfunctions_general`. The docstring explains the `comp` keyword. See the [README quickstart](../README.md#3-extract-a-mode). |
 | [`Plot_power_spectra.py`](../scripts/general/Plot_power_spectra.py) | Latitude–frequency and frequency–m power spectra of u_φ, u_θ, vorticity and divergence, used to choose the latitude band and fit range before extracting a mode → `FIG_DIR/Plot_power_spectra`. |
 | [`Plot_eigenfunctions_sphere.py`](../scripts/general/Plot_eigenfunctions_sphere.py) | Orthographic (cartopy) maps of the four eigenfunctions saved by `eigenfunction_extraction_general.py`: u_φ, u_θ, horizontal divergence and radial vorticity, with the flow as streamlines; north, equatorial and south views, with the critical latitudes marked. Raw or smoothed eigenfunction → `FIG_DIR/eigenfunctions_sphere`. |
