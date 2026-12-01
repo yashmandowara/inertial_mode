@@ -248,11 +248,6 @@ def get_meridional_plot_data(data, norm_i=1.0, ph=None):
         'rs': r,
     }
 
-    if have_diffrot:
-        Om0 = 456.0
-        tempd = f_diff(rfine, thetafine).T
-        pdata['diff_rott'] = (tempd - Om0) / Om0
-
     return pdata
 
 

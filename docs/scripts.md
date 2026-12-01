@@ -109,25 +109,3 @@ data-free unit tests are in [`tests/`](../tests).
 | [`m4_low_latitude_power.py`](../scripts/others/m4_low_latitude_power.py) | m=4 low-latitude analysis |
 | [`power_spectra_lon_mean_removed.py`](../scripts/others/power_spectra_lon_mean_removed.py) | power spectra with the longitudinal mean removed |
 | [`fit_monte_carlo_errors.py`](../scripts/others/fit_monte_carlo_errors.py) | **Not** a unit test (those are in [`tests/`](../tests)) — a scratch script for the Monte-Carlo error estimation on real spectra |
-
----
-
-## Known rough edges
-
-- [`vorticity_divergence_power_spectra.py`](../scripts/others/vorticity_divergence_power_spectra.py#L169)
-  uses undefined `nta` / `ntq` (lines 169–174). That cell cannot run as
-  written; it presumably relied on state from an interactive session.
-- [`m3_linear_model_supplementary.py`](../scripts/others/m3_linear_model_supplementary.py#L253)
-  calls an undefined `f_diff` (line 253): an interpolator of the model's
-  background rotation Ω(r, θ) in nHz, called as `f_diff(r, theta)` (e.g. a
-  `RectBivariateSpline`). It is used to contour the critical surface
-  (Ω − Ω₀)/Ω₀ = ω/m on the meridional cut. The script still runs, because
-  that path is behind `have_diffrot = False` and the meridional plot calls are
-  commented out. To enable it, build `f_diff` from the rotation profile used for
-  the `RZ_final_nu_top_7e12` model runs and set `have_diffrot = True`.
-
-- [`reynolds_stress_modes_vs_fluc.py`](../scripts/paper/reynolds_stress_modes_vs_fluc.py#L154)
-  calls `rs_full_sm1 = np.nan_to_num(rs_full_sm1)` after `gaussian_filter_nan`.
-  This keeps behaviour that used to happen implicitly, back when the helper
-  mutated its input. Removing it excludes those NaNs from panel (e) and the
-  active/quiet means, which changes those numbers.

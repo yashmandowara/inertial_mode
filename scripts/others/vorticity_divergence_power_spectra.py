@@ -154,6 +154,8 @@ bina_f, binq_f, bin_f = 1, 1, 4
 _vmax = 1
 M_first = 5             ## 1, 5
 M_last = nlon//2        ## 5, nlon//2
+nta = rsa.shape[0]
+ntq = rsq.shape[0]
 
 FREQ_SH, LAT = np.meshgrid(freq_sh, lat, indexing='ij')
 FREQA_SH, LATA = np.meshgrid(freqa_sh, lat, indexing='ij')
