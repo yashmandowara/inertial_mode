@@ -79,10 +79,8 @@ The place to start if you want a mode that is not in the paper.
 | [`eigenfunction_extraction_asymm.py`](../scripts/others/eigenfunction_extraction_asymm.py) | ⚠️ Self-labelled `NO SYMMETRY, DO NOT USE`. Kept for reference. |
 | [`Direct_RS_calculation_and_plot.py`](../scripts/others/Direct_RS_calculation_and_plot.py) | Reynolds stress computed directly from the flow maps, not from the fitted modes. |
 | [`Direct_RS_calculation_and_plot_overlapm1.py`](../scripts/others/Direct_RS_calculation_and_plot_overlapm1.py) | ⚠️ `_overlapm1` variant → `reynold_stress_1Dfft_m1.pdf`. |
-| [`torsional_oscillations.py`](../scripts/others/torsional_oscillations.py) | ⚠️ the original, longest torsional-oscillation analysis |
-| [`torsional_oscillations_streamlined.py`](../scripts/others/torsional_oscillations_streamlined.py) | ⚠️ `zonalFlows_vs_RS.pdf` |
-| [`torsional_oscillations_streamlined_GH.py`](../scripts/others/torsional_oscillations_streamlined_GH.py) | ⚠️ `zonalFlows_vs_RS_GH.pdf/.png` |
-| [`torsional_oscillations_streamlined_32_filt.py`](../scripts/others/torsional_oscillations_streamlined_32_filt.py) | ⚠️ `RS_derivative_22_filt.pdf`, `zonalFlows_vs_RS_GH32_filt.pdf`; also reads the `hmi_rda_05_new_300` flow maps |
+| [`zonal_flow_flowmaps_vs_mode_rs.py`](../scripts/others/zonal_flow_flowmaps_vs_mode_rs.py) | ⚠️ Torsional oscillation measured from the flow maps themselves (Stonyhurst, \|lon\| ≤ 30°), not from the global rotation inversion, against the summed mode Reynolds stress and its acceleration → `zonalFlows_vs_RS.pdf`. A cross-check on `paper/reynolds_stress_modes_vs_fluc.py`. |
+| [`reynolds_stress_modes_vs_fluc_bandpass.py`](../scripts/others/reynolds_stress_modes_vs_fluc_bandpass.py) | ⚠️ Earlier version of `paper/reynolds_stress_modes_vs_fluc.py`; also shows the flow-map Reynolds stress band-passed to the inertial range (31.7 < \|ν\| ≤ 912 nHz) → `RS_derivative_22_filt.pdf`, `zonalFlows_vs_RS_GH32_filt.pdf`. Reads the `hmi_rda_05_new_300` flow maps. |
 
 **Synthetic-data checks**
 

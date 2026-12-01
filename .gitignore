@@ -29,3 +29,8 @@ dist/
 
 # Local single-mode script, kept on disk but not versioned.
 scripts/general/eigenfunction_for_others.py
+
+# Early torsional-oscillation scripts, superseded by
+# scripts/paper/reynolds_stress_modes_vs_fluc.py; kept on disk but not versioned.
+scripts/others/torsional_oscillations.py
+scripts/others/torsional_oscillations_streamlined_GH.py
