@@ -59,7 +59,7 @@ amplitude correction overwrites the previous figures.
 
 Inputs : flow maps only (`read_flowmaps`), plus GLOBAL_HS_FITS for the optional
          differential-rotation overlay.
-Outputs: all figures go to OUT_DIR = FIG_DIR/Plot_power_spectra (created if
+Outputs: all figures go to OUT_DIR = FIG_DIR/power_spectra (created if
          missing), as .png:
            powspec_latfreq_<RUN_TAG>_m<m>_<sym>[_bin<N>]      (section 1)
            powspec_freqm_<RUN_TAG>_<band>_<sym>[_bin<N>]      (section 2)
@@ -133,7 +133,7 @@ BIN_F    = 4                # bins averaged together (4 * 2.08 nHz = 8.3 nHz)
 
 # Every figure from this script goes here rather than into FIG_DIR itself,
 # which the paper-figure scripts write to. Created if missing.
-OUT_DIR = ensure_dir(f'{FIG_DIR}/Plot_power_spectra')
+OUT_DIR = ensure_dir(f'{FIG_DIR}/power_spectra')
 
 # %%
 # ----------------------------------------------------------------- load data

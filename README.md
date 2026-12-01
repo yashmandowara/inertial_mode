@@ -55,7 +55,7 @@ flowchart LR
 | Step | Script(s) | Reads | Writes | Reference |
 |---|---|---|---|---|
 | Flow maps | [`scripts/flowmap/`](scripts/flowmap) | JSOC `hmi.rdubinserD_fd05` (or raw GONG / HMI 15°) | `MAIN_FOLDER_fd05` (≈ 60 GB, hours, restartable) | [docs/data.md](docs/data.md) |
-| Power spectra *(optional)* | [`scripts/general/`](scripts/general) | flow maps | `FIG_DIR/Plot_power_spectra` | [docs/scripts.md](docs/scripts.md#general--general-tools) |
+| Power spectra *(optional)* | [`scripts/general/`](scripts/general) | flow maps | `FIG_DIR/power_spectra` | [docs/scripts.md](docs/scripts.md#general--general-tools) |
 | One mode | [`scripts/general/`](scripts/general) | flow maps | `OUTPUT_ROOT/eigenfunctions_general` | [docs/scripts.md](docs/scripts.md#general--general-tools) |
 | Sphere plots | [`scripts/general/`](scripts/general) | `eigenfunctions_general` | `FIG_DIR/eigenfunctions_sphere` | [docs/scripts.md](docs/scripts.md#general--general-tools) |
 | Paper: 16 modes | [`scripts/paper/`](scripts/paper) | flow maps | `SFF_DIR` | [docs/paper_figures.md](docs/paper_figures.md#workflow-stages-23--eigenfunctions) |
@@ -98,7 +98,7 @@ if interrupted. The other datasets, and how to
 ### 2. Look at the power spectra *(optional)*
 
 ```bash
-python scripts/general/Plot_power_spectra.py       # -> FIG_DIR/Plot_power_spectra/
+python scripts/general/power_spectra.py   # -> FIG_DIR/power_spectra/
 ```
 
 Latitude–frequency and frequency–m spectra of u_φ, u_θ, vorticity and
@@ -108,7 +108,7 @@ extracting it.
 ### 3. Extract a mode
 
 To extract **one mode of your choice**, edit the settings cell of
-[`scripts/general/eigenfunction_extraction_general.py`](scripts/general/eigenfunction_extraction_general.py):
+[`scripts/general/single_mode_extraction.py`](scripts/general/single_mode_extraction.py):
 
 | setting | meaning |
 |---|---|
@@ -121,7 +121,7 @@ To extract **one mode of your choice**, edit the settings cell of
 | `SVD_FIELDS` | pair the SVD is done on: `'vel'` (u_φ, u_θ) or `'vortdiv'` (divergence, vorticity). Eigenfunctions of all four are saved. |
 
 ```bash
-python scripts/general/eigenfunction_extraction_general.py
+python scripts/general/single_mode_extraction.py
 # -> OUTPUT_ROOT/eigenfunctions_general/<dataset>_r<r>_<SVD_FIELDS>/<dataset>_<m>_<comp>_<nu0>_t<t0>-<t1>.npz
 ```
 
@@ -132,7 +132,7 @@ eigenfunctions of u_φ, u_θ, divergence and vorticity, with error bars.
 ### 4. Plot the mode on the sphere
 
 ```bash
-python scripts/general/Plot_eigenfunctions_sphere.py   # -> FIG_DIR/eigenfunctions_sphere/
+python scripts/general/single_mode_sphere_maps.py   # -> FIG_DIR/eigenfunctions_sphere/
 ```
 
 Orthographic maps of u_φ, u_θ, the horizontal divergence and the vorticity with

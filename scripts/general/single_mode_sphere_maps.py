@@ -1,7 +1,7 @@
 # %%
 """
 2D spherical (cartopy) maps of ONE eigenfunction written by
-`eigenfunction_extraction_general.py`.
+`single_mode_extraction.py`.
 
 Reads one OUTPUT_ROOT/eigenfunctions_general/.../<dataset>_<m>_<comp>_<nu0>_t<t0>-<t1>.npz
 and draws the mode on the sphere as a snapshot in longitude,
@@ -39,7 +39,7 @@ plt.rcParams['mathtext.fontset'] = 'cm'
 
 # %%
 #   settings
-EF_FILE  = None          # path to an eigenfunction_extraction_general .npz; None -> most recent
+EF_FILE  = None          # path to a single_mode_extraction .npz; None -> most recent
 SMOOTHED = True          # True: Legendre-smoothed (<X>_sm); False: raw SVD eigenfunction (<X>_ef)
 PHASE    = 0.            # deg, phase of the snapshot; shifts the pattern by PHASE/m in longitude
 
@@ -61,7 +61,7 @@ if EF_FILE is None:
     files = glob.glob(f'{OUTPUT_ROOT}/eigenfunctions_general/**/*.npz', recursive=True)
     if not files:
         raise FileNotFoundError(f'no .npz under {OUTPUT_ROOT}/eigenfunctions_general; '
-                                'run eigenfunction_extraction_general.py first or set EF_FILE')
+                                'run single_mode_extraction.py first or set EF_FILE')
     EF_FILE = max(files, key=os.path.getmtime)
 print(EF_FILE)
 data = np.load(EF_FILE)
@@ -78,7 +78,7 @@ def eigenfunction(key):
     name = f'{key}_sm' if SMOOTHED else f'{key}_ef'
     if name not in data:
         raise KeyError(f'{name!r} not in {os.path.basename(EF_FILE)}; '
-                       're-run eigenfunction_extraction_general.py, which saves up, ut, ud and uv')
+                       're-run single_mode_extraction.py, which saves up, ut, ud and uv')
     ef = np.asarray(data[name])
     return ef.reshape(-1, ef.shape[-1])[-1]     # (nr, nlat) or (1, nlat) -> (nlat,)
 

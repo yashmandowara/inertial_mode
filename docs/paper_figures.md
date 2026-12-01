@@ -101,7 +101,7 @@ python scripts/paper/modes_smoothing_and_errors.py           # -> EF_DIR/k_<n>.n
 > frequency and linewidth come separately from `estimate_errors_mc` in
 > [`pipeline_v2.py`](../src/inertial_mode/pipeline_v2.py). The same functions
 > give the error bars in
-> [`eigenfunction_extraction_general.py`](../scripts/general/eigenfunction_extraction_general.py).
+> [`single_mode_extraction.py`](../scripts/general/single_mode_extraction.py).
 
 ### Workflow stage 4 — the figures
 
