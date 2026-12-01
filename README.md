@@ -197,6 +197,7 @@ scripts/                  analysis and figure scripts -- see docs/scripts.md
 devel/                    scratch work, no guarantees -- see docs/devel.md
 tests/                    smoke tests that run without data
 docs/                     documentation
+  install.md                installation details and how to import the package
   data.md                   paths, datasets, building them, array shapes and units
   paper_figures.md          from flow maps to each paper figure
   scripts.md                every script and what it produces
@@ -214,7 +215,7 @@ docs/                     documentation
   compiler — the usual point of failure. The paper environment built shtns 3.7.3
   against the system FFTW 3.3.9 with gcc 7.5 on SLES 15 SP4.
 - **[drms](https://docs.sunpy.org/projects/drms/)** to download HMI data from
-  JSOC (stage 1 only): `pip install -e '.[flowmaps]'`
+  JSOC (flow-map building only): `pip install -e '.[flowmaps]'`
 
 ```bash
 conda create -n inertial_mode python=3.13
@@ -224,7 +225,8 @@ pip install -e .
 ```
 
 For ordinary development, `pip install -e .` alone is enough: it uses the lower
-bounds in `pyproject.toml`.
+bounds in `pyproject.toml`. Full details, including the FFTW setup, are in
+[docs/install.md](docs/install.md).
 
 ## Testing
 
@@ -246,6 +248,8 @@ defines it (listed in [`__init__.py`](src/inertial_mode/__init__.py)):
 from inertial_mode.config import FIG_DIR
 from inertial_mode.pipeline_v2 import read_flowmaps, calculate_fft
 ```
+
+More in [docs/install.md → Importing](docs/install.md#importing-from-the-package).
 
 ## Related publications
 
