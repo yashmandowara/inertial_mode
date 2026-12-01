@@ -91,7 +91,8 @@ Downloads the HMI 5° ring-diagram fits from JSOC (needs only
 [`drms`](https://docs.sunpy.org/projects/drms/), installed with `pip install -e '.[flowmaps]'`) and builds the recommended
 dataset, `hmi_rda_05_new_300`: Stonyhurst maps → outlier removal → 1-year
 systematic subtracted → short gaps filled → Carrington grid. It is restartable
-if interrupted. The other datasets, and how to bring your own flow maps, are in
+if interrupted. The other datasets, and how to
+[bring your own flow maps](docs/data.md#using-your-own-flow-maps), are in
 [docs/data.md](docs/data.md).
 
 ### 2. Look at the power spectra *(optional)*
@@ -257,4 +258,4 @@ from inertial_mode.pipeline_v2 import read_flowmaps, calculate_fft
 
 **Yash Mandowara**
 
-No license has been chosen yet.
+Doctoral Researcher, Max Planck Institute for Solar System Research

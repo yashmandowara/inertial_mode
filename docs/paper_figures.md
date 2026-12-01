@@ -92,6 +92,17 @@ python scripts/paper/eigenfunction_extraction_v0.py          # -> SFF_DIR, one .
 python scripts/paper/Eigenfunction_smoothing_smoothtest.py   # -> EF_DIR/k_<n>.npz
 ```
 
+> **Where the eigenfunction noise is computed:** in
+> [`legendre_projection.py`](../src/inertial_mode/legendre_projection.py), not in
+> `pipeline_v2.py`. `project_onto_legendre_rs` smooths an eigenfunction by
+> keeping Legendre coefficients up to `l_cutoff` and treats the rest as noise.
+> Random realisations of that discarded part give the error bars on u_φ, u_θ
+> and the Reynolds stress (`num_samples` draws). Errors on the fitted mode
+> frequency and linewidth come separately from `estimate_errors_mc` in
+> [`pipeline_v2.py`](../src/inertial_mode/pipeline_v2.py). The same functions
+> give the error bars in
+> [`eigenfunction_extraction_general.py`](../scripts/general/eigenfunction_extraction_general.py).
+
 ### Workflow stage 4 — the figures
 
 Run whichever scripts cover the figures you want, in any order. **Each one
