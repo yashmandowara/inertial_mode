@@ -115,14 +115,17 @@ data-free unit tests are in [`tests/`](../tests).
 ## Known rough edges
 
 - [`vorticity_divergence_power_spectra.py`](../scripts/others/vorticity_divergence_power_spectra.py#L169)
-  uses undefined `nta` / `ntq` (lines 169–174), and
-  [`m3_linear_model_supplementary.py`](../scripts/others/m3_linear_model_supplementary.py#L253) an undefined
-  `f_diff` (line 253). Those cells cannot run as written; they presumably relied
-  on state from an interactive session.
-- `sinusoid` / `sinusoid_resid` are duplicated between the HMIRDA05 and
-  HMIRDA15 build scripts. They close over a script-level global (`nu_1y`), so
-  moving them into the package would change their signature; not worth it for
-  two rarely run scripts.
+  uses undefined `nta` / `ntq` (lines 169–174). That cell cannot run as
+  written; it presumably relied on state from an interactive session.
+- [`m3_linear_model_supplementary.py`](../scripts/others/m3_linear_model_supplementary.py#L253)
+  calls an undefined `f_diff` (line 253): an interpolator of the model's
+  background rotation Ω(r, θ) in nHz, called as `f_diff(r, theta)` (e.g. a
+  `RectBivariateSpline`). It is used to contour the critical surface
+  (Ω − Ω₀)/Ω₀ = ω/m on the meridional cut. The script still runs, because
+  that path is behind `have_diffrot = False` and the meridional plot calls are
+  commented out. To enable it, build `f_diff` from the rotation profile used for
+  the `RZ_final_nu_top_7e12` model runs and set `have_diffrot = True`.
+
 - [`reynolds_stress_modes_vs_fluc.py`](../scripts/paper/reynolds_stress_modes_vs_fluc.py#L154)
   calls `rs_full_sm1 = np.nan_to_num(rs_full_sm1)` after `gaussian_filter_nan`.
   This keeps behaviour that used to happen implicitly, back when the helper
