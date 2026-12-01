@@ -41,7 +41,7 @@ and which line writes each figure.
 | [`Plots_data.py`](../scripts/paper/Plots_data.py) | `fig1`, `figb1`, `data_vorticity` — data overview |
 | [`compare_mode_params.py`](../scripts/paper/compare_mode_params.py) | `fig2`, `mode_crossing_m3.pdf` |
 | [`Plot_from_stored_efs.py`](../scripts/paper/Plot_from_stored_efs.py) | `fig3`–`fig9`, `figa1`, `EFs_k*` — eigenfunction galleries |
-| [`torsional_oscillations_streamlined_32.py`](../scripts/paper/torsional_oscillations_streamlined_32.py) | ⚠️ `fig10`, `fig11`, `RS_derivative_42.pdf`, `RS_MCZF.pdf`, `RS_latcuts.pdf`, `RS_timecuts.pdf`, `Q_MZ.pdf`, `dMZ_dRSALL.pdf` |
+| [`reynolds_stress_modes_vs_fluc.py`](../scripts/paper/reynolds_stress_modes_vs_fluc.py) | ⚠️ `fig10`, `fig11`, `RS_derivative_42.pdf`, `RS_MCZF.pdf`, `RS_latcuts.pdf`, `RS_timecuts.pdf`, `Q_MZ.pdf`, `dMZ_dRSALL.pdf` |
 | [`Direct_RS_calculation_and_plot_2DFFT.py`](../scripts/paper/Direct_RS_calculation_and_plot_2DFFT.py) | ⚠️ Reynolds stress directly from the flow maps → `fig12`, `figc1`, `figc2` |
 
 ## `thesis/`
@@ -125,7 +125,7 @@ data-free unit tests are in [`tests/`](../tests).
   HMIRDA15 build scripts. They close over a script-level global (`nu_1y`), so
   moving them into the package would change their signature; not worth it for
   two rarely run scripts.
-- [`torsional_oscillations_streamlined_32.py`](../scripts/paper/torsional_oscillations_streamlined_32.py#L154)
+- [`reynolds_stress_modes_vs_fluc.py`](../scripts/paper/reynolds_stress_modes_vs_fluc.py#L154)
   calls `rs_full_sm1 = np.nan_to_num(rs_full_sm1)` after `gaussian_filter_nan`.
   This keeps behaviour that used to happen implicitly, back when the helper
   mutated its input. Removing it excludes those NaNs from panel (e) and the

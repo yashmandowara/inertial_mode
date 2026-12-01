@@ -114,7 +114,7 @@ want to keep first. `Plots_data.py` and `Plot_from_stored_efs.py` have a
 python scripts/paper/Plots_data.py                              # fig1,  figb1
 python scripts/paper/compare_mode_params.py                     # fig2
 python scripts/paper/Plot_from_stored_efs.py                    # fig3-fig9, figa1
-python scripts/paper/torsional_oscillations_streamlined_32.py   # fig10, fig11
+python scripts/paper/reynolds_stress_modes_vs_fluc.py   # fig10, fig11
 python scripts/paper/Direct_RS_calculation_and_plot_2DFFT.py    # fig12, figc1, figc2
 ```
 
@@ -137,8 +137,8 @@ and C. All are written to `FIG_DIR`, as `.pdf` plus a `.png` of the same name
 | `fig7` | [`Plot_from_stored_efs.py`](../scripts/paper/Plot_from_stored_efs.py#L269) | 269 |
 | `fig8` | [`Plot_from_stored_efs.py`](../scripts/paper/Plot_from_stored_efs.py#L483) | 483 |
 | `fig9` | [`Plot_from_stored_efs.py`](../scripts/paper/Plot_from_stored_efs.py#L343) | 343 |
-| `fig10` | [`torsional_oscillations_streamlined_32.py`](../scripts/paper/torsional_oscillations_streamlined_32.py#L620) | 620 |
-| `fig11` | [`torsional_oscillations_streamlined_32.py`](../scripts/paper/torsional_oscillations_streamlined_32.py#L739) | 739 |
+| `fig10` | [`reynolds_stress_modes_vs_fluc.py`](../scripts/paper/reynolds_stress_modes_vs_fluc.py#L620) | 620 |
+| `fig11` | [`reynolds_stress_modes_vs_fluc.py`](../scripts/paper/reynolds_stress_modes_vs_fluc.py#L739) | 739 |
 | `fig12` | [`Direct_RS_calculation_and_plot_2DFFT.py`](../scripts/paper/Direct_RS_calculation_and_plot_2DFFT.py#L463) | 463 |
 | `figa1` | [`Plot_from_stored_efs.py`](../scripts/paper/Plot_from_stored_efs.py#L517) | 517 |
 | `figb1` | [`Plots_data.py`](../scripts/paper/Plots_data.py#L112) | 112 |
@@ -157,7 +157,7 @@ What each script reads:
 | [`Plots_data.py`](../scripts/paper/Plots_data.py) | `fig1`, `figb1` | raw flow maps |
 | [`compare_mode_params.py`](../scripts/paper/compare_mode_params.py) | `fig2` | `EF_DIR` (the fitted ν₀, γ stored in each `k_*.npz`) |
 | [`Plot_from_stored_efs.py`](../scripts/paper/Plot_from_stored_efs.py) | `fig3`–`fig9`, `figa1` | `EF_DIR` |
-| [`torsional_oscillations_streamlined_32.py`](../scripts/paper/torsional_oscillations_streamlined_32.py) | `fig10`, `fig11` | `EF_DIR` and raw flow maps |
+| [`reynolds_stress_modes_vs_fluc.py`](../scripts/paper/reynolds_stress_modes_vs_fluc.py) | `fig10`, `fig11` | `EF_DIR` and raw flow maps |
 | [`Direct_RS_calculation_and_plot_2DFFT.py`](../scripts/paper/Direct_RS_calculation_and_plot_2DFFT.py) | `fig12`, `figc1`, `figc2` | raw flow maps |
 
 These scripts also write other exploratory plots; [scripts.md](scripts.md)

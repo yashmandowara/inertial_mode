@@ -171,7 +171,7 @@ first if this step fails on a new machine.
 python scripts/paper/Plots_data.py                              # fig1,  figb1
 python scripts/paper/compare_mode_params.py                     # fig2
 python scripts/paper/Plot_from_stored_efs.py                    # fig3-fig9, figa1
-python scripts/paper/torsional_oscillations_streamlined_32.py   # fig10, fig11
+python scripts/paper/reynolds_stress_modes_vs_fluc.py   # fig10, fig11
 python scripts/paper/Direct_RS_calculation_and_plot_2DFFT.py    # fig12, figc1, figc2
 ```
 
