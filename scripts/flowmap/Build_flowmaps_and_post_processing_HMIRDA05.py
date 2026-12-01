@@ -16,7 +16,7 @@
 # | 6 | interpolate onto a 2.5° longitude grid; reindex to Carrington | `BBux/BBuy_stony_intp.fits`, **`BBux/BBuy_carr_intp.fits`** |
 #
 # `read_flowmaps` reads only the bold files and `metadata.npz`;
-# `scripts/others/Test_direct_rs_calculation.py` also reads the Stonyhurst
+# `scripts/others/synthetic_check_direct_reynolds_stress.py` also reads the Stonyhurst
 # `BBux/BBuy_stony_intp.fits` and `loncm` from `metadata.npz`. Paths come from
 # `inertial_mode.config` (set `INERTIAL_MODE_DATA` first); see docs/data.md.
 

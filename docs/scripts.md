@@ -75,10 +75,10 @@ The place to start if you want a mode that is not in the paper.
 
 | Script | What it does |
 |---|---|
-| [`Eigenfunction_smoothing.py`](../scripts/others/Eigenfunction_smoothing.py) | Same as `paper/modes_smoothing_and_errors.py`, but the printed table uses a propagated error on the peak velocity (`estimate_vmax_error_propagation`). Writes the same `EF_DIR/k_<n>.npz` files. |
-| [`eigenfunction_extraction_asymm.py`](../scripts/others/eigenfunction_extraction_asymm.py) | ⚠️ Self-labelled `NO SYMMETRY, DO NOT USE`. Kept for reference. |
-| [`Direct_RS_calculation_and_plot.py`](../scripts/others/Direct_RS_calculation_and_plot.py) | Reynolds stress computed directly from the flow maps, not from the fitted modes. |
-| [`Direct_RS_calculation_and_plot_overlapm1.py`](../scripts/others/Direct_RS_calculation_and_plot_overlapm1.py) | ⚠️ `_overlapm1` variant → `reynold_stress_1Dfft_m1.pdf`. |
+| [`modes_smoothing_propagated_errors.py`](../scripts/others/modes_smoothing_propagated_errors.py) | Same as `paper/modes_smoothing_and_errors.py`, but the printed table uses a propagated error on the peak velocity (`estimate_vmax_error_propagation`). Writes the same `EF_DIR/k_<n>.npz` files. |
+| [`modes_extraction_no_symmetry.py`](../scripts/others/modes_extraction_no_symmetry.py) | ⚠️ Self-labelled `NO SYMMETRY, DO NOT USE`. Kept for reference. |
+| [`reynolds_stress_direct_fourier_1d.py`](../scripts/others/reynolds_stress_direct_fourier_1d.py) | Variant of `paper/reynolds_stress_direct_fourier.py`: Reynolds stress computed directly from the flow maps with a temporal FFT (`fft_omega`), for the active Sun, quiet Sun and full period → `reynold_stress_direct_all.pdf`. |
+| [`reynolds_stress_direct_fourier_1d_m1.py`](../scripts/others/reynolds_stress_direct_fourier_1d_m1.py) | ⚠️ The same, restricted to m = 1 → `reynold_stress_1Dfft_m1.pdf`. |
 | [`zonal_flow_flowmaps_vs_mode_rs.py`](../scripts/others/zonal_flow_flowmaps_vs_mode_rs.py) | ⚠️ Torsional oscillation measured from the flow maps themselves (Stonyhurst, \|lon\| ≤ 30°), not from the global rotation inversion, against the summed mode Reynolds stress and its acceleration → `zonalFlows_vs_RS.pdf`. A cross-check on `paper/reynolds_stress_modes_vs_fluc.py`. |
 | [`reynolds_stress_modes_vs_fluc_bandpass.py`](../scripts/others/reynolds_stress_modes_vs_fluc_bandpass.py) | ⚠️ Earlier version of `paper/reynolds_stress_modes_vs_fluc.py`; also shows the flow-map Reynolds stress band-passed to the inertial range (31.7 < \|ν\| ≤ 912 nHz) → `RS_derivative_22_filt.pdf`, `zonalFlows_vs_RS_GH32_filt.pdf`. Reads the `hmi_rda_05_new_300` flow maps. |
 
@@ -86,37 +86,37 @@ The place to start if you want a mode that is not in the paper.
 
 Validate the current and new algorithms on synthetic data, and check them against new
 flow maps: run them after changing the FFT, windowing or Reynolds-stress code, or
-when a new flow-map dataset is added. Despite the `Test_` prefix these are **not**
+when a new flow-map dataset is added. These are **not**
 unit tests: they need the flow maps and produce plots to inspect by eye. The
 data-free unit tests are in [`tests/`](../tests).
 
 | Script | What it does |
 |---|---|
-| [`Test_direct_rs_calculation.py`](../scripts/others/Test_direct_rs_calculation.py) | Direct Reynolds-stress calculation on a synthetic mode, built in the Carrington and Stonyhurst frames and masked with the real HMI 5° data coverage (`MAIN_FOLDER_fd05`) |
-| [`Test_amplitude_correction.py`](../scripts/others/Test_amplitude_correction.py) | Compares the `'new'`, `'old'` and `'old2'` amplitude corrections in `calculate_fft_custom_window`, on the flow maps and on a synthetic mode masked with the data coverage |
+| [`synthetic_check_direct_reynolds_stress.py`](../scripts/others/synthetic_check_direct_reynolds_stress.py) | Direct Reynolds-stress calculation on a synthetic mode, built in the Carrington and Stonyhurst frames and masked with the real HMI 5° data coverage (`MAIN_FOLDER_fd05`) |
+| [`synthetic_check_amplitude_correction.py`](../scripts/others/synthetic_check_amplitude_correction.py) | Compares the `'new'`, `'old'` and `'old2'` amplitude corrections in `calculate_fft_custom_window`, on the flow maps and on a synthetic mode masked with the data coverage |
 
 **Other analyses**
 
 | Script | Output |
 |---|---|
-| [`Direct_vorticity_div_2DFFT.py`](../scripts/others/Direct_vorticity_div_2DFFT.py) | vorticity and divergence power spectra → `vort_m1-14_2D.pdf`, `div_m1-14_2D.pdf`, `vort_1Dpower.pdf` |
-| [`Compare_RS_modelobs_discussion.py`](../scripts/others/Compare_RS_modelobs_discussion.py) | observed Reynolds stress against Mukhopadhyay's eigenmode models |
-| [`modepower_vs_Br.py`](../scripts/others/modepower_vs_Br.py) | mode power and SVD Reynolds stress against the radial magnetic field |
-| [`Plot_gamma_obstheory_discussion.py`](../scripts/others/Plot_gamma_obstheory_discussion.py) | `gamma_m.pdf` — observed vs theoretical linewidths |
-| [`Plot_m1238_ef.py`](../scripts/others/Plot_m1238_ef.py) | `ef_m1238.pdf`, `efdiv_m1238.pdf`, `ef_m123x2.pdf` |
-| [`Plot_m3_powervst.py`](../scripts/others/Plot_m3_powervst.py) | `powervsm`, `powervslat`, `m3_powervst_o`, `singular_values.png` |
-| [`m3_LinearModel_Sup.py`](../scripts/others/m3_LinearModel_Sup.py) | supplementary m=3 linear-model figures from the theory grids |
-| [`m4_LLanalysis.py`](../scripts/others/m4_LLanalysis.py) | m=4 low-latitude analysis |
-| [`powerSpectra_LonMeanRemoved.py`](../scripts/others/powerSpectra_LonMeanRemoved.py) | power spectra with the longitudinal mean removed |
-| [`test_fitwithMCerrors.py`](../scripts/others/test_fitwithMCerrors.py) | **Not** a unit test (those are in [`tests/`](../tests)) — a scratch script for the Monte-Carlo error estimation on real spectra |
+| [`vorticity_divergence_power_spectra.py`](../scripts/others/vorticity_divergence_power_spectra.py) | vorticity and divergence power spectra → `vort_m1-14_2D.pdf`, `div_m1-14_2D.pdf`, `vort_1Dpower.pdf` |
+| [`model_vs_obs_reynolds_stress.py`](../scripts/others/model_vs_obs_reynolds_stress.py) | observed Reynolds stress against Mukhopadhyay's eigenmode models |
+| [`mode_power_vs_magnetic_field.py`](../scripts/others/mode_power_vs_magnetic_field.py) | mode power and SVD Reynolds stress against the radial magnetic field |
+| [`model_vs_obs_linewidths.py`](../scripts/others/model_vs_obs_linewidths.py) | `gamma_m.pdf` — observed vs theoretical linewidths |
+| [`eigenfunctions_m1238_active_quiet.py`](../scripts/others/eigenfunctions_m1238_active_quiet.py) | `ef_m1238.pdf`, `efdiv_m1238.pdf`, `ef_m123x2.pdf` |
+| [`m3_power_vs_time.py`](../scripts/others/m3_power_vs_time.py) | `powervsm`, `powervslat`, `m3_powervst_o`, `singular_values.png` |
+| [`m3_linear_model_supplementary.py`](../scripts/others/m3_linear_model_supplementary.py) | supplementary m=3 linear-model figures from the theory grids |
+| [`m4_low_latitude_power.py`](../scripts/others/m4_low_latitude_power.py) | m=4 low-latitude analysis |
+| [`power_spectra_lon_mean_removed.py`](../scripts/others/power_spectra_lon_mean_removed.py) | power spectra with the longitudinal mean removed |
+| [`fit_monte_carlo_errors.py`](../scripts/others/fit_monte_carlo_errors.py) | **Not** a unit test (those are in [`tests/`](../tests)) — a scratch script for the Monte-Carlo error estimation on real spectra |
 
 ---
 
 ## Known rough edges
 
-- [`Direct_vorticity_div_2DFFT.py`](../scripts/others/Direct_vorticity_div_2DFFT.py#L169)
+- [`vorticity_divergence_power_spectra.py`](../scripts/others/vorticity_divergence_power_spectra.py#L169)
   uses undefined `nta` / `ntq` (lines 169–174), and
-  [`m3_LinearModel_Sup.py`](../scripts/others/m3_LinearModel_Sup.py#L253) an undefined
+  [`m3_linear_model_supplementary.py`](../scripts/others/m3_linear_model_supplementary.py#L253) an undefined
   `f_diff` (line 253). Those cells cannot run as written; they presumably relied
   on state from an interactive session.
 - `sinusoid` / `sinusoid_resid` are duplicated between the HMIRDA05 and

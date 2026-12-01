@@ -1,7 +1,7 @@
 """Binning and regridding helpers shared by the Reynolds-stress scripts.
 
 These were previously copy-pasted (byte-identically) into
-``Direct_RS_calculation_and_plot*.py`` and ``Direct_vorticity_div_2DFFT.py``.
+``reynolds_stress_direct_fourier_1d*.py`` and ``vorticity_divergence_power_spectra.py``.
 The latitude binning is hard-wired to groups of 3 grid points, matching the
 5-degree ring-diagram latitude spacing those scripts use.
 """
