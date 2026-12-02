@@ -131,7 +131,7 @@ for j in range(len(ffiles)):
     # rsq = np.array(rs_mavg[7])
 
     v_2d = np.sqrt(up_sm2d**2+ut_sm2d**2)
-    _, med, errorup, errorlo = estimate_errors_mc(freq[freq_fit], nu0, gamma, A, B, n_mc=1000, seed=0, dof=7)
+    _, med, errorlo, errorup = estimate_errors_mc(freq[freq_fit], nu0, gamma, A, B, n_mc=1000, seed=0, dof=7)
 
     vmax, vmax_err = estimate_vmax_error_propagation(up_sm, ut_sm, up_err_r, up_err_i, ut_err_r, ut_err_i, m, lon)
 

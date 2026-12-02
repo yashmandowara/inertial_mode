@@ -50,7 +50,7 @@ freq_fit = data['freq_fit']
 
 nu0, gamma, A, B = fit_MLE_params(freq[freq_fit], pfit[freq_fit])
 
-_, med, errorup, errorlo = estimate_errors_mc(freq[freq_fit], nu0, gamma, A, B, n_mc=1000, seed=0, dof=7)
+_, med, errorlo, errorup = estimate_errors_mc(freq[freq_fit], nu0, gamma, A, B, n_mc=1000, seed=0, dof=7)
 
 print(nu0, gamma, A, B)
 print(med)

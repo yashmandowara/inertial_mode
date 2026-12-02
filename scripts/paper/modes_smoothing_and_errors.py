@@ -132,7 +132,7 @@ for j in range(len(ffiles)):
     # rsq = np.array(rs_mavg[7])
 
     v_2d = np.sqrt(up_sm2d**2+ut_sm2d**2)
-    _, med, errorup, errorlo = estimate_errors_mc(freq[freq_fit], nu0, gamma, A, B, n_mc=1000, seed=0, dof=7)
+    _, med, errorlo, errorup = estimate_errors_mc(freq[freq_fit], nu0, gamma, A, B, n_mc=1000, seed=0, dof=7)
 
     def latex_value(value, lo_err, hi_err, precision=1):
         return (f'${value:.{precision}f}^{{+{hi_err:.{precision}f}}}'
