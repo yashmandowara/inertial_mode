@@ -7,9 +7,6 @@ isolates each mode by frequency filtering and a singular value decomposition in
 latitude, and returns its eigenfunction, frequency, linewidth and Reynolds
 stress, with error bars.
 
-This is the code behind Mandowara et al.,
-[arXiv:2611.41653](https://arxiv.org/abs/2611.41653) (submitted to A&A).
-
 ## Contents
 
 - [What this repository does](#what-this-repository-does)
@@ -27,8 +24,8 @@ This is the code behind Mandowara et al.,
 
 ## What this repository does
 
-The Sun's convection zone supports large-scale, low-frequency oscillations —
-**inertial modes** — restored by rotation rather than by pressure or buoyancy.
+The Sun's convection zone supports large-scale, low-frequency oscillations,
+**inertial modes**, restored by rotation rather than by pressure or buoyancy.
 They include the retrograde equatorial Rossby (ER) modes and the high-latitude
 (HL) modes.
 
@@ -36,36 +33,85 @@ This code measures them in 15 years of HMI 5° ring-diagram flow maps (and
 optionally HMI 15° and GONG 15° maps). For each mode it extracts the latitudinal
 profiles of u_φ and u_θ, smooths them by Legendre projection, and computes the
 Reynolds stress ⟨u_θ′ u_φ′⟩ that the mode carries. The scripts in
-[`scripts/paper/`](scripts/paper) reproduce every figure of the accompanying
-paper.
+[`scripts/paper/`](scripts/paper) reproduce every figure of the accompanying paper.
 
 ## The pipeline, end to end
 
 ```mermaid
 flowchart LR
     A[JSOC / GONG<br>ring-diagram fits] --> B[Flow maps]
-    B --> C[Power spectra]
-    C --> D[One mode:<br>extract + smooth]
-    D --> E[Sphere plots]
-    B --> P1[Paper: 16 modes]
-    P1 --> P2[Smoothed<br>+ error bars]
-    P2 --> P3[Paper figures]
+    subgraph general [General]
+        C[Power spectra] --> D[One mode:<br>extract + smooth]
+        D --> E[Sphere plots]
+    end
+    subgraph paper [Paper]
+        P1[16 modes extraction] --> P2[Smoothing + error bars]
+        P2 --> P3[Figures]
+    end
+    B --> C
+    B --> P1
 ```
 
-| Step | Script(s) | Reads | Writes | Reference |
-|---|---|---|---|---|
-| Flow maps | [`scripts/flowmap/`](scripts/flowmap) | JSOC `hmi.rdubinserD_fd05` (or raw GONG / HMI 15°) | `MAIN_FOLDER_fd05` (≈ 60 GB, hours, restartable) | [docs/data.md](docs/data.md) |
-| Power spectra *(optional)* | [`scripts/general/`](scripts/general) | flow maps | `FIG_DIR/power_spectra` | [docs/scripts.md](docs/scripts.md#general--general-tools) |
-| One mode | [`scripts/general/`](scripts/general) | flow maps | `OUTPUT_ROOT/eigenfunctions_general` | [docs/scripts.md](docs/scripts.md#general--general-tools) |
-| Sphere plots | [`scripts/general/`](scripts/general) | `eigenfunctions_general` | `FIG_DIR/eigenfunctions_sphere` | [docs/scripts.md](docs/scripts.md#general--general-tools) |
-| Paper: 16 modes | [`scripts/paper/`](scripts/paper) | flow maps | `SFF_DIR` | [docs/paper_figures.md](docs/paper_figures.md#workflow-stages-23--eigenfunctions) |
-| Paper: smoothing | [`scripts/paper/`](scripts/paper) | `SFF_DIR` | `EF_DIR/k_<n>.npz` | [docs/paper_figures.md](docs/paper_figures.md#workflow-stages-23--eigenfunctions) |
-| Paper: figures | [`scripts/paper/`](scripts/paper) | `EF_DIR`, flow maps | `FIG_DIR/fig*.pdf` | [docs/paper_figures.md](docs/paper_figures.md#figure-index) |
+<table>
+<tr><th>Group</th><th>Step</th><th>Script(s)</th><th>Reads</th><th>Writes</th><th>Reference</th></tr>
+<tr>
+  <td></td>
+  <td>Flow maps</td>
+  <td><a href="scripts/flowmap"><code>scripts/flowmap/</code></a></td>
+  <td>JSOC <code>hmi.rdubinserD_fd05</code> (or raw GONG / HMI 15°)</td>
+  <td><code>MAIN_FOLDER_fd05</code> (≈ 60 GB, hours, restartable)</td>
+  <td><a href="docs/data.md">docs/data.md</a></td>
+</tr>
+<tr>
+  <td rowspan="3"><b>General</b></td>
+  <td>Power spectra <i>(optional)</i></td>
+  <td><a href="scripts/general/power_spectra.py"><code>scripts/general/power_spectra.py</code></a></td>
+  <td>flow maps</td>
+  <td><code>FIG_DIR/power_spectra</code></td>
+  <td><a href="docs/scripts.md#general--general-tools">docs/scripts.md</a></td>
+</tr>
+<tr>
+  <td>One mode: extract + smooth</td>
+  <td><a href="scripts/general/single_mode_extraction.py"><code>scripts/general/single_mode_extraction.py</code></a></td>
+  <td>flow maps</td>
+  <td><code>OUTPUT_ROOT/eigenfunctions_general</code></td>
+  <td><a href="docs/scripts.md#general--general-tools">docs/scripts.md</a></td>
+</tr>
+<tr>
+  <td>Sphere plots</td>
+  <td><a href="scripts/general/single_mode_sphere_maps.py"><code>scripts/general/single_mode_sphere_maps.py</code></a></td>
+  <td><code>eigenfunctions_general</code></td>
+  <td><code>FIG_DIR/eigenfunctions_sphere</code></td>
+  <td><a href="docs/scripts.md#general--general-tools">docs/scripts.md</a></td>
+</tr>
+<tr>
+  <td rowspan="3"><b>Paper</b></td>
+  <td>16 modes extraction</td>
+  <td><a href="scripts/paper/modes_extraction.py"><code>scripts/paper/modes_extraction.py</code></a></td>
+  <td>flow maps</td>
+  <td><code>SFF_DIR/*.npz</code></td>
+  <td><a href="docs/paper_figures.md#workflow-stages-23--eigenfunctions">docs/paper_figures.md</a></td>
+</tr>
+<tr>
+  <td>Smoothing + error bars</td>
+  <td><a href="scripts/paper/modes_smoothing_and_errors.py"><code>scripts/paper/modes_smoothing_and_errors.py</code></a></td>
+  <td><code>SFF_DIR/*.npz</code></td>
+  <td><code>EF_DIR/k_&lt;n&gt;.npz</code></td>
+  <td><a href="docs/paper_figures.md#workflow-stages-23--eigenfunctions">docs/paper_figures.md</a></td>
+</tr>
+<tr>
+  <td>Figures</td>
+  <td><a href="scripts/paper"><code>scripts/paper/</code></a></td>
+  <td><code>EF_DIR/k_&lt;n&gt;.npz</code>, flow maps</td>
+  <td><code>FIG_DIR/fig*.pdf</code></td>
+  <td><a href="docs/paper_figures.md#figure-index">docs/paper_figures.md</a></td>
+</tr>
+</table>
 
 All locations (`MAIN_FOLDER_fd05`, `SFF_DIR`, `EF_DIR`, `FIG_DIR`, …) are
-defined in one place, [`config.py`](src/inertial_mode/config.py), and follow two
-environment variables. This README covers only what you need to get the chain
-running; the linked docs have the details.
+defined in one place, [`config.py`](src/inertial_mode/config.py), and follow two environment variables.
+This README covers only what you need to get the chain running;
+ the linked docs have the details.
 
 ## Quickstart: running it from scratch
 
@@ -91,9 +137,8 @@ Downloads the HMI 5° ring-diagram fits from JSOC (needs only
 [`drms`](https://docs.sunpy.org/projects/drms/), installed with `pip install -e '.[flowmaps]'`) and builds the recommended
 dataset, `hmi_rda_05_new_300`: Stonyhurst maps → outlier removal → 1-year
 systematic subtracted → short gaps filled → Carrington grid. It is restartable
-if interrupted. The other datasets, and how to
-[bring your own flow maps](docs/data.md#using-your-own-flow-maps), are in
-[docs/data.md](docs/data.md).
+if interrupted. The other datasets, and instructions on how to
+[bring your own flow maps](docs/data.md#using-your-own-flow-maps), are in [docs/data.md](docs/data.md).
 
 ### 2. Look at the power spectra *(optional)*
 
@@ -141,11 +186,9 @@ plots the most recent file from step 3 unless you set `EF_FILE`.
 
 ## Reproducing the paper
 
-Everything in this section concerns only the figures of the
-[paper](#related-publications). It needs the flow maps from
-[step 1](#1-build-the-flow-maps) (`hmi_rda_05_new_300`); the full walkthrough,
-including which line writes each figure, is in
-[docs/paper_figures.md](docs/paper_figures.md).
+Everything in this section concerns only the figures of the [paper](#related-publications).
+It needs the flow maps from [step 1](#1-build-the-flow-maps) (`hmi_rda_05_new_300`); the full walkthrough,
+including which line writes each figure, is in [docs/paper_figures.md](docs/paper_figures.md).
 
 ### 1. Extract the 16 paper modes
 
@@ -209,14 +252,13 @@ docs/                     documentation
 ## Installation and dependencies
 
 - **Python** ≥ 3.11 ([`pyproject.toml`](pyproject.toml)); the paper used 3.13
-- **numpy, scipy, astropy, matplotlib** and the rest of
-  [`requirements.txt`](requirements.txt)
-- **[shtns](https://bitbucket.org/nschaeff/shtns)** for spherical harmonic
-  transforms. It is compiled during `pip install` and needs **FFTW 3** and a C
-  compiler — the usual point of failure. The paper environment built shtns 3.7.3
-  against the system FFTW 3.3.9 with gcc 7.5 on SLES 15 SP4.
-- **[drms](https://docs.sunpy.org/projects/drms/)** to download HMI data from
-  JSOC (flow-map building only): `pip install -e '.[flowmaps]'`
+- **numpy, scipy, astropy, matplotlib** and the rest of [`requirements.txt`](requirements.txt)
+- **[shtns](https://bitbucket.org/nschaeff/shtns)** for spherical harmonic transforms.
+It is compiled during `pip install` and needs **FFTW 3** and a C compiler.
+The paper environment built shtns 3.7.3 against the system FFTW 3.3.9
+with gcc 7.5 on SLES 15 SP4.
+- **[drms](https://docs.sunpy.org/projects/drms/)** to download HMI data from JSOC (flow-map building only):
+`pip install -e '.[flowmaps]'`
 
 ```bash
 conda create -n inertial_mode python=3.13
@@ -256,7 +298,7 @@ More in [docs/install.md → Importing](docs/install.md#importing-from-the-packa
 
 - Mandowara, Y., Liang, Z.-C., Bogart, R. S., Bekki, Y., Gizon, L.,
   *Surface measurements of horizontal Reynolds stresses associated with solar
-  inertial modes*, submitted to Astronomy & Astrophysics,
+  inertial modes*, accepted by Astronomy & Astrophysics (30.11.26),
   [arXiv:2611.41653](https://arxiv.org/abs/2611.41653).
 
 ## Author
