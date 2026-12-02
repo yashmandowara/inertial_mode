@@ -111,8 +111,13 @@ up, ut, lat, lon, r, t, dt = read_flowmaps('hmi_rda_05_new_300')
 ### Using your own flow maps
 
 Skip `read_flowmaps` and supply the seven values above in those shapes and
-units; nothing downstream touches the filesystem. Three conventions first:
+units; nothing downstream touches the filesystem. Four conventions first:
 
+- **Carrington frame.** The maps must be on a Carrington longitude grid, i.e. in
+  the frame rotating at 456.1 nHz. Mode frequencies, the frequency ranges in the
+  scripts and the critical latitudes all assume it. Maps in another frame (e.g.
+  Stonyhurst) must be reindexed to Carrington longitude first; see
+  [`post_processing`](../src/inertial_mode/post_processing.py).
 - **Dimension order matters.** `up` and `ut` must be `(nt, nr, nlat, nlon)`,
   in exactly that order. If your maps have no depth, add a phantom depth axis
   of length 1 right after time, and give `r` one entry:
