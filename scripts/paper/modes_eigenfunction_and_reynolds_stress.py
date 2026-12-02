@@ -274,8 +274,8 @@ legend_handles = [
 fig.legend(handles=legend_handles, loc='lower center', ncols=5, bbox_to_anchor=(0.5, -0.01), framealpha=1, edgecolor='none', fontsize=13)
 plt.tight_layout(rect=[0, 0.02, 1, 1])
 if save_fig:
-    fig.savefig(f'{FIG_DIR}/fig7.pdf', bbox_inches='tight')
-    fig.savefig(f'{FIG_DIR}/fig7.png', bbox_inches='tight', dpi=300)
+    fig.savefig(f'{FIG_DIR}/fig6.pdf', bbox_inches='tight')
+    fig.savefig(f'{FIG_DIR}/fig6.png', bbox_inches='tight', dpi=300)
     # plt.close('all')
 
 # %% f:RSsum for the paper all in one
@@ -348,8 +348,8 @@ for i, a in enumerate(ax):
 
 
 if save_fig:
-    plt.savefig(f'{FIG_DIR}/fig9.pdf', bbox_inches='tight')
-    plt.savefig(f'{FIG_DIR}/fig9.png', bbox_inches='tight', dpi=300)
+    plt.savefig(f'{FIG_DIR}/fig8.pdf', bbox_inches='tight')
+    plt.savefig(f'{FIG_DIR}/fig8.png', bbox_inches='tight', dpi=300)
 
 # %%
 
@@ -488,8 +488,8 @@ cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f'${int(x)}$'
 
 
 if save_fig:
-    plt.savefig(f'{FIG_DIR}/fig8.pdf', bbox_inches='tight')
-    plt.savefig(f'{FIG_DIR}/fig8.png', bbox_inches='tight', dpi=300)
+    plt.savefig(f'{FIG_DIR}/fig7.pdf', bbox_inches='tight')
+    plt.savefig(f'{FIG_DIR}/fig7.png', bbox_inches='tight', dpi=300)
 
 # %% ##### figure:{f:legendre_coeffs} rs
 

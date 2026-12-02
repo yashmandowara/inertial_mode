@@ -80,7 +80,7 @@ Needed if `EF_DIR` does not already hold `k_1.npz` … `k_16.npz`. Before runnin
 
 - **Extract all 16 modes** (the `M` list in
   [`modes_extraction.py`](../scripts/paper/modes_extraction.py)).
-  The `fig3`–`fig9` panel grids assume 16 files in `EF_DIR`.
+  The `fig3`–`fig8` panel grids assume 16 files in `EF_DIR`.
 - **Workflow stage 3 reads [`GLOBAL_HS_FITS`](data.md#external-inputs-owned-by-other-people)**
   ([`modes_smoothing_and_errors.py:10`](../scripts/paper/modes_smoothing_and_errors.py#L10)),
   which is in another user's directory. If workflow stage 3 fails on a fresh machine,
@@ -114,9 +114,9 @@ top (default `True`); the other three always save.
 ```bash
 python scripts/paper/flowmap_snapshots_and_amp_correction.py     # fig1,  figb1
 python scripts/paper/modes_frequency_and_linewidth.py            # fig2
-python scripts/paper/modes_eigenfunction_and_reynolds_stress.py  # fig3-fig5, fig7-fig9, figa1
-python scripts/paper/reynolds_stress_modes_vs_fluc.py            # fig10, fig11
-python scripts/paper/reynolds_stress_direct_fourier.py           # fig12, figc1, figc2
+python scripts/paper/modes_eigenfunction_and_reynolds_stress.py  # fig3-fig8, figa1
+python scripts/paper/reynolds_stress_modes_vs_fluc.py            # fig9, fig10
+python scripts/paper/reynolds_stress_direct_fourier.py           # fig11, figc1, figc2
 ```
 
 Most of the runtime is loading data, so to tweak a single figure, re-run only
@@ -128,26 +128,26 @@ its `# %%` cell in an interactive session.
 
 `fig<N>` are main-text figures; `figa*` / `figb*` / `figc*` are appendices A, B
 and C. All are written to `FIG_DIR`, as `.pdf` plus a `.png` of the same name
-(except `fig10`, `fig11` and `figb1`, which are PDF only).
+(except `fig9`, `fig10` and `figb1`, which are PDF only).
 
 | Figure | Script | Line |
 |---|---|---|
 | `fig1` | [`flowmap_snapshots_and_amp_correction.py`](../scripts/paper/flowmap_snapshots_and_amp_correction.py#L88) | 88 |
 | `fig2` | [`modes_frequency_and_linewidth.py`](../scripts/paper/modes_frequency_and_linewidth.py#L188) | 188 |
 | `fig3`–`fig5` | [`modes_eigenfunction_and_reynolds_stress.py`](../scripts/paper/modes_eigenfunction_and_reynolds_stress.py#L197) | 197 |
-| `fig7` | [`modes_eigenfunction_and_reynolds_stress.py`](../scripts/paper/modes_eigenfunction_and_reynolds_stress.py#L277) | 277 |
-| `fig8` | [`modes_eigenfunction_and_reynolds_stress.py`](../scripts/paper/modes_eigenfunction_and_reynolds_stress.py#L491) | 491 |
-| `fig9` | [`modes_eigenfunction_and_reynolds_stress.py`](../scripts/paper/modes_eigenfunction_and_reynolds_stress.py#L351) | 351 |
-| `fig10` | [`reynolds_stress_modes_vs_fluc.py`](../scripts/paper/reynolds_stress_modes_vs_fluc.py#L620) | 620 |
-| `fig11` | [`reynolds_stress_modes_vs_fluc.py`](../scripts/paper/reynolds_stress_modes_vs_fluc.py#L739) | 739 |
-| `fig12` | [`reynolds_stress_direct_fourier.py`](../scripts/paper/reynolds_stress_direct_fourier.py#L463) | 463 |
+| `fig6` | [`modes_eigenfunction_and_reynolds_stress.py`](../scripts/paper/modes_eigenfunction_and_reynolds_stress.py#L277) | 277 |
+| `fig7` | [`modes_eigenfunction_and_reynolds_stress.py`](../scripts/paper/modes_eigenfunction_and_reynolds_stress.py#L491) | 491 |
+| `fig8` | [`modes_eigenfunction_and_reynolds_stress.py`](../scripts/paper/modes_eigenfunction_and_reynolds_stress.py#L351) | 351 |
+| `fig9` | [`reynolds_stress_modes_vs_fluc.py`](../scripts/paper/reynolds_stress_modes_vs_fluc.py#L620) | 620 |
+| `fig10` | [`reynolds_stress_modes_vs_fluc.py`](../scripts/paper/reynolds_stress_modes_vs_fluc.py#L739) | 739 |
+| `fig11` | [`reynolds_stress_direct_fourier.py`](../scripts/paper/reynolds_stress_direct_fourier.py#L463) | 463 |
 | `figa1` | [`modes_eigenfunction_and_reynolds_stress.py`](../scripts/paper/modes_eigenfunction_and_reynolds_stress.py#L525) | 525 |
 | `figb1` | [`flowmap_snapshots_and_amp_correction.py`](../scripts/paper/flowmap_snapshots_and_amp_correction.py#L112) | 112 |
 | `figc1` | [`reynolds_stress_direct_fourier.py`](../scripts/paper/reynolds_stress_direct_fourier.py#L550) | 550 |
 | `figc2` | [`reynolds_stress_direct_fourier.py`](../scripts/paper/reynolds_stress_direct_fourier.py#L412) | 412 |
 
 `fig3`–`fig5` come from one loop (`for I, group in enumerate(groups)`), with 4, 6
-and 6 modes. There is no `fig6`. The modes are taken from `EF_DIR` **in file-modification-time order**,
+and 6 modes. The modes are taken from `EF_DIR` **in file-modification-time order**,
 so re-running `modes_smoothing_and_errors.py` on a subset of modes can reshuffle
 the panels.
 
@@ -157,9 +157,9 @@ What each script reads:
 |---|---|---|
 | [`flowmap_snapshots_and_amp_correction.py`](../scripts/paper/flowmap_snapshots_and_amp_correction.py) | `fig1`, `figb1` | raw flow maps |
 | [`modes_frequency_and_linewidth.py`](../scripts/paper/modes_frequency_and_linewidth.py) | `fig2` | `EF_DIR` (the fitted ν₀, γ stored in each `k_*.npz`) |
-| [`modes_eigenfunction_and_reynolds_stress.py`](../scripts/paper/modes_eigenfunction_and_reynolds_stress.py) | `fig3`–`fig5`, `fig7`–`fig9`, `figa1` | `EF_DIR` |
-| [`reynolds_stress_modes_vs_fluc.py`](../scripts/paper/reynolds_stress_modes_vs_fluc.py) | `fig10`, `fig11` | `EF_DIR` and raw flow maps |
-| [`reynolds_stress_direct_fourier.py`](../scripts/paper/reynolds_stress_direct_fourier.py) | `fig12`, `figc1`, `figc2` | raw flow maps |
+| [`modes_eigenfunction_and_reynolds_stress.py`](../scripts/paper/modes_eigenfunction_and_reynolds_stress.py) | `fig3`–`fig8`, `figa1` | `EF_DIR` |
+| [`reynolds_stress_modes_vs_fluc.py`](../scripts/paper/reynolds_stress_modes_vs_fluc.py) | `fig9`, `fig10` | `EF_DIR` and raw flow maps |
+| [`reynolds_stress_direct_fourier.py`](../scripts/paper/reynolds_stress_direct_fourier.py) | `fig11`, `figc1`, `figc2` | raw flow maps |
 
 These scripts also write other exploratory plots; [scripts.md](scripts.md)
 lists them.

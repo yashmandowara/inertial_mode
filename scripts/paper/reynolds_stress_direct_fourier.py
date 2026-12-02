@@ -460,7 +460,7 @@ cb = plt.colorbar(mesh, ax=ax, location='right', pad=0.02)
 cb.set_label(r'$Q^\mathrm{Carr}(\theta, \nu)$ [m$^2$s$^{-2}$nHz$^{-1}$]', labelpad=14)
 cb.ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel1))
 
-fname = f'{FIG_DIR}/fig12.pdf'
+fname = f'{FIG_DIR}/fig11.pdf'
 plt.savefig(fname, bbox_inches='tight')
 plt.savefig(fname[:-3]+'png', bbox_inches='tight', dpi=300)
 # %% ## Plot Qmasked for one m

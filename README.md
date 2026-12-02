@@ -213,9 +213,9 @@ first if this step fails on a new machine.
 ```bash
 python scripts/paper/flowmap_snapshots_and_amp_correction.py     # fig1,  figb1
 python scripts/paper/modes_frequency_and_linewidth.py            # fig2
-python scripts/paper/modes_eigenfunction_and_reynolds_stress.py  # fig3-fig5, fig7-fig9, figa1
-python scripts/paper/reynolds_stress_modes_vs_fluc.py            # fig10, fig11
-python scripts/paper/reynolds_stress_direct_fourier.py           # fig12, figc1, figc2
+python scripts/paper/modes_eigenfunction_and_reynolds_stress.py  # fig3-fig8, figa1
+python scripts/paper/reynolds_stress_modes_vs_fluc.py            # fig9, fig10
+python scripts/paper/reynolds_stress_direct_fourier.py           # fig11, figc1, figc2
 ```
 
 Each script **overwrites** its figures in `FIG_DIR`. Which line writes which
