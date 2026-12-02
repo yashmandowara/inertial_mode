@@ -135,7 +135,7 @@ python scripts/flowmap/build_flowmaps_hmi_rda_05.py
 
 Downloads the HMI 5° ring-diagram fits from JSOC (needs only
 [`drms`](https://docs.sunpy.org/projects/drms/), installed with `pip install -e '.[flowmaps]'`) and builds the recommended
-dataset, `hmi_rda_05_new_300`: Stonyhurst maps → outlier removal → 1-year
+5° dataset, `hmi_rda_05_new_300`: Stonyhurst maps → outlier removal → 1-year
 systematic subtracted → short gaps filled → Carrington grid. It is restartable
 if interrupted. The other datasets, and instructions on how to
 [bring your own flow maps](docs/data.md#using-your-own-flow-maps), are in [docs/data.md](docs/data.md).

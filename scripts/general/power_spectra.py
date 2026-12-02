@@ -147,10 +147,11 @@ up = expand_grid_all_lats(up, lat)[0]
 ut, lat, colat = expand_grid_all_lats(ut, lat)
 
 nt, nr, nlat, nlon = up.shape
-# shtns requires nlat > lmax and nphi > 2*mmax, so the coarser grids (the 15 deg
-# maps have only 13 latitudes and 24 longitudes once padded to the poles) cannot
-# take the 5 deg truncation. Cap it rather than let shtns raise.
-lmmax_eff = min(lmmax, nlat - 1, nlon // 2 - 1)
+# shtns needs nlat > 2*lmax for an accurate analysis (nlat > lmax just to run)
+# and nphi > 2*mmax, so the coarser grids (the 15 deg maps have only 25 latitudes
+# and 48 longitudes once padded to the poles) cannot take the 5 deg truncation.
+# Cap it rather than let shtns raise or lose accuracy.
+lmmax_eff = min(lmmax, (nlat - 1) // 2, (nlon - 1) // 2)
 if lmmax_eff != lmmax:
     print(f'lmmax {lmmax} -> {lmmax_eff} (limited by the {nlat}x{nlon} grid)')
 vort, div = calculate_vort_and_div_shtns(up, ut, colat, lon, lmmax_eff, lmmax_eff)

@@ -25,7 +25,7 @@ Run once per dataset. Each script explains its own flow-map build stages in its 
 
 | Script | What it does |
 |---|---|
-| [`build_flowmaps_hmi_rda_05.py`](../scripts/flowmap/build_flowmaps_hmi_rda_05.py) | HMI 5° → `hmi_rda_05_new_300`, the recommended dataset. Needs JSOC access only. See [data.md → Building](data.md#building-the-hmi-5-maps-from-scratch-recommended). |
+| [`build_flowmaps_hmi_rda_05.py`](../scripts/flowmap/build_flowmaps_hmi_rda_05.py) | HMI 5° → `hmi_rda_05_new_300`, the recommended 5° dataset. Needs JSOC access only. See [data.md → Building](data.md#building-the-hmi-5-maps-from-scratch-recommended). |
 | [`build_flowmaps_hmi_rda_15.py`](../scripts/flowmap/build_flowmaps_hmi_rda_15.py) | HMI 15° → `MAIN_FOLDER_fd15`. Needs `show_info` (NetDRMS) on the `helio` host. |
 | [`build_flowmaps_gong_rda_15.py`](../scripts/flowmap/build_flowmaps_gong_rda_15.py) | GONG 15° → `GONG_MAPS_FOLDER`. The docstring explains how to fetch the raw tarballs from gong.nso.edu. |
 

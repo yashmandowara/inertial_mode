@@ -48,10 +48,16 @@ they move with `INERTIAL_MODE_DATA` (see [Paths](#paths)).
 | `hmi_rda_05_old` | HMI | 5° | (10418, 1, 72, 144) | 2010.33 – 2021.13 | 1.7 GB | `/scratch/seismo/mandowara/Proxauf_RDA_data/run1-5deg/`<br>`ux/uy_intpollon_carr_5deg_2096_250_2240_005.fits`, `rdvgrids_5deg_2096_250_2240_005.pickle` | Gizon et al. (2021) |
 | `hmi_rda_05_old_300` | HMI | 5° | (10418, 1, 72, 144) | 2010.33 – 2021.13 | 1.7 GB | `/scratch/seismo/mandowara/Proxauf_RDA_data/run1-5deg/`<br>`Bux/Buy_intpollon_carr_5deg_2096_250_2240_005.fits`, same `.pickle` | remake of `hmi_rda_05_old` with the 300 m/s cutoff |
 | `hmi_rda_15_old` | HMI | 15° | (3328, 31, 24, 48) | 2010.33 – 2020.68 | 1.9 GB | `/scratch/seismo/mandowara/Proxauf_RDA_data/run1-15deg/`<br>`ux/uy_intpollon_carr_15deg_2096_240_2234_015.fits`, `rdvgrids_15deg_2096_240_2234_015.pickle` | Gizon et al. (2021) |
-| `gong_rda_15_old` | GONG | 15° | (6062, 1, 19, 48) | 2001.55 – 2020.41 | 0.1 GB | `/scratch/seismo/mandowara/Lekshmi_RDA_data/`<br>`Vx/Vy_allcorrn_Carrington.fits`, `Time.fits`, `Latitude.fits`, `Longitude.fits` | from Lekshmi; no depth axis on disk, so `read_flowmaps` adds `nr = 1` |
+| **`gong_rda_15_old`** | **GONG** | **15°** | **(6062, 1, 19, 48)** | **2001.55 – 2020.41** | **0.1 GB** | `/scratch/seismo/mandowara/Lekshmi_RDA_data/`<br>`Vx/Vy_allcorrn_Carrington.fits`, `Time.fits`, `Latitude.fits`, `Longitude.fits` | **Recommended.** From Lekshmi; no depth axis on disk, so `read_flowmaps` adds `nr = 1` |
 | **`hmi_rda_05_new_300`** | **HMI** | **5°** | **(14666, 4, 69, 144)** | **2010.33 – 2025.54** | **9.3 GB** | `/scratch/seismo/mandowara/HMIRDA05/`<br>`BBux/BBuy_carr_intp.fits`, `metadata.npz` | **Recommended.** Built from JSOC by the script [below](#building-the-hmi-5-maps-from-scratch-recommended) |
-| `hmi_rda_15_new` | HMI | 15° | (4803, 31, 23, 48) | 2010.33 – 2025.27 | 2.6 GB | `/scratch/seismo/mandowara/HMIRDA15/`<br>`ux/uy_carr_intp.fits`, `metadata.npz` | built by [`build_flowmaps_hmi_rda_15.py`](../scripts/flowmap/build_flowmaps_hmi_rda_15.py) |
+| **`hmi_rda_15_new`** | **HMI** | **15°** | **(4803, 31, 23, 48)** | **2010.33 – 2025.27** | **2.6 GB** | `/scratch/seismo/mandowara/HMIRDA15/`<br>`ux/uy_carr_intp.fits`, `metadata.npz` | **Recommended.** Built by [`build_flowmaps_hmi_rda_15.py`](../scripts/flowmap/build_flowmaps_hmi_rda_15.py) |
 | `gong_rda_15_new` | GONG | 15° | (6799, 52, 24, 48) | 2001.75 – 2023.43 | 6.5 GB | `/scratch/seismo/mandowara/GONG_maps/`<br>`ux/uy_carr_rintp.fits`, `metadata.npz` | built by [`build_flowmaps_gong_rda_15.py`](../scripts/flowmap/build_flowmaps_gong_rda_15.py) from the raw GONG data |
+
+The `nlat` values above are the native latitude grids of the datasets. Before
+processing, `expand_grid_all_lats` expands the maps to a pole-to-pole grid, with
+NaN where there is no data: 73 latitudes for the 5° maps, 25 for the 15° maps.
+This step is important for calculating vorticity and divergence, whose
+spherical-harmonic transforms need the full latitude grid.
 
 ### Building the HMI 5° maps from scratch (recommended)
 
@@ -127,9 +133,11 @@ from inertial_mode.pipeline_v2 import (expand_grid_all_lats, calculate_frequency
                                        calculate_fft_custom_window, freq_filter)
 
 up, ut, lat, lon, r, t, dt = my_own_loader()
-up, lat, colat = expand_grid_all_lats(up, lat)   # pad to pole-to-pole
+up = expand_grid_all_lats(up, lat)[0]            # keep the original lat for ut
+ut, lat, colat = expand_grid_all_lats(ut, lat)   # pad to pole-to-pole; overwrite lat last
 freq = calculate_frequency(len(t), dt)           # nHz, note the sign convention
 fup = calculate_fft_custom_window(up, '-')       # antisymmetric component
+fut = calculate_fft_custom_window(ut, '+')       # symmetric component
 mask = freq_filter(freq, [-210, -150])
 ```
 

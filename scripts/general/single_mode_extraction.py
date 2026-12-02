@@ -180,7 +180,13 @@ u_factor = 2e-9 * dtt / (nt * nlon * nlon)
 freq = calculate_frequency(nt, dtt)
 
 fields = {'up': up, 'ut': ut}
-fields['uv'], fields['ud'] = calculate_vort_and_div_shtns(up, ut, colat, lon, lmmax, lmmax)
+# shtns: nlat > 2*lmax for an accurate analysis (nlat > lmax just to run), nlon > 2*mmax
+lmmax_eff = min(lmmax, (nlat - 1) // 2, (nlon - 1) // 2)
+if lmmax_eff < lmmax:
+    print(f'lmmax {lmmax} -> {lmmax_eff} (limited by the {nlat}x{nlon} grid)')
+if m > lmmax_eff:
+    raise ValueError(f'm = {m} > lmmax = {lmmax_eff}: vorticity and divergence would have no signal at this m')
+fields['uv'], fields['ud'] = calculate_vort_and_div_shtns(up, ut, colat, lon, lmmax_eff, lmmax_eff)
 QTY_KEY = {'p': 'up', 't': 'ut', 'v': 'uv', 'd': 'ud'}[qty]
 uA, uB = fields[A_KEY], fields[B_KEY]
 
@@ -377,7 +383,7 @@ np.savez(ffname,
     fit_range=FREQ_FIT_RANGE, do_fit=DO_FIT, L_fit_values=L_fit_values,
     sigma_nu0=sigma_nu0, sigma_gamma=sigma_gamma, sigma_A=sigma_A, sigma_B=sigma_B,
     nu_err=nu_err, gamma_err=gamma_err, crit_lat=crit_lat, crit_lat_surf=crit_lat_surf,
-    freq=freq, pfit=pfit, freq_fit=freq_fit, t=t, t_range=(t[0], t[-1]), l_cutoff=L_CUTOFF,
+    freq=freq, pfit=pfit, freq_fit=freq_fit, t=t, t_range=(t[0], t[-1]), l_cutoff=L_CUTOFF, lmmax=lmmax_eff,
     # raw eigenfunctions
     rs=rs_raw, dz=dz_raw, time_dep=time_dep, s=singular_values,
     **raw,
