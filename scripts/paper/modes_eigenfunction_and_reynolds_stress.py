@@ -40,16 +40,24 @@ _rm_arr = [30, 7, 7, 7, 4, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7
 # %% [markdown]
 # # EF plot start
 
-# %% ### mode is sets of 4 figures:{f:ef1-4} .... so on
+# %% ### modes in 3 figures: 4 modes in fig3, 6 in fig4, 6 in fig5
 
 # xlim_ll = []
 # xlim_ul = []
 
-for I in np.arange(4):
-    fig = plt.figure(figsize=(10, 11))
-    gs = gridspec.GridSpec(8, 4, figure=fig, wspace=0.35, hspace=0.2, height_ratios=[1, 0.1, 1, 1, 0.08, 0.1, 1, 0.08])
-    for i in np.arange(4*I, 4*I+4):
-        axi = i - 4*I
+groups = [range(0, 4), range(4, 10), range(10, 16)]
+# Same panel size in every figure: fig3 (4 modes, 10 in wide) is printed 12 cm
+# wide with a side caption, fig4 and fig5 (6 modes) at the full 18 cm text width.
+wspace = 0.35
+pad_l, pad_r = 1.25, 1.0                        # left and right margins, inches
+col_w = (10 - pad_l - pad_r) / (4 + 3*wspace)   # panel width, inches
+
+for I, group in enumerate(groups):
+    ncol = len(group)
+    fig_w = pad_l + col_w*(ncol + (ncol - 1)*wspace) + pad_r
+    fig = plt.figure(figsize=(fig_w, 11))
+    gs = gridspec.GridSpec(8, ncol, figure=fig, left=pad_l/fig_w, right=1 - pad_r/fig_w, wspace=wspace, hspace=0.2, height_ratios=[1, 0.1, 1, 1, 0.08, 0.1, 1, 0.08])
+    for axi, i in enumerate(group):
         f = ffiles[i]
         data = np.load(f)
         crit_lat = data['crit_lat_surf']

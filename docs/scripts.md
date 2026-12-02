@@ -40,7 +40,7 @@ and which line writes each figure.
 | [`modes_smoothing_and_errors.py`](../scripts/paper/modes_smoothing_and_errors.py) | Legendre projection, smoothing and error bars, `SFF_DIR` → `EF_DIR/k_<n>.npz` ([workflow stage 3](paper_figures.md#workflow-stages-23--eigenfunctions)). |
 | [`flowmap_snapshots_and_amp_correction.py`](../scripts/paper/flowmap_snapshots_and_amp_correction.py) | `fig1`, `figb1`, `data_vorticity` — data overview |
 | [`modes_frequency_and_linewidth.py`](../scripts/paper/modes_frequency_and_linewidth.py) | `fig2`, `mode_crossing_m3.pdf` |
-| [`modes_eigenfunction_and_reynolds_stress.py`](../scripts/paper/modes_eigenfunction_and_reynolds_stress.py) | `fig3`–`fig9`, `figa1`, `EFs_k*` — eigenfunction galleries |
+| [`modes_eigenfunction_and_reynolds_stress.py`](../scripts/paper/modes_eigenfunction_and_reynolds_stress.py) | `fig3`–`fig5`, `fig7`–`fig9`, `figa1`, `EFs_k*` — eigenfunction galleries |
 | [`reynolds_stress_modes_vs_fluc.py`](../scripts/paper/reynolds_stress_modes_vs_fluc.py) | ⚠️ `fig10`, `fig11`, `RS_derivative_42.pdf`, `RS_MCZF.pdf`, `RS_latcuts.pdf`, `RS_timecuts.pdf`, `Q_MZ.pdf`, `dMZ_dRSALL.pdf` |
 | [`reynolds_stress_direct_fourier.py`](../scripts/paper/reynolds_stress_direct_fourier.py) | ⚠️ Reynolds stress directly from the flow maps → `fig12`, `figc1`, `figc2` |
 
