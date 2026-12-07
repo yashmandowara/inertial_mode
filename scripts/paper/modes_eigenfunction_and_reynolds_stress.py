@@ -54,6 +54,7 @@ col_w = (10 - pad_l - pad_r) / (4 + 3*wspace)   # panel width, inches
 
 for I, group in enumerate(groups):
     ncol = len(group)
+    pscale = 1 if ncol == 4 else 100   # 6-mode figures: power × 100
     fig_w = pad_l + col_w*(ncol + (ncol - 1)*wspace) + pad_r
     fig = plt.figure(figsize=(fig_w, 11))
     gs = gridspec.GridSpec(8, ncol, figure=fig, left=pad_l/fig_w, right=1 - pad_r/fig_w, wspace=wspace, hspace=0.2, height_ratios=[1, 0.1, 1, 1, 0.08, 0.1, 1, 0.08])
@@ -95,15 +96,16 @@ for I, group in enumerate(groups):
 
         ### row zero
         ax = fig.add_subplot(gs[0,axi])
-        style1, = plt.plot(np.fft.fftshift(freq), np.fft.fftshift(p), color='k', linewidth=1)
+        style1, = plt.plot(np.fft.fftshift(freq), np.fft.fftshift(p)*pscale, color='k', linewidth=1)
         style2, = plt.plot(np.nan, np.nan, color='orange')
         if do_fit==True:
-            style2, = plt.plot(np.sort(freq[freq_fit]), compute_lorentz_ln(np.sort(freq[freq_fit]), nu0, np.log(gamma), np.log(A), np.log(B)), color='orange')
-        else:
-            plt.scatter(nu0, A, color='orange', marker='o', s=20)
+            style2, = plt.plot(np.sort(freq[freq_fit]), compute_lorentz_ln(np.sort(freq[freq_fit]), nu0, np.log(gamma), np.log(A), np.log(B))*pscale, color='orange')
+        elif i != 1:   # no dot for the 2nd mode in fig3
+            plt.scatter(nu0, A*pscale, color='orange', marker='o', s=20)
         style3 = ax.axvline(freq_filt[0], color='r', linestyle='--', linewidth=1)
         ax.axvline(freq_filt[1], color='r', linestyle='--', linewidth=1)
-        ax.text(0.02, 0.9, f'$m={m}$\n{modetype}', transform=ax.transAxes, ha='left', va='top', fontsize=14, bbox=dict(boxstyle='round', facecolor='none', alpha=0))
+        tx, tha = (0.98, 'right') if i == 7 else (0.02, 'left')   # m=5 ER+: peak sits on the left
+        ax.text(tx, 0.9, f'$m={m}$\n{modetype}', transform=ax.transAxes, ha=tha, va='top', fontsize=14, bbox=dict(boxstyle='round', facecolor='none', alpha=0))
         ax.set_xlabel('Frequency [nHz]', fontsize=12)
         ax.yaxis.set_major_locator(MaxTwoDecimalAutoLocator())
         ax.minorticks_on()
@@ -111,7 +113,8 @@ for I, group in enumerate(groups):
         ax.tick_params(axis='both', which='major', length=7)
         ax.tick_params(axis='both', which='minor', length=4)
         if axi==0:
-            ax.set_ylabel('Power [m$^2$s$^{-2}$nHz$^{-1}$]', fontsize=12)
+            unit = 'm$^2$s$^{-2}$nHz$^{-1}$' if pscale == 1 else '$10^{-2}$ m$^2$s$^{-2}$nHz$^{-1}$'
+            ax.set_ylabel(f'Power [{unit}]', fontsize=12)
         if gamma < 10:
             ax.set_xlim(-300, 100)
         else:
@@ -122,7 +125,7 @@ for I, group in enumerate(groups):
             ax.set_xlim(-550, 50)
         if i>=12:
             ax.set_xlim(-450, 150)
-        ax.set_ylim(0, p[freq_fit].max()*1.1)
+        ax.set_ylim(0, p[freq_fit].max()*1.1*pscale)
 
         ### labels
         # style4 = ax.axvline(np.nan, color='magenta', linestyle='--', linewidth=1)
