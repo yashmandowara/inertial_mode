@@ -83,9 +83,9 @@ Needed if `EF_DIR` does not already hold `k_1.npz` … `k_16.npz`. Before runnin
   The `fig3`–`fig8` panel grids assume 16 files in `EF_DIR`.
 - **Workflow stage 3 reads [`GLOBAL_HS_FITS`](data.md#external-inputs-owned-by-other-people)**
   ([`modes_smoothing_and_errors.py:10`](../scripts/paper/modes_smoothing_and_errors.py#L10)),
-  which is in another user's directory. If workflow stage 3 fails on a fresh machine,
-  check that path first. Do not substitute `GLOBAL_HS_FITS_2024`: it covers a
-  different time span, and the published figures used `GLOBAL_HS_FITS`.
+  a copy in `DATA_ROOT/dwn/files_from_zc`. If workflow stage 3 fails on a fresh machine,
+  check that path first. The published figures used this inversion, which ends
+  2025-09-14; do not substitute a version with a different time span.
 
 ```bash
 python scripts/paper/modes_extraction.py                     # -> SFF_DIR, one .npz per mode

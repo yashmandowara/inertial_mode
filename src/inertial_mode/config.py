@@ -23,9 +23,9 @@ __all__ = [
     'LEKSHMI_RDA_FOLDER', 'GONG_MAPS_FOLDER', 'GONG_LVL2_FOLDER',
     'FIG_DIR', 'SFF_DIR', 'EF_DIR', 'EF_DIR_V1', 'SFF_UNSYM_DIR',
     'DIR_2025_05', 'DIR_2025_06',
-    'GLOBAL_HS_FITS', 'GLOBAL_HS_FITS_2024', 'ACTIVITY_RANGE_JSON', 'DWN_DATA_FOLDER',
+    'GLOBAL_HS_FITS', 'ACTIVITY_RANGE_JSON', 'DWN_DATA_FOLDER',
     'EIGENMODE_ROOT', 'EIGENMODE_RZ_FINAL', 'TORSIONAL_RZ_ROOT',
-    'ZHICHAO_CODES', 'EXT_DATA_FOLDER',
+    'EXT_DATA_FOLDER',
 ]
 
 # --- roots -------------------------------------------------------------------
@@ -70,19 +70,14 @@ DIR_2025_05 = f'{OUTPUT_ROOT}/2025_05'
 # --- downloaded auxiliary data ------------------------------------------------
 DWN_DATA_FOLDER = f'{DATA_ROOT}/dwn/data'
 ACTIVITY_RANGE_JSON = f'{DATA_ROOT}/dwn/files_from_zc/activity-range.json'
+# Global-helioseismology differential-rotation inversion, 2010-04-30 to 2025-09-14
+GLOBAL_HS_FITS = (f'{DATA_ROOT}/dwn/files_from_zc/'
+                  'hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits')
 
 # --- External inputs owned by other people -----------------------------------
 # These live outside DATA_ROOT and are the most fragile paths in the repo: they
 # are other users' directories and can move or disappear without warning. If a
 # script fails on one of these, that is the first thing to check.
-ZHICHAO_CODES = '/data/seismo/zhichao/codes'
-# Global helioseismology differential-rotation inversions. Two vintages are in
-# use; they cover different time spans, so they are NOT interchangeable.
-GLOBAL_HS_FITS = (f'{ZHICHAO_CODES}/proj_drot/dwnld-globalhs/output/'
-                  'hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits')
-GLOBAL_HS_FITS_2024 = (f'{ZHICHAO_CODES}/proj_drot/dwnld-globalhs/output/'
-                       'hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2024.02.16.fits')
-
 EIGENMODE_ROOT = '/scratch/seismo/mukhopadhyay/Eigenmodes'
 EIGENMODE_RZ_FINAL = f'{EIGENMODE_ROOT}/magnetic/RZ_final_nu_top_7e12'
 TORSIONAL_RZ_ROOT = f'{EIGENMODE_ROOT}/rotation/Torsional_oscillations_RZ'

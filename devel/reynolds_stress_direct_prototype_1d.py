@@ -9,6 +9,7 @@ from inertial_mode.pipeline_v2 import (calculate_frequency,
 from inertial_mode.legendre_projection import project_onto_legendre
 import matplotlib.pyplot as plt
 from astropy.io import fits
+from inertial_mode.config import GLOBAL_HS_FITS
 from scipy.interpolate import RegularGridInterpolator, CubicSpline
 import json
 plt.rcParams['font.size'] = 14
@@ -138,7 +139,7 @@ with open('/scratch/seismo/mandowara/dwn/files_from_zc/activity-range.json') as 
     act_range = json.load(f)
 list(act_range['upper'])
 
-infile = '/data/seismo/zhichao/codes/proj_drot/dwnld-globalhs/output/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2024.02.16.fits'
+infile = GLOBAL_HS_FITS
 hdus = fits.open(infile)
 om = np.nanmean(hdus['rot_nHz'].data,axis=0)  # one hemisphere [nHz], dimensions: [t,r,lat]
 err = np.nanmean(hdus['err'].data, axis=0)

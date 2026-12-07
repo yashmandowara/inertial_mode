@@ -166,14 +166,13 @@ How these are produced, workflow stage by workflow stage: [paper_figures.md](pap
 
 ## External inputs owned by other people
 
-All but `ACTIVITY_RANGE_JSON` are absolute paths outside `DATA_ROOT`, and
+All but `ACTIVITY_RANGE_JSON` and `GLOBAL_HS_FITS` are absolute paths outside `DATA_ROOT`, and
 most point into other users' areas, where they can move without notice. If a
 script fails on a missing file, check these first:
 
 | constant | owner | what it is |
 |---|---|---|
-| `GLOBAL_HS_FITS` | zhichao | global-helioseismology rotation inversion, 2010-04-30 → 2025-09-14 |
-| `GLOBAL_HS_FITS_2024` | zhichao | the same product ending 2024-02-16. **Not interchangeable** — different time span |
+| `GLOBAL_HS_FITS` | — | global-helioseismology rotation inversion, 2010-04-30 → 2025-09-14 (copy in `DATA_ROOT/dwn/files_from_zc`) |
 | `ACTIVITY_RANGE_JSON` | — | activity-cycle date ranges used to split active/quiet epochs |
 | `EIGENMODE_ROOT`, `EIGENMODE_RZ_FINAL`, `TORSIONAL_RZ_ROOT` | mukhopadhyay | theoretical eigenmode and torsional-oscillation models |
 | `EXT_DATA_FOLDER` | — | sunspot number (`SN_m_tot_V2.0.csv`) and butterfly diagram (`bfly_smoothed.npz`) |

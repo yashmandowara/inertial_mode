@@ -6,6 +6,7 @@ import json
 import numpy as np
 import matplotlib.pyplot as plt
 from astropy.io import fits
+from inertial_mode.config import GLOBAL_HS_FITS
 from scipy.interpolate import RegularGridInterpolator
 from scipy.interpolate import interp1d
 
@@ -192,7 +193,7 @@ nu0 = [-86.88, -88.47, -172.38, -224.66, -153.64, -264.94, -207.38, -172.42, -13
 
 # %%
 ## high res diffrot profile for critical latitude
-infile = '/data/seismo/zhichao/codes/proj_drot/dwnld-globalhs/output/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2024.02.16.fits'
+infile = GLOBAL_HS_FITS
 hdus = fits.open(infile)
 om = np.nanmean(hdus['rot_nHz'].data,axis=0)  # one hemisphere [nHz], dimensions: [t,r,lat]
 err = np.nanmean(hdus['err'].data, axis=0)
