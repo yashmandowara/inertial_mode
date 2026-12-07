@@ -175,7 +175,7 @@ ax[2].set_ylabel(r'$\max||\mathbf{v}||$ (m/s)')
 ax[2].set_xticks(np.arange(1,14,1))
 ax[2].set_ylim(0,12)
 
-legends = ['ER symmetric $\\zeta_r$', 'HL symmetric $\\zeta_r$', 'HL anti-symmetric $\\zeta_r$']
+legends = ['ER symmetric $\\zeta_r$', 'HL symmetric $\\zeta_r$', 'HL antisymmetric $\\zeta_r$']
 handles = [
     Line2D([0], [0], color='r', marker='.', markerfacecolor='r', linestyle='None', markersize=20),
     Line2D([0], [0], color='white', marker='.', markerfacecolor='b', linestyle='none', markersize=20),
