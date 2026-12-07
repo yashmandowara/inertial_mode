@@ -1,6 +1,6 @@
 # %%
 import numpy as np
-from inertial_mode.config import EF_DIR, EF_DIR_V1
+from inertial_mode.config import EF_DIR
 from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
                                        calculate_frequency,
                                        expand_grid_all_lats, read_flowmaps)
@@ -261,7 +261,7 @@ def plot_sphere_1(vort, lat, lon, m, nu, lat_val, _vm=1e-8, save=False):
 # RS, RS_err = [], []
 fig, ax = plt.subplots(ncols=4, nrows=1, figsize=(15,4), sharex=True)
 for k,_vm,j in zip([1,3,6,11], [8,4,1.5,2], range(4)):
-    ffiles = f'{EF_DIR_V1}/k_{k}.npz'
+    ffiles = f'{EF_DIR}/k_{k}.npz'
     data = np.load(ffiles)
     crit_lat = data['crit_lat']
     lat = data['lat']

@@ -20,6 +20,12 @@ The exceptions are most of the
 [external inputs](#external-inputs-owned-by-other-people) at the bottom of this
 page, which are absolute paths.
 
+On a new machine, start from
+[`config_example.py`](../src/inertial_mode/config_example.py) instead: a
+simple template with the same names, where every input lives under
+`DATA_ROOT` and every output under `OUTPUT_ROOT`. Copy it over `config.py` and
+set the two roots.
+
 ---
 
 ## Flow-map datasets (`map_ID`)
@@ -157,7 +163,6 @@ directories, kept so existing output is still found.
 |---|---|
 | `SFF_DIR` | raw extracted eigenfunctions, one `.npz` per (dataset, m, component, ν₀) |
 | `EF_DIR` | smoothed eigenfunctions, `k_<m>.npz` — what most plotting scripts read |
-| `EF_DIR_V1` | an earlier version of the above |
 | `SFF_UNSYM_DIR` | eigenfunctions extracted without the symmetry decomposition |
 | `OUTPUT_ROOT/eigenfunctions_general` | output of [`single_mode_extraction.py`](../scripts/general/single_mode_extraction.py): raw and smoothed u_φ, u_θ, divergence and vorticity eigenfunctions, one `.npz` per (dataset, m, comp, ν₀, time span); the key list is in the script's docstring |
 | `FIG_DIR` | where nearly every `savefig` lands |
