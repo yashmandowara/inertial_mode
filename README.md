@@ -68,21 +68,21 @@ flowchart LR
   <td><a href="scripts/general/power_spectra.py"><code>scripts/general/power_spectra.py</code></a></td>
   <td>flow maps</td>
   <td><code>FIG_DIR/power_spectra</code></td>
-  <td><a href="docs/scripts.md#general--general-tools">docs/scripts.md</a></td>
+  <td><a href="docs/general.md">docs/general.md</a></td>
 </tr>
 <tr>
   <td>One mode: extract + smooth</td>
   <td><a href="scripts/general/single_mode_extraction.py"><code>scripts/general/single_mode_extraction.py</code></a></td>
   <td>flow maps</td>
   <td><code>OUTPUT_ROOT/eigenfunctions_general</code></td>
-  <td><a href="docs/scripts.md#general--general-tools">docs/scripts.md</a></td>
+  <td><a href="docs/general.md">docs/general.md</a></td>
 </tr>
 <tr>
   <td>Sphere plots</td>
   <td><a href="scripts/general/single_mode_sphere_maps.py"><code>scripts/general/single_mode_sphere_maps.py</code></a></td>
   <td><code>eigenfunctions_general</code></td>
   <td><code>FIG_DIR/eigenfunctions_sphere</code></td>
-  <td><a href="docs/scripts.md#general--general-tools">docs/scripts.md</a></td>
+  <td><a href="docs/general.md">docs/general.md</a></td>
 </tr>
 <tr>
   <td rowspan="3"><b>Paper</b></td>
@@ -245,6 +245,7 @@ docs/                     documentation
   data.md                   paths, datasets, building them, array shapes and units
   paper_figures.md          from flow maps to each paper figure
   scripts.md                every script and what it produces
+  general.md                the scripts/general/ tools (power spectra, mode extraction, TOML runs)
   devel.md                  the scratch scripts in devel/
   todo.md                   open items
 ```

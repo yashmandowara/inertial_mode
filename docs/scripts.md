@@ -14,7 +14,7 @@ under `conference/`.
 | [`paper/`](#paper--the-paper-workflow) | the workflow behind the paper figures |
 | [`thesis/`](#thesis) | thesis figures |
 | [`conference/`](#conference--talks-meetings-outreach) | talks, meetings and outreach |
-| [`general/`](#general--general-tools) | general tools: power spectra, single-mode extraction and plotting |
+| [`general/`](#general--general-tools) | general tools: power spectra, single- and multi-mode extraction, plotting ([general.md](general.md)) |
 | [`others/`](#others) | variants, synthetic-data checks and other analyses |
 
 ---
@@ -61,13 +61,10 @@ and which line writes each figure.
 
 ## `general/` — general tools
 
-The place to start if you want a mode that is not in the paper.
-
-| Script | What it does |
-|---|---|
-| [`single_mode_extraction.py`](../scripts/general/single_mode_extraction.py) | **Start here.** Extraction and smoothing of one mode, chosen by (m, comp, frequency), with an optional Lorentzian fit, over the full series or a chosen `TIME_RANGE`. Saves the u_φ, u_θ, divergence and vorticity eigenfunctions, all projected onto one SVD time dependence → `OUTPUT_ROOT/eigenfunctions_general`. The docstring explains the `comp` keyword. See the [README quickstart](../README.md#3-extract-a-mode). |
-| [`power_spectra.py`](../scripts/general/power_spectra.py) | Latitude–frequency and frequency–m power spectra of u_φ, u_θ, vorticity and divergence, used to choose the latitude band and fit range before extracting a mode → `FIG_DIR/power_spectra`. |
-| [`single_mode_sphere_maps.py`](../scripts/general/single_mode_sphere_maps.py) | Orthographic (cartopy) maps of the four eigenfunctions saved by `single_mode_extraction.py`: u_φ, u_θ, horizontal divergence and radial vorticity, with the flow as streamlines; north, equatorial and south views, with the critical latitudes marked. Raw or smoothed eigenfunction → `FIG_DIR/eigenfunctions_sphere`. |
+The place to start if you want a mode that is not in the paper: power spectra,
+single- and multi-mode extraction (one mode by `comp`, or many modes and sliding
+time windows from a TOML file) and sphere maps. Documented in
+[general.md](general.md).
 
 ## `others/`
 
