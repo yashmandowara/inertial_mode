@@ -34,3 +34,6 @@ scripts/general/eigenfunction_for_others.py
 # scripts/paper/reynolds_stress_modes_vs_fluc.py; kept on disk but not versioned.
 scripts/others/torsional_oscillations.py
 scripts/others/torsional_oscillations_streamlined_GH.py
+
+# Local Claude Code instructions, not versioned.
+CLAUDE.md
