@@ -278,7 +278,7 @@ pip install -e '.[test]'
 pytest
 ```
 
-The tests in [`tests/`](tests) need no data. Scripts named `Test_*.py` in
+The tests in [`tests/`](tests) need no data. Scripts named `synthetic_check_*.py` in
 `scripts/others/` are **not** unit tests: they check the algorithms on synthetic
 data and need the flow maps (see [docs/scripts.md](docs/scripts.md#others)).
 
