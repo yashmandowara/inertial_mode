@@ -62,8 +62,8 @@ and which line writes each figure.
 ## `general/` — general tools
 
 The place to start if you want a mode that is not in the paper: power spectra,
-single- and multi-mode extraction (one mode by `comp`, or many modes and sliding
-time windows from a TOML file) and sphere maps. Documented in
+single- and multi-mode extraction (one mode by `comp`, or many modes from a TOML
+file) and sphere maps. Documented in
 [general.md](general.md).
 
 ## `others/`
