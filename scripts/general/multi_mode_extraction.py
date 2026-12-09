@@ -19,8 +19,9 @@ modes and of the time span [time_start, time_end]. For every mode:
    `window_measurement_range_nhz` (as `pwcf_calc` of Lekshmi et al. 2026):
        nu_w = sum(P nu) / sum(P),   E_w = max(sum(P - B) dnu, 0)
    with B the reference background.
-3. The SVD filter is nu_w +- filter_halfwidth_linewidths * Gamma,
-   Gamma = `reference_linewidth_nhz` if given, else the fitted gamma_ref.
+3. The SVD filter (the frequency bins the SVD and the projections use) is
+   `filter_range_nhz` if the mode sets it, else
+       nu_w +- filter_halfwidth_linewidths * gamma_ref.
 4. Extraction and smoothing as in single_mode_extraction.py; one .npz per mode.
 
 `--check` runs steps 1-2 and writes the figures, so the ranges can be checked
@@ -42,13 +43,13 @@ time_end   = 2017.0                 # optional (end of the data); maps with time
 
 [extraction]                    # optional, defaults shown
 svd_fields = "vel"                  # "vel" (u_phi, u_theta) or "vortdiv" (divergence, vorticity)
-symmetrize = true
-ac_type = "old2"
-lmmax = 30
-filter_halfwidth_linewidths = 2.0
-l_cutoff = 25
+symmetrize = true                   # (anti)symmetrise about the equator before the FFT
+ac_type = "old2"                    # amplitude correction for data gaps: new | old | old2 | none
+lmmax = 30                          # l, m limit of the SHT for vorticity, divergence; m <= lmmax
+filter_halfwidth_linewidths = 2.0   # SVD filter half-width in units of gamma_ref (modes without filter_range_nhz)
+l_cutoff = 25                       # highest l of the Legendre smoothing
 n_samples = 1000                    # MC samples for the smoothing error bars
-lat_valid_deg = 85.0
+lat_valid_deg = 85.0                # smoothed eigenfunctions are zeroed beyond this |lat|
 n_mc_fit = 1000                     # MC realisations for the reference-fit errors (0 = off)
 
 [<family>]                      # any other table: a mode family, e.g. highlat_sym, rossby
@@ -60,11 +61,12 @@ svd_latitude_range_deg = [-80, 80]  # signed, inclusive; latitudes the SVD is do
 
 [<family>.m<m>]                 # one table per mode, e.g. highlat_sym.m1; further modes of the
                                 # same m take a letter suffix: m4b, m4c (label in file names)
-fit_range_nhz = [-190, 110]
-window_measurement_range_nhz = [-118, -56]
-reference_linewidth_nhz = 4.8       # optional, FWHM
-component = "theta"                 # optional: component, latitude_band_deg and
-latitude_band_deg = [67.5, 67.5]    #   svd_latitude_range_deg may be set per mode instead
+component = "theta"                 # component, latitude_band_deg and svd_latitude_range_deg
+latitude_band_deg = [67.5, 67.5]    #   may be set here instead of (or overriding) the family
+fit_range_nhz = [-190, 110]         # required: range of the Lorentzian fit to the whole series
+window_measurement_range_nhz = [-118, -56]   # required: range of nu_w (power-weighted, time span)
+filter_range_nhz = [-100, -70]      # optional: SVD filter set by hand, used as given;
+                                    #   default nu_w +- filter_halfwidth_linewidths * gamma_ref
 
 symmetry is set per family. component, latitude_band_deg and svd_latitude_range_deg are set in
 the family, in the mode table (which wins), or both; every mode needs all three. The parity of the
@@ -78,8 +80,10 @@ Output
     <id>_<family>_<label>_t<start>-<end>.npz   label = table name, e.g. m4b; <start>-<end> = the
                                       first and last map used. Keys as in single_mode_extraction.py
                                       plus nu_w, power_w, spec_w, freq_w, time_span, label, the
-                                      reference fit (nu_ref, gamma_ref, ..., freq_ref, spec_ref) and
-                                      the other velocity component (*_alt, see below)
+                                      reference fit (nu_ref, gamma_ref, ..., freq_ref, spec_ref),
+                                      the SVD filter (freq_filt, freq_bins, filter_from_toml) and
+                                      the other velocity component (*_alt, see below). nu0 = nu_w,
+                                      gamma = gamma_ref
 <figure_dir>/<id>_<family>_<label>_reference.png   whole series, 2x4: 1D spectra and fits (top),
                                       latitude-frequency power at this m with the averaging
                                       latitudes and the SVD filter (bottom, colour scale set by
@@ -138,7 +142,7 @@ MODE_NAME = re.compile(r'm(\d+)([a-z]*)')   # m4, m4b, ...
 SHARED_KEYS = {'component', 'latitude_band_deg', 'svd_latitude_range_deg'}   # family default, mode override
 FAMILY_KEYS = {'symmetry'} | SHARED_KEYS
 MODE_KEYS = {'fit_range_nhz': None, 'window_measurement_range_nhz': None,
-             'reference_linewidth_nhz': None}
+             'filter_range_nhz': None}
 
 COMPONENTS = {'phi': 'p', 'theta': 't', 'vorticity': 'v', 'divergence': 'd'}
 SYMMETRIES = {'symmetric': '+', 'antisymmetric': '-'}
@@ -254,6 +258,9 @@ def load_config(path):
             if not (mm and int(mm[1]) > 0):
                 raise ValueError(f'{mw}: sub-tables must be named m<m> with m >= 1, optionally '
                                  'followed by lowercase letters for further modes of that m (m4b)')
+            if 'reference_linewidth_nhz' in mtab:
+                raise ValueError(f'{mw}: reference_linewidth_nhz was removed; give the SVD filter '
+                                 'by hand with filter_range_nhz = [lo, hi] instead')
             unknown = set(mtab) - set(MODE_KEYS) - SHARED_KEYS
             if unknown:
                 raise ValueError(f'{mw}: unknown keys {sorted(unknown)}; '
@@ -269,9 +276,7 @@ def load_config(path):
             for k in ('fit_range_nhz', 'window_measurement_range_nhz'):
                 if k not in mtab:
                     raise ValueError(f'{mw}: missing key {k}')
-            lw = mtab.get('reference_linewidth_nhz')
-            if lw is not None and lw <= 0:
-                raise ValueError(f'{mw}: reference_linewidth_nhz must be > 0')
+            fr = mtab.get('filter_range_nhz')
             modes.append(dict(
                 family=fam, m=int(mm[1]), label=mname, name=f'{fam}.{mname}',
                 qty=qty, fsym=fsym, symmetry=fkeys['symmetry'],
@@ -280,7 +285,7 @@ def load_config(path):
                 svd_lat=_range(sh['svd_latitude_range_deg'], 'svd_latitude_range_deg', mw),
                 fit_range=_range(mtab['fit_range_nhz'], 'fit_range_nhz', mw),
                 meas_range=_range(mtab['window_measurement_range_nhz'], 'window_measurement_range_nhz', mw),
-                ref_linewidth=None if lw is None else float(lw),
+                filter_range=None if fr is None else _range(fr, 'filter_range_nhz', mw),
                 text=mode_toml_text(text, cfg, fam, mname, where)))
     if not modes:
         raise ValueError(f'{where}: no modes to extract')
@@ -455,10 +460,7 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
             print(f'  WARNING: fit of {p_label(key, parity[key])} failed ({e})')
             fit_x = (np.nan,) * 4
         extra.append(dict(key=key, par=parity[key], P=P_x, p=p_x, fit=fit_x, role='figure only'))
-    gamma_filt = mode['ref_linewidth'] if mode['ref_linewidth'] is not None else gamma_ref
-    halfw = ext['filter_halfwidth_linewidths'] * gamma_filt
-    print(f'reference ({t[0]:.2f}-{t[-1]:.2f}): nu = {nu_ref:.2f} nHz, gamma = {gamma_ref:.2f} nHz'
-          + (f' (filter uses {gamma_filt:.2f} nHz from the TOML)' if mode['ref_linewidth'] is not None else ''))
+    print(f'reference ({t[0]:.2f}-{t[-1]:.2f}): nu = {nu_ref:.2f} nHz, gamma = {gamma_ref:.2f} nHz')
     print(f'  fit A = {A_ref:.3g}, B = {B_ref:.3g}; other component {alt_key} [{alt_par}]: '
           f'nu = {nu_alt:.2f} nHz, gamma = {gamma_alt:.2f} nHz, A = {A_alt:.3g}, B = {B_alt:.3g}')
     for c in extra:
@@ -498,10 +500,18 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     p_w, p_w_alt = span_power(qty_key, fsym_used), span_power(alt_key, alt_par)
     nu_w, power_w = power_weighted(freq_w, p_w, mode['meas_range'], B_ref)
     nu_w_alt, power_w_alt = power_weighted(freq_w, p_w_alt, mode['meas_range'], B_alt)
-    filt = [nu_w - halfw, nu_w + halfw]
+    filter_from_toml = mode['filter_range'] is not None
+    if filter_from_toml:
+        filt = list(mode['filter_range'])
+    else:
+        halfw = ext['filter_halfwidth_linewidths'] * gamma_ref
+        filt = [nu_w - halfw, nu_w + halfw]
     filt_idx = freq_filter(freq_w, filt)
     print(f'time span {ta:.2f}-{tb:.2f} ({nt_w} maps): nu_w = {nu_w:.2f} nHz, E = {power_w:.3g}, '
-          f'filter [{filt[0]:.1f}, {filt[1]:.1f}] nHz, {filt_idx.sum()} bins')
+          f'filter [{filt[0]:.1f}, {filt[1]:.1f}] nHz ' + ('(from the TOML)' if filter_from_toml else
+          f'(nu_w +- {ext["filter_halfwidth_linewidths"]:g} gamma_ref)') + f', {filt_idx.sum()} bins')
+    if filter_from_toml and not (filt[0] <= nu_w <= filt[1]):
+        print(f'  WARNING: nu_w lies outside filter_range_nhz {filt}')
     print(f'  other component {alt_key} [{alt_par}]: nu_w = {nu_w_alt:.2f} nHz, E = {power_w_alt:.3g}')
     print(f'  [time] time-span spectra: {_elapsed(t_step)}')
     t_step = time.perf_counter()
@@ -559,7 +569,7 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
         # time span and its frequency
         time_span=(t0, t1), t=t[sel], t_range=(ta, tb),
         freq_w=freq_w, spec_w=p_w, meas_range=mode['meas_range'], nu_w=nu_w, power_w=power_w,
-        nu0=nu_w, gamma=gamma_filt, freq_filt=filt, freq_bins=filt_idx,
+        nu0=nu_w, gamma=gamma_ref, freq_filt=filt, freq_bins=filt_idx, filter_from_toml=filter_from_toml,
         crit_lat=crit_lat, crit_lat_surf=crit_lat_surf,
         # reference fit (whole series)
         nu_ref=nu_ref, gamma_ref=gamma_ref, A_ref=A_ref, B_ref=B_ref, fit_range=mode['fit_range'],

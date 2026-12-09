@@ -2,66 +2,63 @@
 # Relative paths are relative to this file.
 
 [dataset]
-id = "hmi_rda_05_new_300"
+id = "hmi_rda_05_new_300"   # map_ID of the flow maps (see docs/data.md)
 output_dir = "/scratch/seismo/mandowara/imode_general/efs"
 figure_dir = "/scratch/seismo/mandowara/imode_general/figure"
-frame = "Carrington"
-# carrington_rotation_nhz = 456.1
-# depth_index = -1
+frame = "Carrington"        # the only frame read_flowmaps provides
+# carrington_rotation_nhz = 456   # frame rate, used only for the critical latitude
+# depth_index = -1                  # index into the radius grid (datasets with depth)
 
 [time]   # maps with time_start <= t < time_end; drop either key (or the table) for the data start/end
 time_start = 2010.0          # decimal years (HMI data: 2010.33-2025.54)
 time_end = 2027.0
 
-# [extraction]   # defaults
-# svd_fields = "vel"
-# symmetrize = true
-# ac_type = "old2"
-# lmmax = 30
-# filter_halfwidth_linewidths = 2.0
-# l_cutoff = 25
-# n_samples = 1000
-# lat_valid_deg = 85.0
-# n_mc_fit = 1000
+# [extraction]   # defaults; uncomment to change
+# svd_fields = "vel"                  # SVD on u_phi, u_theta ("vel") or divergence, vorticity ("vortdiv")
+# symmetrize = true                   # (anti)symmetrise about the equator before the FFT
+# ac_type = "old2"                    # amplitude correction for data gaps: new | old | old2 | none
+# lmmax = 30                          # l, m limit of the SHT for vorticity, divergence; modes need m <= lmmax
+# filter_halfwidth_linewidths = 2.0   # default SVD filter: nu_w +- this x gamma_ref
+# l_cutoff = 25                       # highest l of the Legendre smoothing
+# n_samples = 1000                    # MC samples for the smoothing error bars
+# lat_valid_deg = 85.0                # smoothed eigenfunctions are zeroed beyond this |lat|
+# n_mc_fit = 1000                     # MC realisations for the reference-fit errors (0 = off)
 
-# Frequency limits are in the Carrington frame. The reference fit (whole series)
-# and the measurement in the time span use separate ranges.
+# Family tables [<family>]:
+#   symmetry                 equatorial symmetry of the mode, "symmetric" or "antisymmetric" (family only)
+#   latitude_band_deg        [lo, hi], signed: grid latitudes averaged into the 1D spectrum
+#   svd_latitude_range_deg   [lo, hi], signed: latitudes the SVD is done on
+#   (component, latitude_band_deg and svd_latitude_range_deg can be set in the family as defaults
+#    or in each mode table, which wins; here component is always set per mode)
+# Mode tables [<family>.m<m>], further modes of the same m: m<m>b, m<m>c, ...:
+#   component                     phi | theta | vorticity | divergence: the 1D target spectrum; its
+#                                 parity follows from the family symmetry
+#   fit_range_nhz                 required: Lorentzian fit to the whole series -> nu_ref, gamma_ref, A, B
+#   window_measurement_range_nhz  required: nu_w = power-weighted frequency of the time-span spectrum
+#   filter_range_nhz              optional: SVD filter set by hand, used as given; without it the
+#                                 filter is nu_w +- filter_halfwidth_linewidths x gamma_ref
+#   latitude_band_deg, svd_latitude_range_deg   optional overrides of the family values
+# All frequencies are in nHz, in the Carrington frame.
 #
-# Mode list: all 59 modes of Table A.1 of Gizon et al. (2021, A&A 652, L6), HMI ring-diagram
-# flows 2010-2020. The paper writes a mode as m (j, s): j = theta | phi is the component, s = + | -
-# its symmetrisation. A symmetric mode (symmetric radial vorticity) has u_theta^+ and u_phi^-, an
-# antisymmetric one u_theta^- and u_phi^+, so `symmetry` and `component` fix the parity.
-# Families are paper family x mode symmetry. Latitude bands of the 1D spectrum: Rossby modes
-# |lat| <= 30 and high-latitude modes 37.5-67.5 (the paper's bands); each critical-latitude mode
-# its own band, the Table A.1 latitude at max (multiples of 7.5 deg) +- 7.5 deg.
-# Each mode sets its own component (the family tables do not).
-# A second mode with the same family and m is m<m>b (m<m>c, ...).
-# Ranges (rule, not tuned): fit nu +- 40 nHz, measurement nu +- max(12 nHz, FWHM), each side cut
-# halfway to the nearest other Table A.1 mode in the same m, component and parity. Each end of the
-# fit range is then moved out to at least 3 listed linewidths from nu (the upper bound where the
-# paper gives only one), so a fit range can contain neighbouring modes.
-# reference_linewidth_nhz is set only where the paper fitted one; elsewhere the paper gives an upper
-# bound and the script uses the fitted gamma_ref.
-# Table A.1 notes: (d) Loeptien et al. 2018, (e) Lorentzian fit, (f) near Hathaway & Upton 2021,
-# (g) measured in the quiet Sun 2018-2020, (h) outside the activity range but not significant
-# in the quiet Sun.
+# Mode list: all 59 modes of Table A.1 of Gizon et al. (2021, A&A 652, L6)
+# filter_range_nhz is set, as an example, for three critical-latitude modes with close neighbours
+# (critlat_sym.m5b, m5c, critlat_anti.m6b): nu +- 2 x the Table A.1 linewidth bound, each side cut
+# halfway to the nearest Table A.1 mode of the same m.
 
 [highlat_sym]   # high-latitude modes, symmetric (u_theta^+, u_phi^-)
 symmetry = "symmetric"
 latitude_band_deg = [37.5, 67.5]
 svd_latitude_range_deg = [-80.0, 80.0]
 
-[highlat_sym.m1]   # u_phi^-, -86.3 nHz, >8 sigma_H, linewidth 7.8 +- 0.2 nHz, note (e,f)
+[highlat_sym.m1]   # u_phi^-, -86.3 nHz, >8 sigma_H, linewidth 7.8 +- 0.2 nHz
 component = "phi"
 fit_range_nhz = [-126, -62]
 window_measurement_range_nhz = [-98, -74]
-reference_linewidth_nhz = 7.8   # FWHM, Table A.1
 
-[highlat_sym.m2]   # u_phi^-, -151.1 nHz, >8 sigma_H, linewidth 30.6 +- 3.3 nHz, note (e,f)
+[highlat_sym.m2]   # u_phi^-, -151.1 nHz, >8 sigma_H, linewidth 30.6 +- 3.3 nHz
 component = "phi"
 fit_range_nhz = [-243, -59]
 window_measurement_range_nhz = [-182, -120]
-reference_linewidth_nhz = 30.6   # FWHM, Table A.1
 
 [highlat_sym.m4]   # u_theta^+, -294 nHz, 3.9 sigma_H, linewidth <12 nHz
 component = "theta"
@@ -83,16 +80,15 @@ component = "phi"
 fit_range_nhz = [-126, -50]
 window_measurement_range_nhz = [-98, -74]
 
-[highlat_anti.m2]   # u_phi^+, -171 nHz, >8 sigma_H, linewidth <12 nHz, note (f)
+[highlat_anti.m2]   # u_phi^+, -171 nHz, >8 sigma_H, linewidth <12 nHz
 component = "phi"
 fit_range_nhz = [-211, -131]
 window_measurement_range_nhz = [-183, -159]
 
-[highlat_anti.m3]   # u_phi^+, -224.7 nHz, >8 sigma_H, linewidth 9.7 +- 1.7 nHz, note (e,f)
+[highlat_anti.m3]   # u_phi^+, -224.7 nHz, >8 sigma_H, linewidth 9.7 +- 1.7 nHz
 component = "phi"
 fit_range_nhz = [-265, -186]
 window_measurement_range_nhz = [-237, -213]
-reference_linewidth_nhz = 9.7   # FWHM, Table A.1
 
 [highlat_anti.m5]   # u_theta^-, -343 nHz, 5.3 sigma_H, linewidth <12 nHz
 component = "theta"
@@ -109,44 +105,42 @@ symmetry = "symmetric"
 latitude_band_deg = [-30.0, 30.0]
 svd_latitude_range_deg = [-60.0, 60.0]
 
-[rossby.m3]   # u_theta^+, -269 nHz, >8 sigma_L, linewidth <24 nHz, note (d)
+[rossby.m3]   # u_theta^+, -269 nHz, >8 sigma_L, linewidth <24 nHz
 component = "theta"
 fit_range_nhz = [-341, -197]
 window_measurement_range_nhz = [-281, -257]
 
-[rossby.m4]   # u_theta^+, -208 nHz, 7.5 sigma_L, linewidth <37 nHz, note (d)
+[rossby.m4]   # u_theta^+, -208 nHz, 7.5 sigma_L, linewidth <37 nHz
 component = "theta"
 fit_range_nhz = [-319, -97]
 window_measurement_range_nhz = [-220, -196]
 
-[rossby.m5]   # u_theta^+, -171 nHz, >8 sigma_L, linewidth <12 nHz, note (d)
+[rossby.m5]   # u_theta^+, -171 nHz, >8 sigma_L, linewidth <12 nHz
 component = "theta"
 fit_range_nhz = [-211, -131]
 window_measurement_range_nhz = [-183, -159]
 
-[rossby.m6]   # u_theta^+, -147 nHz, 5.7 sigma_L, linewidth <24 nHz, note (d)
+[rossby.m6]   # u_theta^+, -147 nHz, 5.7 sigma_L, linewidth <24 nHz
 component = "theta"
 fit_range_nhz = [-219, -75]
 window_measurement_range_nhz = [-159, -135]
 
-[rossby.m7]   # u_theta^+, -130.7 nHz, >8 sigma_L, linewidth 9.9 +- 2.4 nHz, note (d,e)
+[rossby.m7]   # u_theta^+, -130.7 nHz, >8 sigma_L, linewidth 9.9 +- 2.4 nHz
 component = "theta"
 fit_range_nhz = [-171, -101]
 window_measurement_range_nhz = [-143, -119]
-reference_linewidth_nhz = 9.9   # FWHM, Table A.1
 
-[rossby.m8]   # u_theta^+, -110.9 nHz, >8 sigma_L, linewidth 10.6 +- 1.0 nHz, note (d,e)
+[rossby.m8]   # u_theta^+, -110.9 nHz, >8 sigma_L, linewidth 10.6 +- 1.0 nHz
 component = "theta"
 fit_range_nhz = [-151, -71]
 window_measurement_range_nhz = [-123, -99]
-reference_linewidth_nhz = 10.6   # FWHM, Table A.1
 
-[rossby.m9]   # u_theta^+, -122 nHz, >8 sigma_L, linewidth <12 nHz, note (d)
+[rossby.m9]   # u_theta^+, -122 nHz, >8 sigma_L, linewidth <12 nHz
 component = "theta"
 fit_range_nhz = [-162, -82]
 window_measurement_range_nhz = [-134, -110]
 
-[rossby.m10]   # u_theta^+, -110 nHz, >8 sigma_L, linewidth <24 nHz, note (d)
+[rossby.m10]   # u_theta^+, -110 nHz, >8 sigma_L, linewidth <24 nHz
 component = "theta"
 fit_range_nhz = [-182, -38]
 window_measurement_range_nhz = [-122, -98]
@@ -155,7 +149,7 @@ window_measurement_range_nhz = [-122, -98]
 symmetry = "symmetric"
 svd_latitude_range_deg = [-80.0, 80.0]
 
-[critlat_sym.m1]   # u_phi^-, -37 nHz, 7.1 sigma_M, lat max 37.5, linewidth <12 nHz, note (g)
+[critlat_sym.m1]   # u_phi^-, -37 nHz, 7.1 sigma_M, lat max 37.5, linewidth <12 nHz
 component = "phi"
 fit_range_nhz = [-73, -1]
 window_measurement_range_nhz = [-49, -25]
@@ -179,13 +173,13 @@ fit_range_nhz = [-96, 48]
 window_measurement_range_nhz = [-36, -12]
 latitude_band_deg = [15, 30]
 
-[critlat_sym.m2c]   # u_phi^-, 0 nHz, 7.2 sigma_L, lat max 7.5, linewidth <12 nHz, note (g)
+[critlat_sym.m2c]   # u_phi^-, 0 nHz, 7.2 sigma_L, lat max 7.5, linewidth <12 nHz
 component = "phi"
 fit_range_nhz = [-36, 40]
 window_measurement_range_nhz = [-12, 12]
 latitude_band_deg = [0, 15]
 
-[critlat_sym.m3]   # u_phi^-, -73 nHz, 3.0 sigma_M, lat max 30, linewidth <12 nHz, note (h)
+[critlat_sym.m3]   # u_phi^-, -73 nHz, 3.0 sigma_M, lat max 30, linewidth <12 nHz
 component = "phi"
 fit_range_nhz = [-113, -37]
 window_measurement_range_nhz = [-85, -61]
@@ -197,7 +191,7 @@ fit_range_nhz = [-109, 35]
 window_measurement_range_nhz = [-49, -25]
 latitude_band_deg = [15, 30]
 
-[critlat_sym.m3c]   # u_phi^-, 0 nHz, 6.6 sigma_L, lat max 15, linewidth <24 nHz, note (g)
+[critlat_sym.m3c]   # u_phi^-, 0 nHz, 6.6 sigma_L, lat max 15, linewidth <24 nHz
 component = "phi"
 fit_range_nhz = [-72, 72]
 window_measurement_range_nhz = [-12, 12]
@@ -231,12 +225,14 @@ latitude_band_deg = [52.5, 67.5]
 component = "phi"
 fit_range_nhz = [-366, -222]
 window_measurement_range_nhz = [-306, -282]
+filter_range_nhz = [-312, -270]   # by hand: keeps the filter clear of the neighbours
 latitude_band_deg = [45, 60]
 
 [critlat_sym.m5c]   # u_phi^-, -245 nHz, 5.7 sigma_H, lat max 45, linewidth <12 nHz
 component = "phi"
 fit_range_nhz = [-281, -205]
 window_measurement_range_nhz = [-257, -233]
+filter_range_nhz = [-269, -221]   # by hand: keeps the filter clear of the neighbours --> better one for later [-260, -230]
 latitude_band_deg = [37.5, 52.5]
 
 [critlat_sym.m5d]   # u_theta^+, -86 nHz, 4.0 sigma_M, lat max 37.5, linewidth <12 nHz
@@ -245,13 +241,13 @@ fit_range_nhz = [-126, -46]
 window_measurement_range_nhz = [-98, -74]
 latitude_band_deg = [30, 45]
 
-[critlat_sym.m6]   # u_phi^-, -245 nHz, 2.7 sigma_H, lat max 45, linewidth <12 nHz, note (h)
+[critlat_sym.m6]   # u_phi^-, -245 nHz, 2.7 sigma_H, lat max 45, linewidth <12 nHz
 component = "phi"
 fit_range_nhz = [-285, -205]
 window_measurement_range_nhz = [-257, -233]
 latitude_band_deg = [37.5, 52.5]
 
-[critlat_sym.m6b]   # u_phi^-, 37 nHz, 2.5 sigma_L, lat max 7.5, linewidth <12 nHz, note (g)
+[critlat_sym.m6b]   # u_phi^-, 37 nHz, 2.5 sigma_L, lat max 7.5, linewidth <12 nHz
 component = "phi"
 fit_range_nhz = [-3, 77]
 window_measurement_range_nhz = [25, 49]
@@ -285,7 +281,7 @@ latitude_band_deg = [37.5, 52.5]
 symmetry = "antisymmetric"
 svd_latitude_range_deg = [-80.0, 80.0]
 
-[critlat_anti.m1]   # u_phi^+, -37 nHz, >8 sigma_M, lat max 37.5, linewidth <24 nHz, note (g)
+[critlat_anti.m1]   # u_phi^+, -37 nHz, >8 sigma_M, lat max 37.5, linewidth <24 nHz
 component = "phi"
 fit_range_nhz = [-109, 35]
 window_measurement_range_nhz = [-49, -25]
@@ -333,7 +329,7 @@ fit_range_nhz = [-150, -70]
 window_measurement_range_nhz = [-122, -98]
 latitude_band_deg = [30, 45]
 
-[critlat_anti.m4c]   # u_phi^+, -12 nHz, 4.3 sigma_L, lat max 15, linewidth <12 nHz, note (g)
+[critlat_anti.m4c]   # u_phi^+, -12 nHz, 4.3 sigma_L, lat max 15, linewidth <12 nHz
 component = "phi"
 fit_range_nhz = [-52, 24]
 window_measurement_range_nhz = [-24, 0]
@@ -345,13 +341,13 @@ fit_range_nhz = [-48, 96]
 window_measurement_range_nhz = [12, 36]
 latitude_band_deg = [-7.5, 7.5]
 
-[critlat_anti.m5]   # u_phi^+, -135 nHz, 3.7 sigma_M, lat max 37.5, linewidth <24 nHz, note (h)
+[critlat_anti.m5]   # u_phi^+, -135 nHz, 3.7 sigma_M, lat max 37.5, linewidth <24 nHz
 component = "phi"
 fit_range_nhz = [-207, -63]
 window_measurement_range_nhz = [-147, -123]
 latitude_band_deg = [30, 45]
 
-[critlat_anti.m5b]   # u_phi^+, -24 nHz, 3.5 sigma_L, lat max 15, linewidth <24 nHz, note (g)
+[critlat_anti.m5b]   # u_phi^+, -24 nHz, 3.5 sigma_L, lat max 15, linewidth <24 nHz
 component = "phi"
 fit_range_nhz = [-96, 48]
 window_measurement_range_nhz = [-36, -12]
@@ -363,7 +359,7 @@ fit_range_nhz = [-35, 109]
 window_measurement_range_nhz = [25, 49]
 latitude_band_deg = [7.5, 22.5]
 
-[critlat_anti.m6]   # u_theta^-, -343 nHz, 2.1 sigma_H, lat max 60, linewidth <12 nHz, note (h)
+[critlat_anti.m6]   # u_theta^-, -343 nHz, 2.1 sigma_H, lat max 60, linewidth <12 nHz
 component = "theta"
 fit_range_nhz = [-383, -303]
 window_measurement_range_nhz = [-355, -331]
@@ -373,6 +369,7 @@ latitude_band_deg = [52.5, 67.5]
 component = "phi"
 fit_range_nhz = [-346, -266]
 window_measurement_range_nhz = [-318, -294]
+filter_range_nhz = [-324, -282]   # by hand: keeps the filter clear of the neighbours
 latitude_band_deg = [52.5, 67.5]
 
 [critlat_anti.m6c]   # u_theta^-, -61 nHz, 2.0 sigma_M, lat max 30, linewidth <12 nHz
@@ -387,7 +384,7 @@ fit_range_nhz = [-64, 16]
 window_measurement_range_nhz = [-36, -12]
 latitude_band_deg = [7.5, 22.5]
 
-[critlat_anti.m7]   # u_theta^-, -196 nHz, 2.4 sigma_H, lat max 45, linewidth <24 nHz, note (g)
+[critlat_anti.m7]   # u_theta^-, -196 nHz, 2.4 sigma_H, lat max 45, linewidth <24 nHz
 component = "theta"
 fit_range_nhz = [-268, -124]
 window_measurement_range_nhz = [-208, -184]
@@ -410,4 +407,3 @@ component = "theta"
 fit_range_nhz = [-89, -9]
 window_measurement_range_nhz = [-61, -37]
 latitude_band_deg = [15, 30]
-

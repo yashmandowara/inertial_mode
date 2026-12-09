@@ -134,12 +134,30 @@ The docstring has the full key list with defaults. In short:
 | `[time]` | optional: `time_start`, `time_end` (decimal years); the maps with `time_start` ≤ t < `time_end`. A missing key (or table) means the start (end) of the data |
 | `[extraction]` | optional: `svd_fields`, `symmetrize`, `ac_type`, `lmmax`, `filter_halfwidth_linewidths`, `l_cutoff`, `n_samples`, `lat_valid_deg`, `n_mc_fit` |
 | `[<family>]` | any other table is a mode family: `symmetry` (`"symmetric"` / `"antisymmetric"`), and defaults for `component`, `latitude_band_deg`, `svd_latitude_range_deg` |
-| `[<family>.m<m>]` | one mode: `fit_range_nhz`, `window_measurement_range_nhz`, optional `reference_linewidth_nhz`, and overrides of the family defaults. Further modes of the same m: `m4b`, `m4c`, ... |
+| `[<family>.m<m>]` | one mode: `component`, `fit_range_nhz`, `window_measurement_range_nhz`, optional `filter_range_nhz`, and overrides of the family defaults. Further modes of the same m: `m4b`, `m4c`, ... |
 
 Instead of `comp`, a mode is given by `symmetry` (of the mode, per family),
 `component` (`phi`, `theta`, `vorticity`, `divergence`) and the latitude band;
 the parity of the target spectrum follows from the two. Relative paths are
 relative to the TOML file. A family without mode tables is skipped.
+
+The keys of a mode table:
+
+| Key | | Meaning |
+|---|---|---|
+| `component` | required (here or in the family) | `phi`, `theta`, `vorticity` or `divergence`: the 1D target spectrum. Its parity follows from the family `symmetry` (a symmetric mode has u_θ⁺, u_φ⁻, ζ⁺, δ⁻) |
+| `fit_range_nhz` | required | `[lo, hi]`: range of the Lorentzian fit to the whole-series target spectrum → ν_ref, Γ_ref, A, B |
+| `window_measurement_range_nhz` | required | `[lo, hi]`: range in which ν_w, the power-weighted frequency of the time-span spectrum, is measured |
+| `filter_range_nhz` | optional | `[lo, hi]`: the SVD filter, used as given. Without it the filter is ν_w ± `filter_halfwidth_linewidths` × Γ_ref |
+| `latitude_band_deg` | required (here or in the family) | `[lo, hi]`, signed: grid latitudes averaged into the 1D spectrum |
+| `svd_latitude_range_deg` | required (here or in the family) | `[lo, hi]`, signed: latitudes the SVD is done on |
+
+All frequencies are in nHz, in the Carrington frame. Set `filter_range_nhz` when
+the fitted Γ_ref is poor or the default filter would reach a neighbouring mode;
+the example TOML does this for `critlat_sym.m5b`, `critlat_sym.m5c` and
+`critlat_anti.m6b`. A hand-set filter does not follow ν_w, so the script warns if
+ν_w falls outside it. (`reference_linewidth_nhz`, which set Γ for the filter, was
+removed; a TOML that still has it stops with a message.)
 
 ### What it does for each mode
 
@@ -148,8 +166,8 @@ relative to the TOML file. A family without mode tables is skipped.
 2. **Frequency in the time span.** The power-weighted frequency of the time-span
    spectrum in `window_measurement_range_nhz`: ν_w = Σ P ν / Σ P, with power above the
    reference background E_w = max(Σ (P − B) Δν, 0).
-3. **Filter.** The SVD filter is ν_w ± `filter_halfwidth_linewidths`
-   × Γ, with Γ = `reference_linewidth_nhz` if given, else Γ_ref.
+3. **Filter.** The SVD filter is `filter_range_nhz` if the mode sets it, else
+   ν_w ± `filter_halfwidth_linewidths` × Γ_ref.
 4. **Extraction and smoothing** as in `single_mode_extraction.py`; one `.npz` per
    mode.
 
@@ -185,7 +203,9 @@ following modes.
 
 The `.npz` has the keys of `single_mode_extraction.py` plus `nu_w`, `power_w`,
 `spec_w`, `freq_w`, `time_span`, `label` and the reference fit (`nu_ref`,
-`gamma_ref`, their errors, `freq_ref`, `spec_ref`), and the same for the other
+`gamma_ref`, their errors, `freq_ref`, `spec_ref`), the SVD filter (`freq_filt`,
+`freq_bins`, and `filter_from_toml`, true if it came from `filter_range_nhz`;
+`nu0` = ν_w, `gamma` = Γ_ref), and the same for the other
 velocity component: `component_alt`, `spec_ref_alt`, `nu_ref_alt`, `gamma_ref_alt`,
 `A_ref_alt`, `B_ref_alt`, `spec_w_alt`, `nu_w_alt`, `power_w_alt`. It also stores the git commit
 (`git_commit`) and, in `config_toml`, the part of the TOML that concerns its
