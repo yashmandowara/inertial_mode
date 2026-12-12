@@ -11,7 +11,7 @@ full reference for its settings; this page shows how the scripts fit together.
 | [`power_spectra.py`](#power_spectrapy) | latitude–frequency and frequency–m power spectra, to choose a mode's band and frequency range |
 | [`single_mode_extraction.py`](#single_mode_extractionpy) | Extract and smooth one mode over one time span |
 | [`multi_mode_extraction.py`](#multi_mode_extractionpy) | **Start here.** the same extraction for many modes in one time span, driven by a TOML file |
-| [`mode_eigenfunctions.py`](#workflow) | eigenfunctions of one mode (single- or multi-mode `.npz`) against latitude (step 6 of the workflow) |
+| [`mode_eigenfunctions.py`](#mode_eigenfunctionspy) | eigenfunctions of one mode (single- or multi-mode `.npz`) against latitude (step 6 of the workflow) |
 | [`single_mode_sphere_maps.py`](#single_mode_sphere_mapspy) | maps on the sphere of an eigenfunction from `single_mode_extraction.py` or `multi_mode_extraction.py` |
 
 Typical order:
@@ -303,6 +303,16 @@ Set `EF_FILE` (or give the file as the first argument), or leave it `None` for
 the newest single-mode file under
 `OUTPUT_ROOT/eigenfunctions_general`. Output →
 `FIG_DIR/eigenfunctions_sphere/<file stem>.png`.
+
+## `mode_eigenfunctions.py`
+
+[`scripts/general/mode_eigenfunctions.py`](../scripts/general/mode_eigenfunctions.py)
+
+u_φ, u_θ, radial vorticity and horizontal divergence of one mode against
+latitude: raw SVD projection (points) and Legendre-smoothed (line, ±1σ band),
+real and imaginary parts, critical latitude marked. Reads a `.npz` from either
+extraction script, given as the first argument (or `NPZ_FILE`). Output →
+`FIG_DIR/eigenfunctions_1d/<file stem>.png`.
 
 
 ---
