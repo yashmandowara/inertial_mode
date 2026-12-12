@@ -6,26 +6,31 @@ settings read from a TOML file.
     python scripts/general/multi_mode_extraction.py config.toml --check            # spectra and frequencies only
     python scripts/general/multi_mode_extraction.py config.toml --only highlat_sym.m1  # one mode
     python scripts/general/multi_mode_extraction.py config.toml --only critlat_sym rossby.m3  # a family and a mode
+    python scripts/general/multi_mode_extraction.py config.toml --check --warnings  # also show numpy RuntimeWarnings
 
 The extraction itself is the one of `single_mode_extraction.py` (SVD time
 dependence of a field pair, projection of u_phi, u_theta, divergence and
 vorticity onto it, Legendre smoothing). What the TOML adds is the choice of
-modes and of the time span [time_start, time_end]. For every mode:
+modes and of the time span (the maps with time_start <= t < time_end). Only the
+maps of the time span are used, for everything (mode frequencies change with time). For every mode:
 
-1. Reference fit. A Lorentzian is fitted to the 1D target spectrum of the
-   whole time series in `fit_range_nhz` -> nu_ref, gamma_ref (FWHM), A, B.
-2. The 1D target spectrum of the time span is computed and the mode frequency
-   is measured as the power-weighted frequency inside
-   `window_measurement_range_nhz` (as `pwcf_calc` of Lekshmi et al. 2026):
+1. Fit. A Lorentzian is fitted to the 1D target spectrum of the time span in
+   `fit_range_nhz` -> nu_ref, gamma_ref (FWHM), A, B.
+2. The mode frequency is measured on the same spectrum as the power-weighted
+   frequency inside `window_measurement_range_nhz` (as `pwcf_calc` of
+   Lekshmi et al. 2026):
        nu_w = sum(P nu) / sum(P),   E_w = max(sum(P - B) dnu, 0)
-   with B the reference background.
+   with B the fitted background.
 3. The SVD filter (the frequency bins the SVD and the projections use) is
    `filter_range_nhz` if the mode sets it, else
        nu_w +- filter_halfwidth_linewidths * gamma_ref.
 4. Extraction and smoothing as in single_mode_extraction.py; one .npz per mode.
 
-`--check` runs steps 1-2 and writes the figures, so the ranges can be checked
-before the slow extraction.
+`--check` runs steps 1-3 and writes the figure, so the ranges can be checked
+before the slow extraction. numpy RuntimeWarnings (division by sin(theta) at the
+poles, all-NaN rows of the padded grid) are expected and hidden during the run;
+`--warnings` shows them. The filter is scoped to the run, so it does not stay on
+in an IPython session after `%run`.
 
 TOML layout
 -----------
@@ -34,7 +39,7 @@ id         = "hmi_rda_05_new_300"   # a map_ID known to read_flowmaps
 output_dir = "/folder"              # relative paths are relative to the TOML file
 figure_dir = "/folder"
 frame      = "Carrington"           # the only frame read_flowmaps provides
-carrington_rotation_nhz = 456.1     # optional (456.1), for the critical latitude
+carrington_rotation_nhz = 456       # optional (456), frame rate in nHz, for the critical latitude
 depth_index = -1                    # optional (-1), index into the radius grid
 
 [time]                          # optional; without it, the whole series
@@ -50,7 +55,7 @@ filter_halfwidth_linewidths = 2.0   # SVD filter half-width in units of gamma_re
 l_cutoff = 25                       # highest l of the Legendre smoothing
 n_samples = 1000                    # MC samples for the smoothing error bars
 lat_valid_deg = 85.0                # smoothed eigenfunctions are zeroed beyond this |lat|
-n_mc_fit = 1000                     # MC realisations for the reference-fit errors (0 = off)
+n_mc_fit = 1000                     # MC realisations for the fit errors (0 = off)
 
 [<family>]                      # any other table: a mode family, e.g. highlat_sym, rossby
 symmetry = "symmetric"              # equatorial symmetry of the mode (of its radial vorticity):
@@ -63,8 +68,8 @@ svd_latitude_range_deg = [-80, 80]  # signed, inclusive; latitudes the SVD is do
                                 # same m take a letter suffix: m4b, m4c (label in file names)
 component = "theta"                 # component, latitude_band_deg and svd_latitude_range_deg
 latitude_band_deg = [67.5, 67.5]    #   may be set here instead of (or overriding) the family
-fit_range_nhz = [-190, 110]         # required: range of the Lorentzian fit to the whole series
-window_measurement_range_nhz = [-118, -56]   # required: range of nu_w (power-weighted, time span)
+fit_range_nhz = [-190, 110]         # required: range of the Lorentzian fit -> nu_ref, gamma_ref, A, B
+window_measurement_range_nhz = [-118, -56]   # required: range of nu_w (power-weighted frequency)
 filter_range_nhz = [-100, -70]      # optional: SVD filter set by hand, used as given;
                                     #   default nu_w +- filter_halfwidth_linewidths * gamma_ref
 
@@ -78,36 +83,44 @@ Output
 ------
 <output_dir>/<id>_r<radius>_<svd_fields>[_unsym]/
     <id>_<family>_<label>_t<start>-<end>.npz   label = table name, e.g. m4b; <start>-<end> = the
-                                      first and last map used. Keys as in single_mode_extraction.py
-                                      plus nu_w, power_w, spec_w, freq_w, time_span, label, the
-                                      reference fit (nu_ref, gamma_ref, ..., freq_ref, spec_ref),
-                                      the SVD filter (freq_filt, freq_bins, filter_from_toml) and
-                                      the other velocity component (*_alt, see below). nu0 = nu_w,
-                                      gamma = gamma_ref
-<figure_dir>/<id>_<family>_<label>_reference.png   whole series, 2x4: 1D spectra and fits (top),
-                                      latitude-frequency power at this m with the averaging
-                                      latitudes and the SVD filter (bottom, colour scale set by
-                                      |lat| <= 75 deg); target | other velocity component |
+                                      first and last map used. Keys below
+<figure_dir>/<id>_<family>_<label>_spectra.png     time span, 2x4: 1D spectra with the fits and
+                                      nu_w (top), latitude-frequency power at this m with the
+                                      averaging latitudes and the SVD filter (bottom, colour scale
+                                      set by |lat| <= 75 deg); target | other velocity component |
                                       the remaining two fields (vorticity, divergence for a
                                       velocity target; fitted for the figure only)
-<figure_dir>/<id>_<family>_<label>_span.png        time span: 1D spectra, nu_w and the SVD filter,
-                                      target | other component
 
 Other velocity component: next to the target component, the other velocity component of the same
 mode symmetry (u_theta for a phi or divergence target, u_phi for a theta or vorticity target) is
 fitted and measured the same way, for comparison only: it does not change the filter. Its fit may
-fail without stopping the run. To use it instead, set `component` in the mode table. Keys:
-component_alt, y_1d_alt, spec_ref_alt, nu_ref_alt, gamma_ref_alt, A_ref_alt, B_ref_alt, spec_w_alt,
-nu_w_alt, power_w_alt.
-The .npz stores the git commit (git_commit) and the part of the TOML text that concerns its
-mode (config_toml): the text before the first table, [dataset], [time], [extraction] and the
-mode's family and mode tables, with their comments. It is a valid TOML for that one mode.
+fail without stopping the run. To use it instead, set `component` in the mode table.
+
+.npz keys
+  settings      config_toml (the text before the first table, [dataset], [time], [extraction] and
+                the mode's family and mode tables, with comments: a valid TOML for this one mode),
+                git_commit, dataset, r, frame, family, m, label, component, parity, mode_symmetry,
+                svd_fields, symmetrize, ac_type, sym, sym_p, sym_t, y_1d, lat, lon, colat_rad,
+                lat_band, lat_lims (SVD latitudes), l_cutoff, lmmax
+  time span     time_span (as in the TOML), t, t_range (first and last map), freq_w, spec_w
+                (1D target spectrum)
+  fit           nu_ref, gamma_ref, A_ref, B_ref, fit_range, sigma_nu_ref, sigma_gamma_ref,
+                nu_ref_err, gamma_ref_err (MC); the _ref names are kept, but the fit is on the
+                time span
+  frequency     meas_range, nu_w, power_w, nu0 (= nu_w), gamma (= gamma_ref), crit_lat, crit_lat_surf
+  filter        freq_filt ([lo, hi] used), freq_bins, filter_from_toml
+  other comp.   component_alt, y_1d_alt, nu_ref_alt, gamma_ref_alt, A_ref_alt, B_ref_alt,
+                spec_w_alt, nu_w_alt, power_w_alt
+  eigenfunctions as in single_mode_extraction.py: raw (up_ef, ut_ef, uv_ef, ud_ef, ef*_arr,
+                rs, dz, time_dep, s) and smoothed (*_sm, *_sm2d, *_err_r, *_err_i, rs_sm, dz_sm,
+                rs_err, dz_err, l_arr, fl_*, mask)
 """
 import argparse
 import re
 import subprocess
 import time
 import tomllib
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -133,7 +146,7 @@ from inertial_mode.legendre_projection import project_onto_legendre_rs
 #   configuration
 # --------------------------------------------------------------------------
 DATASET_KEYS = {'id': None, 'output_dir': None, 'figure_dir': None, 'frame': None,
-                'carrington_rotation_nhz': 456.1, 'depth_index': -1}
+                'carrington_rotation_nhz': 456., 'depth_index': -1}
 TIME_KEYS = {'time_start': None, 'time_end': None}
 EXTRACTION_KEYS = {'svd_fields': 'vel', 'symmetrize': True, 'ac_type': 'old2', 'lmmax': 30,
                    'filter_halfwidth_linewidths': 2.0, 'l_cutoff': 25, 'n_samples': 1000,
@@ -329,11 +342,20 @@ def p_label(key, s):
 # --------------------------------------------------------------------------
 #   data
 # --------------------------------------------------------------------------
-def load_data(ds, ext):
+def load_data(ds, ext, tspan):
+    """Flow maps of the time span [time_start, time_end), with vorticity and divergence."""
     up, ut, lat, lon, r_grid, t, dtt = read_flowmaps(ds['id'])
+    t0 = -np.inf if tspan['time_start'] is None else tspan['time_start']
+    t1 = np.inf if tspan['time_end'] is None else tspan['time_end']
+    sel = (t >= t0) & (t < t1)
+    if sel.sum() < 2:
+        raise ValueError(f'no maps in the time span {span_label(tspan)} (data: {t[0]:.2f}-{t[-1]:.2f})')
+    dt_yr = dtt / (365.25 * 86400)
+    if (np.isfinite(t0) and t[sel][0] - t0 > dt_yr) or (np.isfinite(t1) and t1 - t[sel][-1] > dt_yr):
+        print(f'NOTE: the data cover only {t[sel][0]:.2f}-{t[sel][-1]:.2f} of the time span {span_label(tspan)}')
     di = ds['depth_index']
     r_sel = float(r_grid[di])
-    up, ut = up[:, di][:, None], ut[:, di][:, None]
+    up, ut, t = up[sel, di][:, None], ut[sel, di][:, None], t[sel]
     up = expand_grid_all_lats(up, lat)[0]
     ut, lat, colat = expand_grid_all_lats(ut, lat)
     nlat, nlon = up.shape[2:]
@@ -341,9 +363,9 @@ def load_data(ds, ext):
     if lmmax < ext['lmmax']:
         print(f'lmmax {ext["lmmax"]} -> {lmmax} (limited by the {nlat}x{nlon} grid)')
     uv, ud = calculate_vort_and_div_shtns(up, ut, colat, lon, lmmax, lmmax)
-    print(f'{ds["id"]}: r = {r_sel:.5f}, {t[0]:.2f}-{t[-1]:.2f} ({len(t)} maps), {nlat}x{nlon} grid')
+    print(f'{ds["id"]}: r = {r_sel:.5f}, time span {t[0]:.2f}-{t[-1]:.2f} ({len(t)} maps), {nlat}x{nlon} grid')
     return dict(fields={'up': up, 'ut': ut, 'uv': uv, 'ud': ud}, lat=lat, lon=lon, t=t,
-                dtt=dtt, r=r_sel, lmmax=lmmax)
+                dtt=dtt, r=r_sel, lmmax=lmmax, time_span=(t0, t1))
 
 
 def critical_latitude_tables(r_sel):
@@ -354,14 +376,8 @@ def critical_latitude_tables(r_sel):
     return om[np.argmin(np.abs(r_dr - r_sel))], om[np.argmin(np.abs(r_dr - 1))], lat_mesh
 
 
-def band_power(f, lat_mask, m, nt, nlon, dtt):
-    """Power at this m, averaged over the latitudes in lat_mask (depth index 0)."""
-    u_factor = 2e-9 * dtt / (nt * nlon * nlon)
-    return np.mean(abs(f[:, 0, lat_mask, m]) ** 2 * u_factor, axis=-1)
-
-
 def series_power(data, key, par, ac_type):
-    """Whole-series power |f|^2 at every latitude and m <= lmmax, shape (nt, nlat, lmmax + 1).
+    """Power |f|^2 of the time span at every latitude and m <= lmmax, shape (nt, nlat, lmmax + 1).
 
     Cached in data['power_cache'] by (field, parity), so modes with the same parity share it.
     """
@@ -399,7 +415,6 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     ds, tspan, ext = cfg['dataset'], cfg['time'], cfg['extraction']
     m, fam, label = mode['m'], mode['family'], mode['label']
     lat, lon, t, dtt, fields = data['lat'], data['lon'], data['t'], data['dtt'], data['fields']
-    nlon = len(lon)
     t_mode = t_step = time.perf_counter()
     if m > data['lmmax']:
         raise ValueError(f'{mode["name"]}: m = {m} > lmmax = {data["lmmax"]}')
@@ -425,18 +440,19 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     band_txt = (f'averaged over latitudes {band_lats.min():g}° to {band_lats.max():g}° '
                 f'({lat_band.sum()} grid latitudes)')
 
-    # ---- reference fit on the whole series, target and other velocity component
+    # ---- spectra and fits of the time span: target, other velocity component, remaining fields
     alt_key = ALT_VEL[qty_key]
     alt_par = parity[alt_key]
     nt = len(t)
+    ta, tb = t[0], t[-1]
     freq = calculate_frequency(nt, dtt)
-    P_ref = series_power(data, qty_key, fsym_used, ext['ac_type'])[:, :, m]       # (nt, nlat)
-    P_ref_alt = series_power(data, alt_key, alt_par, ext['ac_type'])[:, :, m]
-    p_ref, p_ref_alt = P_ref[:, lat_band].mean(-1), P_ref_alt[:, lat_band].mean(-1)
+    P_tgt = series_power(data, qty_key, fsym_used, ext['ac_type'])[:, :, m]       # (nt, nlat)
+    P_alt = series_power(data, alt_key, alt_par, ext['ac_type'])[:, :, m]
+    p_w, p_w_alt = P_tgt[:, lat_band].mean(-1), P_alt[:, lat_band].mean(-1)
     try:
-        nu_ref, gamma_ref, A_ref, B_ref, s_nu, s_gamma = fit_lorentzian(freq, p_ref, mode['fit_range'])
+        nu_ref, gamma_ref, A_ref, B_ref, s_nu, s_gamma = fit_lorentzian(freq, p_w, mode['fit_range'])
     except Exception as e:
-        raise RuntimeError(f'{mode["name"]}: reference fit failed; change fit_range_nhz') from e
+        raise RuntimeError(f'{mode["name"]}: Lorentzian fit failed; change fit_range_nhz') from e
     if ext['n_mc_fit'] > 0:
         fit_idx = freq_filter(freq, mode['fit_range'])
         _, _, e_dn, e_up = estimate_errors_mc(freq[fit_idx], nu_ref, gamma_ref, A_ref, B_ref,
@@ -445,7 +461,7 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     else:
         nu_ref_err = gamma_ref_err = np.array([np.nan, np.nan])
     try:    # for comparison only: a failure here is not fatal
-        nu_alt, gamma_alt, A_alt, B_alt, _, _ = fit_lorentzian(freq, p_ref_alt, mode['fit_range'])
+        nu_alt, gamma_alt, A_alt, B_alt, _, _ = fit_lorentzian(freq, p_w_alt, mode['fit_range'])
     except Exception as e:
         print(f'  WARNING: fit of {p_label(alt_key, alt_par)} failed ({e})')
         nu_alt = gamma_alt = A_alt = B_alt = np.nan
@@ -459,74 +475,42 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
         except Exception as e:
             print(f'  WARNING: fit of {p_label(key, parity[key])} failed ({e})')
             fit_x = (np.nan,) * 4
-        extra.append(dict(key=key, par=parity[key], P=P_x, p=p_x, fit=fit_x, role='figure only'))
-    print(f'reference ({t[0]:.2f}-{t[-1]:.2f}): nu = {nu_ref:.2f} nHz, gamma = {gamma_ref:.2f} nHz')
-    print(f'  fit A = {A_ref:.3g}, B = {B_ref:.3g}; other component {alt_key} [{alt_par}]: '
-          f'nu = {nu_alt:.2f} nHz, gamma = {gamma_alt:.2f} nHz, A = {A_alt:.3g}, B = {B_alt:.3g}')
-    for c in extra:
-        print(f'  {c["key"]} [{c["par"]}] (figure only): nu = {c["fit"][0]:.2f} nHz, gamma = {c["fit"][1]:.2f} nHz')
-    if not (mode['meas_range'][0] <= nu_ref <= mode['meas_range'][1]):
-        print(f'  WARNING: nu_ref lies outside window_measurement_range_nhz {mode["meas_range"]}')
-    print(f'  [time] reference fits: {_elapsed(t_step)}')
-    t_step = time.perf_counter()
+        extra.append(dict(key=key, par=parity[key], P=P_x, p=p_x, fit=fit_x, nu_w=np.nan, role='figure only'))
 
-    # ---- time span
-    t0 = -np.inf if tspan['time_start'] is None else tspan['time_start']
-    t1 = np.inf if tspan['time_end'] is None else tspan['time_end']
-    sel = (t >= t0) & (t < t1)
-    nt_w = int(sel.sum())
-    if nt_w < 2:
-        raise ValueError(f'{mode["name"]}: no maps in the time span {span_label(tspan)} '
-                         f'(data: {t[0]:.2f}-{t[-1]:.2f})')
-    ta, tb = t[sel][0], t[sel][-1]
-    dt_yr = dtt / (365.25 * 86400)
-    if (np.isfinite(t0) and ta - t0 > dt_yr) or (np.isfinite(t1) and t1 - tb > dt_yr):
-        print(f'  NOTE: the data cover only {ta:.2f}-{tb:.2f} of the time span {span_label(tspan)}')
-    freq_w = calculate_frequency(nt_w, dtt)
-    sub = {k: v[sel] for k, v in fields.items()}
-
-    fA = calculate_fft_custom_window(sub[a_key], parity[a_key], ext['ac_type'])
-    fB = calculate_fft_custom_window(sub[b_key], parity[b_key], ext['ac_type'])
-
-    def span_power(key, par):
-        if (key, par) == (a_key, parity[a_key]):
-            f = fA
-        elif (key, par) == (b_key, parity[b_key]):
-            f = fB
-        else:
-            f = calculate_fft_custom_window(sub[key], par, ext['ac_type'])
-        return band_power(f, lat_band, m, nt_w, nlon, dtt)
-
-    p_w, p_w_alt = span_power(qty_key, fsym_used), span_power(alt_key, alt_par)
-    nu_w, power_w = power_weighted(freq_w, p_w, mode['meas_range'], B_ref)
-    nu_w_alt, power_w_alt = power_weighted(freq_w, p_w_alt, mode['meas_range'], B_alt)
+    nu_w, power_w = power_weighted(freq, p_w, mode['meas_range'], B_ref)
+    nu_w_alt, power_w_alt = power_weighted(freq, p_w_alt, mode['meas_range'], B_alt)
     filter_from_toml = mode['filter_range'] is not None
     if filter_from_toml:
         filt = list(mode['filter_range'])
     else:
         halfw = ext['filter_halfwidth_linewidths'] * gamma_ref
         filt = [nu_w - halfw, nu_w + halfw]
-    filt_idx = freq_filter(freq_w, filt)
-    print(f'time span {ta:.2f}-{tb:.2f} ({nt_w} maps): nu_w = {nu_w:.2f} nHz, E = {power_w:.3g}, '
-          f'filter [{filt[0]:.1f}, {filt[1]:.1f}] nHz ' + ('(from the TOML)' if filter_from_toml else
-          f'(nu_w +- {ext["filter_halfwidth_linewidths"]:g} gamma_ref)') + f', {filt_idx.sum()} bins')
+    filt_idx = freq_filter(freq, filt)
+    print(f'fit ({ta:.2f}-{tb:.2f}, {nt} maps): nu = {nu_ref:.2f} nHz, gamma = {gamma_ref:.2f} nHz, '
+          f'A = {A_ref:.3g}, B = {B_ref:.3g}')
+    print(f'  nu_w = {nu_w:.2f} nHz, E = {power_w:.3g}, filter [{filt[0]:.1f}, {filt[1]:.1f}] nHz '
+          + ('(from the TOML)' if filter_from_toml else
+             f'(nu_w +- {ext["filter_halfwidth_linewidths"]:g} gamma)') + f', {filt_idx.sum()} bins')
+    print(f'  other component {alt_key} [{alt_par}]: nu = {nu_alt:.2f} nHz, gamma = {gamma_alt:.2f} nHz, '
+          f'A = {A_alt:.3g}, B = {B_alt:.3g}; nu_w = {nu_w_alt:.2f} nHz, E = {power_w_alt:.3g}')
+    for c in extra:
+        print(f'  {c["key"]} [{c["par"]}] (figure only): nu = {c["fit"][0]:.2f} nHz, gamma = {c["fit"][1]:.2f} nHz')
+    if not (mode['meas_range'][0] <= nu_ref <= mode['meas_range'][1]):
+        print(f'  WARNING: the fitted nu lies outside window_measurement_range_nhz {mode["meas_range"]}')
     if filter_from_toml and not (filt[0] <= nu_w <= filt[1]):
         print(f'  WARNING: nu_w lies outside filter_range_nhz {filt}')
-    print(f'  other component {alt_key} [{alt_par}]: nu_w = {nu_w_alt:.2f} nHz, E = {power_w_alt:.3g}')
-    print(f'  [time] time-span spectra: {_elapsed(t_step)}')
+    print(f'  [time] spectra and fits: {_elapsed(t_step)}')
     t_step = time.perf_counter()
 
-    # ---- figures
-    comps = [dict(key=qty_key, par=fsym_used, P=P_ref, p=p_ref, fit=(nu_ref, gamma_ref, A_ref, B_ref),
-                  p_w=p_w, nu_w=nu_w, role='target'),
-             dict(key=alt_key, par=alt_par, P=P_ref_alt, p=p_ref_alt, fit=(nu_alt, gamma_alt, A_alt, B_alt),
-                  p_w=p_w_alt, nu_w=nu_w_alt, role='other component')]
-    plot_reference(freq, comps + extra, mode, lat, lat_band, filt,
-                   f'{tag}, r = {data["r"]:.4f}, {t[0]:.2f}-{t[-1]:.2f}, m = {m}\n{band_txt}',
-                   f'{fig_dir}/{tag}_reference.png')
-    plot_span(freq_w, comps, mode, filt, f'{tag}, {ta:.2f}-{tb:.2f}, m = {m}\n{band_txt}',
-              f'{fig_dir}/{tag}_span.png')
-    print(f'  [time] figures: {_elapsed(t_step)}')
+    # ---- figure
+    comps = [dict(key=qty_key, par=fsym_used, P=P_tgt, p=p_w, fit=(nu_ref, gamma_ref, A_ref, B_ref),
+                  nu_w=nu_w, role='target'),
+             dict(key=alt_key, par=alt_par, P=P_alt, p=p_w_alt, fit=(nu_alt, gamma_alt, A_alt, B_alt),
+                  nu_w=nu_w_alt, role='other component')]
+    plot_spectra(freq, comps + extra, mode, lat, lat_band, filt,
+                 f'{tag}, r = {data["r"]:.4f}, {ta:.2f}-{tb:.2f}, m = {m}\n{band_txt}',
+                 f'{fig_dir}/{tag}_spectra.png')
+    print(f'  [time] figure: {_elapsed(t_step)}')
     t_step = time.perf_counter()
     if filt_idx.sum() == 0:
         print('  WARNING: no frequency bin inside the filter, extraction skipped')
@@ -536,6 +520,8 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
         print(f'  [time] {mode["name"]} total: {_elapsed(t_mode)}')
         return
 
+    fA = calculate_fft_custom_window(fields[a_key], parity[a_key], ext['ac_type'])
+    fB = calculate_fft_custom_window(fields[b_key], parity[b_key], ext['ac_type'])
     # SVD on the pair, other pair projected onto the same time dependence
     td, s = find_time_dependence(concatenate_fourier_transforms([fA, fB]), filt_idx, lat_svd, m, 0)
     ef, ef_arr = {}, {}
@@ -543,7 +529,7 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     ef[b_key], ef_arr[b_key] = project_time_dependence(fB, filt_idx, td, m)
     del fA, fB
     for key in other_keys:
-        f_key = calculate_fft_custom_window(sub[key], parity[key], ext['ac_type'])
+        f_key = calculate_fft_custom_window(fields[key], parity[key], ext['ac_type'])
         ef[key], ef_arr[key] = project_time_dependence(f_key, filt_idx, td, m)
         del f_key
     print(f'  [time] SVD and projections: {_elapsed(t_step)}')
@@ -566,17 +552,15 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
         sym=sym, sym_p=sym_p, sym_t=sym_t, y_1d=p_label(qty_key, fsym_used),
         lat=lat, lon=lon, colat_rad=np.deg2rad(90 - lat), lat_band=mode['band'], lat_lims=mode['svd_lat'],
         l_cutoff=ext['l_cutoff'], lmmax=data['lmmax'],
-        # time span and its frequency
-        time_span=(t0, t1), t=t[sel], t_range=(ta, tb),
-        freq_w=freq_w, spec_w=p_w, meas_range=mode['meas_range'], nu_w=nu_w, power_w=power_w,
+        # time span: spectrum, fit and frequency
+        time_span=data['time_span'], t=t, t_range=(ta, tb),
+        freq_w=freq, spec_w=p_w, meas_range=mode['meas_range'], nu_w=nu_w, power_w=power_w,
         nu0=nu_w, gamma=gamma_ref, freq_filt=filt, freq_bins=filt_idx, filter_from_toml=filter_from_toml,
         crit_lat=crit_lat, crit_lat_surf=crit_lat_surf,
-        # reference fit (whole series)
         nu_ref=nu_ref, gamma_ref=gamma_ref, A_ref=A_ref, B_ref=B_ref, fit_range=mode['fit_range'],
         sigma_nu_ref=s_nu, sigma_gamma_ref=s_gamma, nu_ref_err=nu_ref_err, gamma_ref_err=gamma_ref_err,
-        freq_ref=freq, spec_ref=p_ref,
         # other velocity component (for comparison; not used in the extraction)
-        component_alt=alt_key, y_1d_alt=p_label(alt_key, alt_par), spec_ref_alt=p_ref_alt,
+        component_alt=alt_key, y_1d_alt=p_label(alt_key, alt_par),
         nu_ref_alt=nu_alt, gamma_ref_alt=gamma_alt, A_ref_alt=A_alt, B_ref_alt=B_alt,
         spec_w_alt=p_w_alt, nu_w_alt=nu_w_alt, power_w_alt=power_w_alt,
         # raw eigenfunctions
@@ -629,9 +613,9 @@ def _band_edges(lat, lat_band):
     return bl.min() - step / 2, bl.max() + step / 2
 
 
-def plot_reference(freq, comps, mode, lat, lat_band, filt, title, fname):
+def plot_spectra(freq, comps, mode, lat, lat_band, filt, title, fname):
     """One column per field (target, other velocity component, then the remaining two fields).
-    Top: 1D whole-series spectra with the fits; bottom: latitude-frequency power at this m."""
+    Top: 1D spectra of the time span with the fits and nu_w; bottom: latitude-frequency power at this m."""
     fs = np.fft.fftshift(freq)
     xlim = _xlim(mode, filt, frac=0.2)
     inx = (fs >= xlim[0]) & (fs <= xlim[1])
@@ -660,6 +644,8 @@ def plot_reference(freq, comps, mode, lat, lat_band, filt, title, fname):
             ff = np.linspace(*mode['fit_range'], 1000)
             ax.plot(ff, compute_lorentz_ln(ff, nu, np.log(gamma), np.log(A), np.log(B)), c='C3',
                     label=fr'$\nu$ = {nu:.1f}, $\Gamma$ = {gamma:.1f} nHz, A = {A:.3g}, B = {B:.2g}')
+        if np.isfinite(c['nu_w']):
+            ax.axvline(c['nu_w'], c='C3', ls='--', lw=1, label=fr'$\nu_w$ = {c["nu_w"]:.1f} nHz')
         ax.set_ylim(0, 1.1 * np.nanmax(ps[inx]))
         ax.set_ylabel(f'{p_label(c["key"], c["par"])}')
         ax.set_title(f'{p_label(c["key"], c["par"])} ({c["role"]})', fontsize=9)
@@ -688,36 +674,6 @@ def plot_reference(freq, comps, mode, lat, lat_band, filt, title, fname):
     print(f'  figure -> {fname}')
 
 
-def plot_span(freq, comps, mode, filt, title, fname):
-    """Time-span 1D spectra of both components, with nu_w, the measurement range and the SVD filter."""
-    fs = np.fft.fftshift(freq)
-    xlim = _xlim(mode, filt, frac=0.2)   # whole filter plus background on both sides
-    inx = (fs >= xlim[0]) & (fs <= xlim[1])
-    fig, axs = plt.subplots(1, 2, figsize=(11, 3.8), sharex=True)
-    for ax, c in zip(axs, comps):
-        ps = np.fft.fftshift(c['p_w'])
-        nu_ref, _, _, B = c['fit']
-        ax.axvspan(*mode['meas_range'], color='C0', alpha=0.15, zorder=0, label='measurement range')
-        ax.axvspan(*filt, color='C1', alpha=0.25, zorder=0, label='SVD filter')
-        ax.plot(fs[inx], ps[inx], c='0.3', lw=1, drawstyle='steps-mid')
-        if np.isfinite(B):
-            ax.axhline(B, c='0.6', ls=':', lw=0.8, label='reference background')
-        if np.isfinite(nu_ref):
-            ax.axvline(nu_ref, c='k', ls='--', lw=0.8, label=fr'$\nu_{{ref}}$ = {nu_ref:.1f} nHz')
-        ax.axvline(c['nu_w'], c='C3', lw=1, label=fr'$\nu_w$ = {c["nu_w"]:.1f} nHz')
-        ax.set_ylim(0, 1.1 * np.nanmax(ps[inx]))
-        ax.set_xlabel('frequency [nHz]')
-        ax.set_ylabel(p_label(c['key'], c['par']))
-        ax.set_title(f'{p_label(c["key"], c["par"])} ({c["role"]})', fontsize=9)
-        ax.legend(fontsize=7, loc='upper left')
-    axs[0].set_xlim(xlim)
-    fig.suptitle(title, fontsize=9)
-    fig.tight_layout()
-    fig.savefig(fname, dpi=150)
-    plt.close(fig)
-    print(f'  figure -> {fname}')
-
-
 # --------------------------------------------------------------------------
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
@@ -726,7 +682,9 @@ def main(argv=None):
                     help='modes (highlat_sym.m1) or whole families (critlat_sym) to run '
                          '(default: all in the TOML)')
     ap.add_argument('--check', action='store_true',
-                    help='reference fits, time-span frequencies and figures only; no extraction')
+                    help='spectra, fits, frequencies and the figure only; no extraction')
+    ap.add_argument('--warnings', action='store_true',
+                    help='show numpy RuntimeWarnings (expected at the poles and NaN-padded rows; hidden by default)')
     args = ap.parse_args(argv)
 
     cfg = load_config(args.config)
@@ -744,15 +702,18 @@ def main(argv=None):
     matplotlib.use('Agg')
     ds, ext = cfg['dataset'], cfg['extraction']
     print(f'modes: {[md["name"] for md in modes]}; time span: {span_label(cfg["time"])}')
-    t_run = time.perf_counter()
-    data = load_data(ds, ext)
-    print(f'[time] loading the flow maps, vorticity and divergence: {_elapsed(t_run)}')
-    sym_tag = '' if ext['symmetrize'] else '_unsym'
-    out_root = ensure_dir(f'{ds["output_dir"]}/{ds["id"]}_r{data["r"]:.5f}_{ext["svd_fields"]}{sym_tag}')
-    fig_dir = ensure_dir(str(ds['figure_dir']))
-    commit = git_commit()
-    for mode in modes:
-        run_mode(mode, cfg, data, out_root, fig_dir, args.check, commit)
+    with warnings.catch_warnings():   # scoped: the filter does not outlive the run (%run in IPython)
+        if not args.warnings:
+            warnings.simplefilter('ignore', RuntimeWarning)
+        t_run = time.perf_counter()
+        data = load_data(ds, ext, cfg['time'])
+        print(f'[time] loading the flow maps, vorticity and divergence: {_elapsed(t_run)}')
+        sym_tag = '' if ext['symmetrize'] else '_unsym'
+        out_root = ensure_dir(f'{ds["output_dir"]}/{ds["id"]}_r{data["r"]:.5f}_{ext["svd_fields"]}{sym_tag}')
+        fig_dir = ensure_dir(str(ds['figure_dir']))
+        commit = git_commit()
+        for mode in modes:
+            run_mode(mode, cfg, data, out_root, fig_dir, args.check, commit)
     print(f'\n[time] all {len(modes)} mode(s): {_elapsed(t_run)}')
 
 

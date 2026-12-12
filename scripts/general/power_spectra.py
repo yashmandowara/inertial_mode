@@ -209,7 +209,7 @@ latMesh = hdus['latitude'].data['lat']            # one hemisphere, degrees
 r_dr = hdus['rmesh'].data['r']                    # Rsun
 r_index = np.argmin(np.abs(r_dr - r_sel))
 om_surf = om[r_index]
-OM_CARR = 456.1                                   # Carrington rate, nHz
+OM_CARR = 456                                   # Carrington rate, nHz
 
 # latMesh is stored pole-to-equator (90 -> 0). np.interp needs an increasing
 # abscissa, so keep a sorted copy for looking up Omega at a given latitude.

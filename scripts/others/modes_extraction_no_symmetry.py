@@ -105,7 +105,7 @@ for jj in range(len(M)):
         a_idx += 1
 
 
-    crit_lat = latMesh[np.argmin(np.abs(m*(om[r_index]-456.1)-nu0))]
+    crit_lat = latMesh[np.argmin(np.abs(m*(om[r_index]-456)-nu0))]
     print(m, comp, nu0, gamma, freq_filt, freq_fit_range)
     freq_filt_idx = freq_filter(freq, freq_filt)
     sym = 'none'

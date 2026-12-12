@@ -11,6 +11,7 @@ full reference for its settings; this page shows how the scripts fit together.
 | [`power_spectra.py`](#power_spectrapy) | latitude–frequency and frequency–m power spectra, to choose a mode's band and frequency range |
 | [`single_mode_extraction.py`](#single_mode_extractionpy) | **Start here.** Extract and smooth one mode over one time span |
 | [`multi_mode_extraction.py`](#multi_mode_extractionpy) | the same extraction for many modes in one time span, driven by a TOML file |
+| [`mode_eigenfunctions.py`](#workflow) | eigenfunctions of one mode from `multi_mode_extraction.py` against latitude (step 6 of the workflow) |
 | [`single_mode_sphere_maps.py`](#single_mode_sphere_mapspy) | maps on the sphere of an eigenfunction from `single_mode_extraction.py` |
 
 Typical order:
@@ -112,17 +113,174 @@ all 59 modes of Table A.1 of Gizon et al. (2021):
 [`mode_list_example.toml`](../scripts/general/mode_list_example.toml).
 
 ```bash
-python scripts/general/multi_mode_extraction.py config.toml                            # all modes
-python scripts/general/multi_mode_extraction.py config.toml --check                    # spectra and frequencies only
-python scripts/general/multi_mode_extraction.py config.toml --only critlat_sym.m3b     # one mode
-python scripts/general/multi_mode_extraction.py config.toml --only critlat_sym rossby.m3  # a family and a mode
+# all modes
+python scripts/general/multi_mode_extraction.py scripts/general/mode_list_example.toml
+# spectra and frequencies only
+python scripts/general/multi_mode_extraction.py scripts/general/mode_list_example.toml --check
+# the same, also showing numpy's RuntimeWarnings
+python scripts/general/multi_mode_extraction.py scripts/general/mode_list_example.toml --check --warnings
+# one mode
+python scripts/general/multi_mode_extraction.py scripts/general/mode_list_example.toml --only critlat_sym.m3b
+# a family and a mode
+python scripts/general/multi_mode_extraction.py scripts/general/mode_list_example.toml --only critlat_sym rossby.m3
 ```
 
 - `--only` takes mode names (`family.label`, as in the TOML table headers) and/or
   family names (all modes of that family). Modes run in TOML order. The whole
   TOML is still checked.
-- `--check` does the reference fits and the time-span frequencies and writes the
-  figures, but no extraction, so the ranges can be checked first.
+- `--check` does the fits and the frequencies and writes the figure, but no
+  extraction, so the ranges can be checked first.
+- `--warnings` shows numpy's RuntimeWarnings, which are hidden by default. They
+  are expected (division by sin θ at the poles, all-NaN rows of the padded grid).
+  The filter is switched off again at the end of the run, so after `%run` it does
+  not hide warnings in the rest of an IPython session.
+
+### Workflow
+
+```
+ 1. declare        2. check                      3. refine            4. extract
+ ───────────       ─────────────────────         ───────────          ────────────────
+ mode table   ──►  --check --only <mode>   ──►   edit the     ──►     --only <mode>
+ in the TOML       look at _spectra.png          mode table           (or all modes)
+                                                     │                → .npz per mode
+                          ▲                          │
+                          └──────────────────────────┘
+                            repeat until the figure looks right
+```
+
+The examples use the repository's
+[`mode_list_example.toml`](../scripts/general/mode_list_example.toml) and its mode
+`critlat_sym.m5c`. Run them from the repository root, in a terminal or, with
+`%run`, in IPython / Jupyter. That file writes to
+`/scratch/seismo/mandowara/imode_general`; for your own runs, copy it and change
+`output_dir` and `figure_dir`.
+
+**1. Declare** the mode: add a table to the TOML. Use `power_spectra.py` to find
+the latitudes and frequency of its ridge. The keys are explained in
+[TOML layout](#toml-layout).
+
+```toml
+[critlat_sym.m5c]
+component = "phi"
+fit_range_nhz = [-281, -205]
+window_measurement_range_nhz = [-257, -233]
+latitude_band_deg = [37.5, 52.5]
+```
+
+**2. Check** the mode (about 1–2 min, no extraction):
+
+In the command line:
+
+```bash
+python scripts/general/multi_mode_extraction.py scripts/general/mode_list_example.toml --check --only critlat_sym.m5c
+```
+
+In interactive Python (IPython / Jupyter):
+
+```python
+%run scripts/general/multi_mode_extraction.py scripts/general/mode_list_example.toml --check --only critlat_sym.m5c
+```
+
+A mistake in the TOML stops the run at once, before any data are read; the
+message names the table and key (see [TOML layout](#toml-layout)).
+Otherwise the log prints the fit and the filter, and a figure is written to
+`figure_dir`: `..._critlat_sym_m5c_spectra.png`. It is saved as a file, not
+shown inline.
+
+**3. Refine** the mode table from the figure and the log, then repeat step 2:
+
+| What you see | Change |
+|---|---|
+| the ridge in the latitude–frequency map lies outside the blue dashed lines | `latitude_band_deg` |
+| the Lorentzian does not follow the peak, or B ≈ 0 | `fit_range_nhz` (narrower or wider, to include some background on both sides) |
+| Γ_ref is about one frequency bin (a single spike) or much wider than the peak | `filter_range_nhz` (the filter then no longer depends on Γ_ref) |
+| the orange filter lines reach a neighbouring mode | `filter_range_nhz` |
+| ν_w is pulled away from the peak | `window_measurement_range_nhz` |
+| the other velocity component (or vorticity) has the clearer peak | `component` |
+| "WARNING: no frequency bin inside the filter" | `filter_range_nhz` |
+
+**4. Extract**: the same command without `--check`. Each mode writes one `.npz`,
+which also stores the mode's part of the TOML (`config_toml`).
+
+In the command line:
+
+```bash
+python scripts/general/multi_mode_extraction.py scripts/general/mode_list_example.toml --only critlat_sym.m5c     # one mode
+python scripts/general/multi_mode_extraction.py scripts/general/mode_list_example.toml --only critlat_sym         # a family
+python scripts/general/multi_mode_extraction.py scripts/general/mode_list_example.toml                            # all modes
+```
+
+In interactive Python (IPython / Jupyter):
+
+```python
+%run scripts/general/multi_mode_extraction.py scripts/general/mode_list_example.toml --only critlat_sym.m5c     # one mode
+%run scripts/general/multi_mode_extraction.py scripts/general/mode_list_example.toml --only critlat_sym         # a family
+%run scripts/general/multi_mode_extraction.py scripts/general/mode_list_example.toml                            # all modes
+```
+
+**5. Use the output.** Each mode gives one archive,
+`<output_dir>/<id>_r<radius>_<svd_fields>[_unsym]/<id>_<family>_<label>_t<start>-<end>.npz`,
+e.g. `hmi_rda_05_new_300_critlat_sym_m5c_t2010.33-2025.54.npz`. Open it with
+`d = np.load(path)` and read a key with `d['nu_w']` (`d.files` lists all keys;
+strings and scalars come back as 0-d arrays, `d['label'].item()`). Its contents:
+
+| Key | Content |
+|---|---|
+| **Settings** | |
+| `config_toml` | the mode's part of the TOML (text before the first table, `[dataset]`, `[time]`, `[extraction]`, its family and mode tables, with comments); a valid TOML for this one mode, so the run can be repeated from it |
+| `git_commit` | commit of the code that wrote the file |
+| `dataset`, `r`, `frame` | `map_ID`, radius (R☉) and frame of the flow maps |
+| `family`, `label`, `m` | the mode: TOML family, table name (e.g. `m5c`) and azimuthal order |
+| `component`, `parity`, `mode_symmetry`, `y_1d` | target component, parity of its spectrum, mode symmetry, and the spectrum's label (e.g. `$P_{\phi}^-$`) |
+| `svd_fields`, `symmetrize`, `ac_type`, `sym`, `sym_p`, `sym_t`, `l_cutoff`, `lmmax` | extraction settings; `sym_p`, `sym_t` are the parities used for u_φ and u_θ |
+| `lat`, `lon`, `colat_rad` | grid (deg; colatitude in rad), pole to pole |
+| `lat_band`, `lat_lims` | latitudes averaged into the 1D spectrum; latitudes of the SVD |
+| **Time span and spectrum** | |
+| `time_span`, `t`, `t_range` | the span from the TOML, the map times used (decimal years), first and last map |
+| `freq_w`, `spec_w` | frequencies (nHz) and 1D target power spectrum of the span |
+| **Fit** (Lorentzian, on the span) | |
+| `nu_ref`, `gamma_ref`, `A_ref`, `B_ref` | peak frequency, linewidth (FWHM), amplitude, background |
+| `sigma_nu_ref`, `sigma_gamma_ref` | errors from the fit's Hessian |
+| `nu_ref_err`, `gamma_ref_err` | Monte Carlo errors, [lower, upper] (NaN if `n_mc_fit` = 0) |
+| `fit_range` | `fit_range_nhz` |
+| **Frequency and filter** | |
+| `nu_w`, `power_w`, `meas_range` | power-weighted frequency, power above the background, `window_measurement_range_nhz` |
+| `nu0`, `gamma` | = `nu_w`, `gamma_ref` (names of `single_mode_extraction.py`) |
+| `freq_filt`, `freq_bins`, `filter_from_toml` | SVD filter [lo, hi] (nHz), the frequency bins inside it, and whether it came from `filter_range_nhz` |
+| `crit_lat`, `crit_lat_surf` | critical latitude of `nu_w` at the radius `r` and at the surface |
+| **Other velocity component** (comparison only) | |
+| `component_alt`, `y_1d_alt` | which component, label of its spectrum |
+| `spec_w_alt`, `nu_ref_alt`, `gamma_ref_alt`, `A_ref_alt`, `B_ref_alt`, `nu_w_alt`, `power_w_alt` | its spectrum, fit and power-weighted frequency, as above |
+| **Raw eigenfunctions** (X = `up`, `ut`, `uv`, `ud`: u_φ, u_θ, radial vorticity ζ, horizontal divergence δ) | |
+| `time_dep`, `s` | complex time dependence from the SVD and the singular values |
+| `X_ef` | complex eigenfunction of X as a function of latitude (projection onto `time_dep`) |
+| `efp_arr`, `eft_arr`, `efv_arr`, `efd_arr` | the same projection at every time step |
+| `rs`, `dz` | longitude-averaged products ⟨u_φ u_θ⟩ (horizontal Reynolds stress) and ⟨δ ζ⟩ |
+| **Smoothed eigenfunctions** (Legendre projection, l ≤ `l_cutoff`, matching parity; zero beyond `lat_valid_deg`) | |
+| `X_sm`, `X_sm2d` | smoothed eigenfunction (complex, vs latitude) and its real map on (lat, lon) |
+| `X_err_r`, `X_err_i` | error of its real and imaginary part (Monte Carlo over the discarded l) |
+| `rs_sm`, `rs_sm2d`, `rs_err`; `dz_sm`, `dz_sm2d`, `dz_err` | the same for the two products |
+| `l_arr`, `fl_X`, `fl_rs`, `fl_dz`, `mask` | degrees l, Legendre coefficients, and the mask of the l kept |
+
+**6. Plot the eigenfunctions** of one mode with
+[`mode_eigenfunctions.py`](../scripts/general/mode_eigenfunctions.py): u_φ, u_θ,
+vorticity and divergence against latitude, raw and smoothed. Output:
+`FIG_DIR/eigenfunctions_1d/<file stem>.png`.
+
+In the command line:
+
+```bash
+python scripts/general/mode_eigenfunctions.py /scratch/seismo/mandowara/imode_general/efs/hmi_rda_05_new_300_r0.99725_vel/hmi_rda_05_new_300_critlat_sym_m2_t2010.33-2025.54.npz
+```
+
+In interactive Python (IPython / Jupyter):
+
+```python
+%run scripts/general/mode_eigenfunctions.py /scratch/seismo/mandowara/imode_general/efs/hmi_rda_05_new_300_r0.99725_vel/hmi_rda_05_new_300_critlat_sym_m2_t2010.33-2025.54.npz
+```
+
+Checking several modes in one run (`--only critlat_sym`, or `--check` alone) is
+faster than one run per mode: the maps are loaded only once.
 
 ### TOML layout
 
@@ -130,8 +288,8 @@ The docstring has the full key list with defaults. In short:
 
 | Table | Contents |
 |---|---|
-| `[dataset]` | `id` (a `map_ID`), `output_dir`, `figure_dir`, `frame` (`"Carrington"`); optional `carrington_rotation_nhz`, `depth_index` |
-| `[time]` | optional: `time_start`, `time_end` (decimal years); the maps with `time_start` ≤ t < `time_end`. A missing key (or table) means the start (end) of the data |
+| `[dataset]` | `id` (a `map_ID`), `output_dir`, `figure_dir`, `frame` (`"Carrington"`); optional `carrington_rotation_nhz` (frame rate, default 456 nHz, used only for the critical latitude), `depth_index` |
+| `[time]` | optional: `time_start`, `time_end` (decimal years); the maps with `time_start` ≤ t < `time_end`, used for everything (fit, ν_w, filter, SVD). A missing key (or table) means the start (end) of the data |
 | `[extraction]` | optional: `svd_fields`, `symmetrize`, `ac_type`, `lmmax`, `filter_halfwidth_linewidths`, `l_cutoff`, `n_samples`, `lat_valid_deg`, `n_mc_fit` |
 | `[<family>]` | any other table is a mode family: `symmetry` (`"symmetric"` / `"antisymmetric"`), and defaults for `component`, `latitude_band_deg`, `svd_latitude_range_deg` |
 | `[<family>.m<m>]` | one mode: `component`, `fit_range_nhz`, `window_measurement_range_nhz`, optional `filter_range_nhz`, and overrides of the family defaults. Further modes of the same m: `m4b`, `m4c`, ... |
@@ -146,8 +304,8 @@ The keys of a mode table:
 | Key | | Meaning |
 |---|---|---|
 | `component` | required (here or in the family) | `phi`, `theta`, `vorticity` or `divergence`: the 1D target spectrum. Its parity follows from the family `symmetry` (a symmetric mode has u_θ⁺, u_φ⁻, ζ⁺, δ⁻) |
-| `fit_range_nhz` | required | `[lo, hi]`: range of the Lorentzian fit to the whole-series target spectrum → ν_ref, Γ_ref, A, B |
-| `window_measurement_range_nhz` | required | `[lo, hi]`: range in which ν_w, the power-weighted frequency of the time-span spectrum, is measured |
+| `fit_range_nhz` | required | `[lo, hi]`: range of the Lorentzian fit to the target spectrum → ν_ref, Γ_ref, A, B |
+| `window_measurement_range_nhz` | required | `[lo, hi]`: range in which ν_w, the power-weighted frequency of the same spectrum, is measured |
 | `filter_range_nhz` | optional | `[lo, hi]`: the SVD filter, used as given. Without it the filter is ν_w ± `filter_halfwidth_linewidths` × Γ_ref |
 | `latitude_band_deg` | required (here or in the family) | `[lo, hi]`, signed: grid latitudes averaged into the 1D spectrum |
 | `svd_latitude_range_deg` | required (here or in the family) | `[lo, hi]`, signed: latitudes the SVD is done on |
@@ -161,57 +319,50 @@ removed; a TOML that still has it stops with a message.)
 
 ### What it does for each mode
 
-1. **Reference fit.** A Lorentzian is fitted to the 1D target spectrum of the
-   whole series in `fit_range_nhz` → ν_ref, Γ_ref, A, B.
-2. **Frequency in the time span.** The power-weighted frequency of the time-span
-   spectrum in `window_measurement_range_nhz`: ν_w = Σ P ν / Σ P, with power above the
-   reference background E_w = max(Σ (P − B) Δν, 0).
+Only the maps of the time span (`[time]`) are used, for everything: mode
+frequencies change with time, so a fit to the whole series would not describe the
+chosen period.
+
+1. **Fit.** A Lorentzian is fitted to the 1D target spectrum of the time span in
+   `fit_range_nhz` → ν_ref, Γ_ref, A, B.
+2. **Frequency.** The power-weighted frequency of the same spectrum in
+   `window_measurement_range_nhz`: ν_w = Σ P ν / Σ P, with power above the
+   fitted background E_w = max(Σ (P − B) Δν, 0).
 3. **Filter.** The SVD filter is `filter_range_nhz` if the mode sets it, else
    ν_w ± `filter_halfwidth_linewidths` × Γ_ref.
 4. **Extraction and smoothing** as in `single_mode_extraction.py`; one `.npz` per
    mode.
+
+The frequency resolution is 1/T, e.g. 2.1 nHz for 15 years but 6.3 nHz for 5
+years, so in a short span the fit has fewer bins and Γ_ref is less reliable; set
+`filter_range_nhz` then.
 
 Steps 1 and 2 are also done for the **other velocity component** of the same mode
 symmetry (u_θ for a u_φ or divergence target, u_φ for a u_θ or vorticity target),
 for comparison only: it does not change the filter, and a failed fit only gives a
 warning. The log prints both fits (ν, Γ, amplitude A, background B). If the
 other component has the clearer peak, set `component` in that mode's table.
-The whole-series power is computed once per field and parity and reused by the
-following modes.
+The power is computed once per field and parity and reused by the following
+modes.
 
 ### Output
 
 ```
 <output_dir>/<id>_r<radius>_<svd_fields>[_unsym]/
     <id>_<family>_<label>_t<start>-<end>.npz     one per mode; <start>-<end> = first and last map used
-<figure_dir>/<id>_<family>_<label>_reference.png   whole series, target | other component | remaining two fields
-<figure_dir>/<id>_<family>_<label>_span.png        time span, target | other component
+<figure_dir>/<id>_<family>_<label>_spectra.png     target | other component | remaining two fields
 ```
 
-- `_reference.png` (2×4): one column per field, the target, the other velocity
-  component and the remaining two fields (vorticity and divergence for a velocity
-  target, at the parity of the mode symmetry; their fits are drawn but not
-  stored). Top, the 1D whole-series spectra with the fit range,
-  measurement range, SVD filter edges and the Lorentzian fits; bottom, the
+- `_spectra.png` (2×4), all for the time span: one column per field, the target,
+  the other velocity component and the remaining two fields (vorticity and
+  divergence for a velocity target, at the parity of the mode symmetry; their fits
+  are drawn but not stored). Top, the 1D spectra with the fit range, measurement
+  range, SVD filter edges, the Lorentzian fits and ν_w (red dashed); bottom, the
   latitude–frequency power at this m (greyscale, darker = more power), with the
-  averaging latitudes (blue dashed)
-  and the SVD filter (orange); the colour scale is set by |lat| ≤ 75°, since the
-  polar rows are noisy.
-- `_span.png` (1×2): the time-span spectra with the measurement range, the SVD
-  filter, ν_ref, ν_w and the reference background. The x-range covers the whole
-  filter plus background on both sides.
+  averaging latitudes (blue dashed) and the SVD filter (orange); the colour scale
+  is set by |lat| ≤ 75°, since the polar rows are noisy.
 
-The `.npz` has the keys of `single_mode_extraction.py` plus `nu_w`, `power_w`,
-`spec_w`, `freq_w`, `time_span`, `label` and the reference fit (`nu_ref`,
-`gamma_ref`, their errors, `freq_ref`, `spec_ref`), the SVD filter (`freq_filt`,
-`freq_bins`, and `filter_from_toml`, true if it came from `filter_range_nhz`;
-`nu0` = ν_w, `gamma` = Γ_ref), and the same for the other
-velocity component: `component_alt`, `spec_ref_alt`, `nu_ref_alt`, `gamma_ref_alt`,
-`A_ref_alt`, `B_ref_alt`, `spec_w_alt`, `nu_w_alt`, `power_w_alt`. It also stores the git commit
-(`git_commit`) and, in `config_toml`, the part of the TOML that concerns its
-mode: the text before the first table, `[dataset]`, `[time]`, `[extraction]` and
-the mode's family and mode tables, with their comments. That excerpt is a valid
-TOML for the one mode, so the run can be repeated from it.
+The contents of the `.npz` are listed in [step 5 of the workflow](#workflow).
 
 ## `single_mode_sphere_maps.py`
 

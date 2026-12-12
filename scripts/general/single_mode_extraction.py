@@ -242,8 +242,8 @@ else:
 filtr = 2 * gamma
 freq_filt = list(FREQ_FILT) if FREQ_FILT is not None else [nu0 - filtr, nu0 + filtr]
 freq_filt_idx = freq_filter(freq, freq_filt)
-crit_lat = latMesh[np.argmin(np.abs(m * (om[r_index] - 456.1) - nu0))]
-crit_lat_surf = latMesh[np.argmin(np.abs(m * (om[r_index_surf] - 456.1) - nu0))]
+crit_lat = latMesh[np.argmin(np.abs(m * (om[r_index] - 456) - nu0))]
+crit_lat_surf = latMesh[np.argmin(np.abs(m * (om[r_index_surf] - 456) - nu0))]
 print(f'nu0 = {nu0:.2f} nHz, gamma = {gamma:.2f} nHz, filter = [{freq_filt[0]:.1f}, {freq_filt[1]:.1f}] nHz, '
       f'{freq_filt_idx.sum()} bins, crit. lat = {crit_lat:.1f} deg')
 

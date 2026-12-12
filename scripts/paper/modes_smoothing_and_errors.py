@@ -54,7 +54,7 @@ for j in range(len(ffiles)):
     lat_val = abs(lat) <= 85
     m = int(f.split('_')[-3])
     modetype = f.split('_')[-2]
-    crit_lat_surf = latMesh[np.argmin(np.abs(m*(om[r_index]-456.1)-nu0))]
+    crit_lat_surf = latMesh[np.argmin(np.abs(m*(om[r_index]-456)-nu0))]
 
     sigma_nu0=data['sigma_nu0']
     (gamma_dn, gamma_up) = data['sigma_gamma']

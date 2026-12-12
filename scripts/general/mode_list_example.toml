@@ -6,10 +6,11 @@ id = "hmi_rda_05_new_300"   # map_ID of the flow maps (see docs/data.md)
 output_dir = "/scratch/seismo/mandowara/imode_general/efs"
 figure_dir = "/scratch/seismo/mandowara/imode_general/figure"
 frame = "Carrington"        # the only frame read_flowmaps provides
-# carrington_rotation_nhz = 456   # frame rate, used only for the critical latitude
+# carrington_rotation_nhz = 456     # frame rate in nHz, used only for the critical latitude
 # depth_index = -1                  # index into the radius grid (datasets with depth)
 
-[time]   # maps with time_start <= t < time_end; drop either key (or the table) for the data start/end
+[time]   # maps with time_start <= t < time_end, used for everything (fit, nu_w, filter, SVD);
+         # drop either key (or the table) for the data start/end
 time_start = 2010.0          # decimal years (HMI data: 2010.33-2025.54)
 time_end = 2027.0
 
@@ -22,7 +23,7 @@ time_end = 2027.0
 # l_cutoff = 25                       # highest l of the Legendre smoothing
 # n_samples = 1000                    # MC samples for the smoothing error bars
 # lat_valid_deg = 85.0                # smoothed eigenfunctions are zeroed beyond this |lat|
-# n_mc_fit = 1000                     # MC realisations for the reference-fit errors (0 = off)
+# n_mc_fit = 1000                     # MC realisations for the fit errors (0 = off)
 
 # Family tables [<family>]:
 #   symmetry                 equatorial symmetry of the mode, "symmetric" or "antisymmetric" (family only)
@@ -33,8 +34,8 @@ time_end = 2027.0
 # Mode tables [<family>.m<m>], further modes of the same m: m<m>b, m<m>c, ...:
 #   component                     phi | theta | vorticity | divergence: the 1D target spectrum; its
 #                                 parity follows from the family symmetry
-#   fit_range_nhz                 required: Lorentzian fit to the whole series -> nu_ref, gamma_ref, A, B
-#   window_measurement_range_nhz  required: nu_w = power-weighted frequency of the time-span spectrum
+#   fit_range_nhz                 required: Lorentzian fit to the 1D spectrum -> nu_ref, gamma_ref, A, B
+#   window_measurement_range_nhz  required: nu_w = power-weighted frequency of the same spectrum
 #   filter_range_nhz              optional: SVD filter set by hand, used as given; without it the
 #                                 filter is nu_w +- filter_halfwidth_linewidths x gamma_ref
 #   latitude_band_deg, svd_latitude_range_deg   optional overrides of the family values

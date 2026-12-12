@@ -120,7 +120,7 @@ Skip `read_flowmaps` and supply the seven values above in those shapes and
 units; nothing downstream touches the filesystem. Four conventions first:
 
 - **Carrington frame.** The maps must be on a Carrington longitude grid, i.e. in
-  the frame rotating at 456.1 nHz. Mode frequencies, the frequency ranges in the
+  the frame rotating at 456 nHz. Mode frequencies, the frequency ranges in the
   scripts and the critical latitudes all assume it. Maps in another frame (e.g.
   Stonyhurst) must be reindexed to Carrington longitude first; see
   [`post_processing`](../src/inertial_mode/post_processing.py).

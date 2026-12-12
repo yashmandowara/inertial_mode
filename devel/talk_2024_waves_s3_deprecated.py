@@ -223,7 +223,7 @@ matplotlib.rcParams.update({'font.size': 16})
 
 lat_eq = abs(lat) <= 30.
 M_plt = np.arange(17)
-rossby_disp = -2*456.1/(M_plt+1)
+rossby_disp = -2*456/(M_plt+1)
 plt.figure()
 plt.pcolormesh(M_plt, freq_sh, np.fft.fftshift(np.mean(abs(fuy[:,-1,lat_eq,:17])**2, axis=-2), axes=0)*u_factor, vmin=0, vmax=0.08, cmap='Greys')
 plt.colorbar(label=r'$u_y$ $[m^2s^{-2}nHz^{-1}]$')

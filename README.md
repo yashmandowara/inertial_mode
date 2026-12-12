@@ -63,7 +63,7 @@ flowchart LR
   <td><a href="docs/data.md">docs/data.md</a></td>
 </tr>
 <tr>
-  <td rowspan="3"><b>General</b></td>
+  <td rowspan="4"><b>General</b></td>
   <td>Power spectra <i>(optional)</i></td>
   <td><a href="scripts/general/power_spectra.py"><code>scripts/general/power_spectra.py</code></a></td>
   <td>flow maps</td>
@@ -75,6 +75,13 @@ flowchart LR
   <td><a href="scripts/general/single_mode_extraction.py"><code>scripts/general/single_mode_extraction.py</code></a></td>
   <td>flow maps</td>
   <td><code>OUTPUT_ROOT/eigenfunctions_general</code></td>
+  <td><a href="docs/general.md">docs/general.md</a></td>
+</tr>
+<tr>
+  <td>Many modes (TOML) + 1D eigenfunction plots</td>
+  <td><a href="scripts/general/multi_mode_extraction.py"><code>multi_mode_extraction.py</code></a>, <a href="scripts/general/mode_eigenfunctions.py"><code>mode_eigenfunctions.py</code></a></td>
+  <td>flow maps; one <code>.npz</code></td>
+  <td>TOML <code>output_dir</code>, <code>figure_dir</code>; <code>FIG_DIR/eigenfunctions_1d</code></td>
   <td><a href="docs/general.md">docs/general.md</a></td>
 </tr>
 <tr>

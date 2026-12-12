@@ -67,7 +67,7 @@ def fft_omega_nosqrt(u, sym):
 # Inertial mode frequency in stonyhurst frame
 # ------------------------------------------------
 # nu_stony = nu_carr + m*(Omega_carr - Omega_yearly)
-# nu_stony = nu_carr + m*(456.1 - 31.7)
+# nu_stony = nu_carr + m*(456 - 31.7)
 # nu_stony = nu_carr + m*424.4
 # m=1 => nu_stony = nu_carr + 424.4
 # m=2 => nu_stony = nu_carr + 848.8
@@ -172,8 +172,8 @@ DR_surf_lat = DR_intp_surf(lat)
 DR_095_lat = DR_intp_095(lat)
 
 #### Carr frame diff rotation profile (for now it looks like 0.95 Rsun is better)
-# plt.plot(m*(om[r_index, :]-456.1), latMesh, c='orange', alpha=0.5)
-# plt.plot(m*(om[r_index, :]-456.1),-latMesh, c='orange', alpha=0.5)
+# plt.plot(m*(om[r_index, :]-456), latMesh, c='orange', alpha=0.5)
+# plt.plot(m*(om[r_index, :]-456),-latMesh, c='orange', alpha=0.5)
 # plt.plot(m*(om[r_095, :]-456+421.4), latMesh, c='orange', alpha=0.5)
 # plt.plot(m*(om[r_095, :]-456+421.4), -latMesh, c='orange', alpha=0.5)
 #### Converting frequency from Carr to stony frame (ZC+19)

@@ -38,8 +38,8 @@ def interpolate_to_new_grid(arr, x, y, x_new, y_new):
 with open('/scratch/seismo/mandowara/dwn/files_from_zc/activity-range.json') as f:
     act_range = json.load(f)
 list(act_range['upper'])
-# plt.plot(np.asarray(act_range['upper']['ellipse_nu'])-456.1, act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
-# plt.plot(np.asarray(act_range['lower']['ellipse_nu'])-456.1, act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
+# plt.plot(np.asarray(act_range['upper']['ellipse_nu'])-456, act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
+# plt.plot(np.asarray(act_range['lower']['ellipse_nu'])-456, act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
 
 # %%
 # reading data
@@ -127,8 +127,8 @@ for m in range(1, 11):
     plt.ylabel('Latitude (degrees)')
     plt.ylim(-90, 90)
 
-    plt.plot(np.asarray(act_range['upper']['ellipse_nu'])-456.1, act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
-    plt.plot(np.asarray(act_range['lower']['ellipse_nu'])-456.1, act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
+    plt.plot(np.asarray(act_range['upper']['ellipse_nu'])-456, act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
+    plt.plot(np.asarray(act_range['lower']['ellipse_nu'])-456, act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
 
     # plt.title('Cross Spectrum of $u_\\phi$ and $u_\\theta$')
     plt.xlim(-300*m,100*m)
@@ -238,10 +238,10 @@ print(om.shape, theta.shape, r_dr.shape, r_index)
 #     # plt.pcolormesh(freq_sh, lat, (rs_normed).T, cmap='bwr', shading='auto', vmin=-_vm, vmax=_vm)
 #     plt.axvline(nu0[m-1], color='k', linestyle='--', linewidth=0.5)
 #     ### rotation rate profile
-#     plt.plot(m*(om[r_095, :]-456.1), latMesh, c='orange', alpha=0.5)
-#     plt.plot(m*(om[r_095, :]-456.1),-latMesh, c='orange', alpha=0.5)
-#     plt.plot(m*(om[r_surf, :]-456.1), latMesh, c='orange', ls='--', alpha=0.5)
-#     plt.plot(m*(om[r_surf, :]-456.1),-latMesh, c='orange', ls='--', alpha=0.5)
+#     plt.plot(m*(om[r_095, :]-456), latMesh, c='orange', alpha=0.5)
+#     plt.plot(m*(om[r_095, :]-456),-latMesh, c='orange', alpha=0.5)
+#     plt.plot(m*(om[r_surf, :]-456), latMesh, c='orange', ls='--', alpha=0.5)
+#     plt.plot(m*(om[r_surf, :]-456),-latMesh, c='orange', ls='--', alpha=0.5)
 #     ### ELLIPSES
 #     ax.add_patch(ellipse1)
 #     ax.add_patch(ellipse2)
@@ -299,24 +299,24 @@ for m in range(1, 15):
     # mesh = ax[0].pcolormesh(freq_sh, lat, (rs.real[:,r_idx,:,m]*u_factor).T, cmap='bwr', shading='auto', vmin=-0.05, vmax=0.05)
     # ax[j].axvline(nu0[m-1], color='k', linestyle='--', linewidth=0.5)
     ### rotation rate profile
-    ax[j].plot(m*(om[r_095, :]-456.1), latMesh, c='k', alpha=0.7)
-    ax[j].plot(m*(om[r_095, :]-456.1),-latMesh, c='k', alpha=0.7)
-    ax[j].plot(m*(om[r_surf, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
-    ax[j].plot(m*(om[r_surf, :]-456.1),-latMesh, c='k', ls='--', alpha=0.7)
-    ax[j].plot((m-1)*(om[r_095, :]-456.1)-431, latMesh, c='k', alpha=0.7)
-    ax[j].plot((m-1)*(om[r_095, :]-456.1)-431,-latMesh, c='k', alpha=0.7)
-    ax[j].plot((m-1)*(om[r_surf, :]-456.1)-431, latMesh, c='k', ls='--', alpha=0.7)
-    ax[j].plot((m-1)*(om[r_surf, :]-456.1)-431,-latMesh, c='k', ls='--', alpha=0.7)
+    ax[j].plot(m*(om[r_095, :]-456), latMesh, c='k', alpha=0.7)
+    ax[j].plot(m*(om[r_095, :]-456),-latMesh, c='k', alpha=0.7)
+    ax[j].plot(m*(om[r_surf, :]-456), latMesh, c='k', ls='--', alpha=0.7)
+    ax[j].plot(m*(om[r_surf, :]-456),-latMesh, c='k', ls='--', alpha=0.7)
+    ax[j].plot((m-1)*(om[r_095, :]-456)-431, latMesh, c='k', alpha=0.7)
+    ax[j].plot((m-1)*(om[r_095, :]-456)-431,-latMesh, c='k', alpha=0.7)
+    ax[j].plot((m-1)*(om[r_surf, :]-456)-431, latMesh, c='k', ls='--', alpha=0.7)
+    ax[j].plot((m-1)*(om[r_surf, :]-456)-431,-latMesh, c='k', ls='--', alpha=0.7)
 
     FREQ_SH, LAT = np.meshgrid(freq_sh, lat, indexing='ij')
-    omega_cut = 0.5*(m*(om[r_surf, :]-456.1)+(m-1)*(om[r_surf, :]-456.1)-431)
+    omega_cut = 0.5*(m*(om[r_surf, :]-456)+(m-1)*(om[r_surf, :]-456)-431)
     omega_cut = np.concatenate((omega_cut[:-1], omega_cut[::-1]))
     lat_mesh = np.concatenate((latMesh[:-1], -latMesh[::-1]))
     omega_cut_intp = interp1d(lat_mesh, omega_cut, kind='cubic')
     omega_cut_intp = omega_cut_intp(lat)
     mask_1 = FREQ_SH>omega_cut_intp[None]
 
-    omega_cut = 0.5*(m*(om[r_surf, :]-456.1)+(m+1)*(om[r_surf, :]-456.1)+431)
+    omega_cut = 0.5*(m*(om[r_surf, :]-456)+(m+1)*(om[r_surf, :]-456)+431)
     omega_cut = np.concatenate((omega_cut[:-1], omega_cut[::-1]))
     lat_mesh = np.concatenate((latMesh[:-1], -latMesh[::-1]))
     omega_cut_intp = interp1d(lat_mesh, omega_cut, kind='cubic')
@@ -333,8 +333,8 @@ for m in range(1, 15):
     ### ELLIPSES
     # ax[j].add_patch(ellipse1)
     # ax[j].add_patch(ellipse2)
-    ax[j].plot(m*(np.asarray(act_range['upper']['ellipse_nu'])-456.1), act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
-    ax[j].plot(m*(np.asarray(act_range['lower']['ellipse_nu'])-456.1), act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
+    ax[j].plot(m*(np.asarray(act_range['upper']['ellipse_nu'])-456), act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
+    ax[j].plot(m*(np.asarray(act_range['lower']['ellipse_nu'])-456), act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
 
     plt.colorbar(mesh, ax=ax[j],location='left')
     ax[j].set_yticks(np.arange(-90, 91, 15))
@@ -374,11 +374,11 @@ if (t.max()-t.min()) > 10:
 else:
     plt.pcolormesh(freq_sh, lat_bin, rs_all.T, cmap='bwr', shading='auto', vmax=_vm, vmin=-_vm, rasterized=True)
 
-plt.plot(np.asarray(act_range['upper']['ellipse_nu'])-456.1, act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
-plt.plot(np.asarray(act_range['lower']['ellipse_nu'])-456.1, act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
+plt.plot(np.asarray(act_range['upper']['ellipse_nu'])-456, act_range['upper']['ellipse_lat'], 'k-', linewidth=1)
+plt.plot(np.asarray(act_range['lower']['ellipse_nu'])-456, act_range['lower']['ellipse_lat'], 'k-', linewidth=1)
 
-plt.plot((om[r_surf, :]-456.1), latMesh, c='k', ls='--', alpha=0.7)
-plt.plot((om[r_surf, :]-456.1),-latMesh, c='k', ls='--', alpha=0.7)
+plt.plot((om[r_surf, :]-456), latMesh, c='k', ls='--', alpha=0.7)
+plt.plot((om[r_surf, :]-456),-latMesh, c='k', ls='--', alpha=0.7)
 
 plt.xlim(-600,300)
 plt.ylim(-90,90)
@@ -397,7 +397,7 @@ cb.ax.set_yticklabels([f'${np.round(x,3)}$' for x in cb.ax.get_yticks()])
 plt.savefig(fname, dpi=300, bbox_inches='tight')
 
 # %%
-np.savez(f'/scratch/seismo/mandowara/2025_07/direct_rs/drs_{int(t.min())}-{int(t.max())}.npz', freq_sh=freq_sh, lat_bin=lat_bin, rs_all=rs_all, diff_rot=om[r_surf, :]-456.1, latMesh=latMesh)
+np.savez(f'/scratch/seismo/mandowara/2025_07/direct_rs/drs_{int(t.min())}-{int(t.max())}.npz', freq_sh=freq_sh, lat_bin=lat_bin, rs_all=rs_all, diff_rot=om[r_surf, :]-456, latMesh=latMesh)
 
 # %%
 # freq_focus = freq_filter(freq_sh, [-300, 100])
@@ -419,14 +419,14 @@ np.savez(f'/scratch/seismo/mandowara/2025_07/direct_rs/drs_{int(t.min())}-{int(t
 #     rs_nintp_blat = rs_n_intp[:,abs(lat)>0].reshape(rs_intp.shape[0], (nlat-1)//2, 2).mean(axis=2)
 
 #     FREQ_SH, LAT = np.meshgrid(freq_sh, lat, indexing='ij')
-#     omega_cut = 0.5*(m*(om[r_surf, :]-456.1)+(m-1)*(om[r_surf, :]-456.1)-431)
+#     omega_cut = 0.5*(m*(om[r_surf, :]-456)+(m-1)*(om[r_surf, :]-456)-431)
 #     omega_cut = np.concatenate((omega_cut[:-1], omega_cut[::-1]))
 #     lat_mesh = np.concatenate((latMesh[:-1], -latMesh[::-1]))
 #     omega_cut_intp = interp1d(lat_mesh, omega_cut, kind='cubic')
 #     omega_cut_intp = omega_cut_intp(lat)
 #     mask_1 = FREQ_SH>omega_cut_intp[None]
 
-#     omega_cut = 0.5*(m*(om[r_surf, :]-456.1)+(m+1)*(om[r_surf, :]-456.1)+431)
+#     omega_cut = 0.5*(m*(om[r_surf, :]-456)+(m+1)*(om[r_surf, :]-456)+431)
 #     omega_cut = np.concatenate((omega_cut[:-1], omega_cut[::-1]))
 #     lat_mesh = np.concatenate((latMesh[:-1], -latMesh[::-1]))
 #     omega_cut_intp = interp1d(lat_mesh, omega_cut, kind='cubic')
@@ -452,10 +452,10 @@ np.savez(f'/scratch/seismo/mandowara/2025_07/direct_rs/drs_{int(t.min())}-{int(t
 # plt.plot(omega_cut, lat_mesh)
 # mask_f.shape
 # np.unravel_index((rs.real[:,r_idx,:,m][mask_f]), rs.shape)
-0.5*(m*(om[r_surf, :]-456.1)+(m-1)*(om[r_surf, :]-456.1)-431)
-# np.concatenate((0.5*(m*(om[r_surf, :]-456.1)+(m-1)*(om[r_surf, :]-456.1)-431), 0.5*(m*(om[r_surf, :]-456.1)+(m-1)*(om[r_surf, :]-456.1)-431)[::-1]))
+0.5*(m*(om[r_surf, :]-456)+(m-1)*(om[r_surf, :]-456)-431)
+# np.concatenate((0.5*(m*(om[r_surf, :]-456)+(m-1)*(om[r_surf, :]-456)-431), 0.5*(m*(om[r_surf, :]-456)+(m-1)*(om[r_surf, :]-456)-431)[::-1]))
 # np.sum(mask_f, axis=0)
-omega_cut = 0.5*(m*(om[r_surf, :]-456.1)+(m-1)*(om[r_surf, :]-456.1)-431)
+omega_cut = 0.5*(m*(om[r_surf, :]-456)+(m-1)*(om[r_surf, :]-456)-431)
 omega_cut = np.concatenate((omega_cut, omega_cut[::-1]))
 lat_mesh = np.concatenate((latMesh, -latMesh[::-1]))
 # np.interp(lat, lat_mesh, omega_cut)
