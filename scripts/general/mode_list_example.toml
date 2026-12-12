@@ -17,7 +17,7 @@ time_end = 2027.0
 # [extraction]   # defaults; uncomment to change
 # svd_fields = "vel"                  # SVD on u_phi, u_theta ("vel") or divergence, vorticity ("vortdiv")
 # symmetrize = true                   # (anti)symmetrise about the equator before the FFT
-# ac_type = "old2"                    # amplitude correction for data gaps: new | old | old2 | none
+# ac_type = "old2"                    # amplitude correction for data gaps: new | old | old2 | none; recommended: old | old2
 # lmmax = 30                          # l, m limit of the SHT for vorticity, divergence; modes need m <= lmmax
 # filter_halfwidth_linewidths = 2.0   # default SVD filter: nu_ref +- this x gamma_ref
 # l_cutoff = 25                       # highest l of the Legendre smoothing
@@ -132,7 +132,7 @@ fit_range_nhz = [-182, -38]
 
 [critlat_sym]   # critical-latitude modes, symmetric (u_theta^+, u_phi^-), band per mode: Table A.1 latitude at max +- 7.5 deg
 symmetry = "symmetric"
-svd_latitude_range_deg = [-80.0, 80.0]
+svd_latitude_range_deg = [-75.0, 75.0]
 
 [critlat_sym.m1]   # u_phi^-, -37 nHz, 7.1 sigma_M, lat max 37.5, linewidth <12 nHz
 component = "phi"
@@ -243,7 +243,7 @@ latitude_band_deg = [37.5, 52.5]
 
 [critlat_anti]   # critical-latitude modes, antisymmetric (u_theta^-, u_phi^+), band per mode: Table A.1 latitude at max +- 7.5 deg
 symmetry = "antisymmetric"
-svd_latitude_range_deg = [-80.0, 80.0]
+svd_latitude_range_deg = [-75.0, 75.0]
 
 [critlat_anti.m1]   # u_phi^+, -37 nHz, >8 sigma_M, lat max 37.5, linewidth <24 nHz
 component = "phi"
