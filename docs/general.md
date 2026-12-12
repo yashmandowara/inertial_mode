@@ -116,7 +116,7 @@ time_end = 2027.0
 
 [critlat_sym]                     # a mode family
 symmetry = "symmetric"
-svd_latitude_range_deg = [-80.0, 80.0]
+svd_latitude_range_deg = [-75.0, 75.0]
 
 [critlat_sym.m5c]                 # one mode of the family
 component = "phi"
