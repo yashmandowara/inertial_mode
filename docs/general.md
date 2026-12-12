@@ -145,8 +145,8 @@ The keys of a mode table, in the order they are used:
 |---|---|---|
 | `component` | required (here or in the family) | `phi`, `theta`, `vorticity` or `divergence`: the 1D target spectrum. Its parity follows from the family `symmetry` (a symmetric mode has u_θ⁺, u_φ⁻, ζ⁺, δ⁻) |
 | `latitude_band_deg` | required (here or in the family) | `[lo, hi]`, signed: grid latitudes averaged into the 1D spectrum |
-| `fit_range_nhz` | required | **Fit.** A Lorentzian is fitted to the 1D spectrum in `[lo, hi]` → mode frequency ν_ref, linewidth Γ_ref (FWHM), amplitude A, background B. Include some background on both sides of the peak; the log warns if ν_ref lies within Γ_ref of an edge |
-| `filter_range_nhz` | optional | **Filter.** The SVD filter `[lo, hi]`, used as given; without it, ν_ref ± `filter_halfwidth_linewidths` × Γ_ref. Set it when Γ_ref is poor or the default filter reaches a neighbouring mode. Short spans need it more: the resolution is 1/T, 2.1 nHz for 15 years but 6.3 nHz for 5. The script warns if ν_ref falls outside it. The example TOML sets it for `critlat_sym.m5b`, `critlat_sym.m5c` and `critlat_anti.m6b` |
+| `fit_range_nhz` | required | **Fit.** A Lorentzian is fitted to the 1D spectrum in `[lo, hi]` → mode frequency ν₀, linewidth Γ (FWHM), amplitude A, background B. Include some background on both sides of the peak; the log warns if ν₀ lies within Γ of an edge |
+| `filter_range_nhz` | optional | **Filter.** The SVD filter `[lo, hi]`, used as given; without it, ν₀ ± `filter_halfwidth_linewidths` × Γ. Set it when Γ is poor or the default filter reaches a neighbouring mode. Short spans need it more: the resolution is 1/T, 2.1 nHz for 15 years but 6.3 nHz for 5. The script warns if ν₀ falls outside it. The example TOML sets it for `critlat_sym.m5b`, `critlat_sym.m5c` and `critlat_anti.m6b` |
 | `svd_fields` | optional (here or in the family) | `"vel"` (SVD of u_φ, u_θ) or `"vortdiv"` (of divergence, vorticity); overrides the `[extraction]` default for this mode. The output folder name contains it, so `vel` and `vortdiv` modes of one TOML go to two folders |
 | `svd_latitude_range_deg` | required (here or in the family) | **Extraction.** `[lo, hi]`, signed: latitudes of the SVD. All four fields are projected onto its time dependence and smoothed as in `single_mode_extraction.py`; one `.npz` per mode |
 
@@ -183,7 +183,7 @@ faster than one run per mode: the maps are loaded only once.
 |---|---|
 | the ridge in the latitude–frequency map lies outside the blue dashed lines | `latitude_band_deg` |
 | the Lorentzian does not follow the peak, or B ≈ 0 | `fit_range_nhz` (narrower or wider, to include some background on both sides) |
-| Γ_ref is about one frequency bin (a single spike) or much wider than the peak | `filter_range_nhz` (the filter then no longer depends on Γ_ref) |
+| Γ is about one frequency bin (a single spike) or much wider than the peak | `filter_range_nhz` (the filter then no longer depends on Γ) |
 | the orange filter lines reach a neighbouring mode | `filter_range_nhz` |
 | the fitted ν sits at the edge of the fit range (the log warns) | `fit_range_nhz` |
 | the other velocity component (or vorticity) has the clearer peak | `component` |
@@ -228,19 +228,15 @@ strings and scalars come back as 0-d arrays, `d['label'].item()`). Its contents:
 | `lat_band`, `lat_lims` | latitudes averaged into the 1D spectrum; latitudes of the SVD |
 | **Time span and spectrum** | |
 | `time_span`, `t`, `t_range` | the span from the TOML, the map times used (decimal years), first and last map |
-| `freq`, `spec` | frequencies (nHz) and 1D target power spectrum of the span |
+| `freq`, `spec_up`, `spec_ut`, `spec_uv`, `spec_ud` | frequencies (nHz) and the 1D power spectra of the span of all four fields (u_φ, u_θ, vorticity, divergence), at the parities of the mode symmetry, averaged over `latitude_band_deg`; `component` is the target. Only the target's fit is stored; the other fits are in the log and the figure |
 | **Fit** (Lorentzian, on the span) | |
-| `nu_ref`, `gamma_ref`, `A_ref`, `B_ref` | peak frequency, linewidth (FWHM), amplitude, background |
-| `sigma_nu_ref`, `sigma_gamma_ref` | errors from the fit's Hessian |
-| `nu_ref_err`, `gamma_ref_err` | Monte Carlo errors, [lower, upper] (NaN if `n_mc_fit` = 0) |
+| `nu0`, `gamma`, `A`, `B` | peak frequency, linewidth (FWHM), amplitude, background (names as in `single_mode_extraction.py`) |
+| `sigma_nu0`, `sigma_gamma` | errors from the fit's Hessian |
+| `nu_err`, `gamma_err` | Monte Carlo errors, [lower, upper] (NaN if `n_mc_fit` = 0) |
 | `fit_range` | `fit_range_nhz` |
-| **Frequency and filter** | |
-| `nu0`, `gamma` | = `nu_ref`, `gamma_ref` (names of `single_mode_extraction.py`) |
+| **Filter** | |
 | `freq_filt`, `freq_bins`, `filter_from_toml` | SVD filter [lo, hi] (nHz), the frequency bins inside it, and whether it came from `filter_range_nhz` |
 | `crit_lat`, `crit_lat_surf` | critical latitude of `nu0` at the radius `r` and at the surface |
-| **Other velocity component** (comparison only) | |
-| `component_alt`, `y_1d_alt` | which component, label of its spectrum |
-| `spec_alt`, `nu_ref_alt`, `gamma_ref_alt`, `A_ref_alt`, `B_ref_alt` | its spectrum and fit, as above |
 | **Raw eigenfunctions** (X = `up`, `ut`, `uv`, `ud`: u_φ, u_θ, radial vorticity ζ, horizontal divergence δ) | |
 | `time_dep`, `s` | complex time dependence from the SVD and the singular values |
 | `X_ef` | complex eigenfunction of X as a function of latitude (projection onto `time_dep`) |

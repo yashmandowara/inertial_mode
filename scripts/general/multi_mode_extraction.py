@@ -15,10 +15,10 @@ modes and of the time span (the maps with time_start <= t < time_end). Only the
 maps of the time span are used, for everything (mode frequencies change with time). For every mode:
 
 1. Fit. A Lorentzian is fitted to the 1D target spectrum of the time span in
-   `fit_range_nhz` -> mode frequency nu_ref, linewidth gamma_ref (FWHM), A, B.
+   `fit_range_nhz` -> mode frequency nu0, linewidth gamma (FWHM), A, B.
 2. The SVD filter (the frequency bins the SVD and the projections use) is
    `filter_range_nhz` if the mode sets it, else
-       nu_ref +- filter_halfwidth_linewidths * gamma_ref.
+       nu0 +- filter_halfwidth_linewidths * gamma.
 3. Extraction and smoothing as in single_mode_extraction.py; one .npz per mode.
 
 `--check` runs steps 1-2 and writes the figure, so the ranges can be checked
@@ -47,7 +47,7 @@ svd_fields = "vel"                  # "vel" (u_phi, u_theta) or "vortdiv" (diver
 symmetrize = true                   # (anti)symmetrise about the equator before the FFT
 ac_type = "old2"                    # amplitude correction for data gaps: new | old | old2 | none
 lmmax = 30                          # l, m limit of the SHT for vorticity, divergence; m <= lmmax
-filter_halfwidth_linewidths = 2.0   # SVD filter half-width in units of gamma_ref (modes without filter_range_nhz)
+filter_halfwidth_linewidths = 2.0   # SVD filter half-width in units of gamma (modes without filter_range_nhz)
 l_cutoff = 25                       # highest l of the Legendre smoothing
 n_samples = 1000                    # MC samples for the smoothing error bars
 lat_valid_deg = 85.0                # smoothed eigenfunctions are zeroed beyond this |lat|
@@ -64,9 +64,9 @@ svd_latitude_range_deg = [-80, 80]  # signed, inclusive; latitudes the SVD is do
                                 # same m take a letter suffix: m4b, m4c (label in file names)
 component = "theta"                 # component, latitude_band_deg and svd_latitude_range_deg
 latitude_band_deg = [67.5, 67.5]    #   may be set here instead of (or overriding) the family
-fit_range_nhz = [-190, 110]         # required: range of the Lorentzian fit -> nu_ref, gamma_ref, A, B
+fit_range_nhz = [-190, 110]         # required: range of the Lorentzian fit -> nu0, gamma, A, B
 filter_range_nhz = [-100, -70]      # optional: SVD filter set by hand, used as given;
-                                    #   default nu_ref +- filter_halfwidth_linewidths * gamma_ref
+                                    #   default nu0 +- filter_halfwidth_linewidths * gamma
 svd_fields = "vortdiv"              # optional (also in the family): overrides [extraction] svd_fields
 
 symmetry is set per family. component, latitude_band_deg and svd_latitude_range_deg are set in
@@ -90,8 +90,9 @@ Output
 
 Other velocity component: next to the target component, the other velocity component of the same
 mode symmetry (u_theta for a phi or divergence target, u_phi for a theta or vorticity target) is
-fitted the same way, for comparison only: it does not change the filter. Its fit may
-fail without stopping the run. To use it instead, set `component` in the mode table.
+fitted the same way, for comparison only: the fit is in the log and the figure, not in the .npz,
+and does not change the filter. Its fit may fail without stopping the run. To use it instead,
+set `component` in the mode table.
 
 .npz keys
   settings      config_toml (the text before the first table, [dataset], [time], [extraction] and
@@ -103,14 +104,13 @@ fail without stopping the run. To use it instead, set `component` in the mode ta
                 radial vorticity about the equator; the parities follow from it
                 (symmetric: u_theta+, u_phi-, vorticity+, divergence-; antisymmetric:
                 the opposite) and are applied only if symmetrize
-  time span     time_span (as in the TOML), t, t_range (first and last map), freq, spec
-                (1D target spectrum)
-  fit           nu_ref, gamma_ref, A_ref, B_ref, fit_range, sigma_nu_ref, sigma_gamma_ref,
-                nu_ref_err, gamma_ref_err (MC), on the time span; nu0 (= nu_ref), gamma
-                (= gamma_ref), crit_lat, crit_lat_surf
+  time span     time_span (as in the TOML), t, t_range (first and last map), freq, and the 1D
+                spectra of all four fields, spec_up, spec_ut, spec_uv, spec_ud (parities of
+                the mode symmetry, averaged over latitude_band_deg; the target is `component`)
+  fit           nu0, gamma (FWHM), A, B, fit_range, sigma_nu0, sigma_gamma, nu_err, gamma_err
+                (MC), on the time span (names as in single_mode_extraction.py); crit_lat,
+                crit_lat_surf
   filter        freq_filt ([lo, hi] used), freq_bins, filter_from_toml
-  other comp.   component_alt, y_1d_alt, nu_ref_alt, gamma_ref_alt, A_ref_alt, B_ref_alt,
-                spec_alt
   eigenfunctions as in single_mode_extraction.py: raw (up_ef, ut_ef, uv_ef, ud_ef, ef*_arr,
                 rs, dz, time_dep, s) and smoothed (*_sm, *_sm2d, *_err_r, *_err_i, rs_sm, dz_sm,
                 rs_err, dz_err, l_arr, fl_*, mask)
@@ -444,16 +444,16 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     P_alt = series_power(data, alt_key, alt_par, ext['ac_type'])[:, :, m]
     p, p_alt = P_tgt[:, lat_band].mean(-1), P_alt[:, lat_band].mean(-1)
     try:
-        nu_ref, gamma_ref, A_ref, B_ref, s_nu, s_gamma = fit_lorentzian(freq, p, mode['fit_range'])
+        nu0, gamma, A, B, s_nu, s_gamma = fit_lorentzian(freq, p, mode['fit_range'])
     except Exception as e:
         raise RuntimeError(f'{mode["name"]}: Lorentzian fit failed; change fit_range_nhz') from e
     if ext['n_mc_fit'] > 0:
         fit_idx = freq_filter(freq, mode['fit_range'])
-        _, _, e_dn, e_up = estimate_errors_mc(freq[fit_idx], nu_ref, gamma_ref, A_ref, B_ref,
+        _, _, e_dn, e_up = estimate_errors_mc(freq[fit_idx], nu0, gamma, A, B,
                                               n_mc=ext['n_mc_fit'], seed=0, dof=7)
-        nu_ref_err, gamma_ref_err = np.array([e_dn[0], e_up[0]]), np.array([e_dn[1], e_up[1]])
+        nu_err, gamma_err = np.array([e_dn[0], e_up[0]]), np.array([e_dn[1], e_up[1]])
     else:
-        nu_ref_err = gamma_ref_err = np.array([np.nan, np.nan])
+        nu_err = gamma_err = np.array([np.nan, np.nan])
     try:    # for comparison only: a failure here is not fatal
         nu_alt, gamma_alt, A_alt, B_alt, _, _ = fit_lorentzian(freq, p_alt, mode['fit_range'])
     except Exception as e:
@@ -475,11 +475,11 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     if filter_from_toml:
         filt = list(mode['filter_range'])
     else:
-        halfw = ext['filter_halfwidth_linewidths'] * gamma_ref
-        filt = [nu_ref - halfw, nu_ref + halfw]
+        halfw = ext['filter_halfwidth_linewidths'] * gamma
+        filt = [nu0 - halfw, nu0 + halfw]
     filt_idx = freq_filter(freq, filt)
-    print(f'fit ({ta:.2f}-{tb:.2f}, {nt} maps): nu = {nu_ref:.2f} nHz, gamma = {gamma_ref:.2f} nHz, '
-          f'A = {A_ref:.3g}, B = {B_ref:.3g}')
+    print(f'fit ({ta:.2f}-{tb:.2f}, {nt} maps): nu = {nu0:.2f} nHz, gamma = {gamma:.2f} nHz, '
+          f'A = {A:.3g}, B = {B:.3g}')
     print(f'  filter [{filt[0]:.1f}, {filt[1]:.1f}] nHz '
           + ('(from the TOML)' if filter_from_toml else
              f'(nu +- {ext["filter_halfwidth_linewidths"]:g} gamma)') + f', {filt_idx.sum()} bins')
@@ -488,16 +488,16 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     for c in extra:
         print(f'  {c["key"]} [{c["par"]}] (figure only): nu = {c["fit"][0]:.2f} nHz, gamma = {c["fit"][1]:.2f} nHz')
     lo, hi = mode['fit_range']
-    if not (lo + gamma_ref <= nu_ref <= hi - gamma_ref):
+    if not (lo + gamma <= nu0 <= hi - gamma):
         print(f'  WARNING: the fitted nu lies within one linewidth of the edge of fit_range_nhz [{lo:g}, {hi:g}]; '
               'it may be fitting a neighbour or the background slope')
-    if filter_from_toml and not (filt[0] <= nu_ref <= filt[1]):
+    if filter_from_toml and not (filt[0] <= nu0 <= filt[1]):
         print(f'  WARNING: the fitted nu lies outside filter_range_nhz {filt}')
     print(f'  [time] spectra and fits: {_elapsed(t_step)}')
     t_step = time.perf_counter()
 
     # ---- figure
-    comps = [dict(key=qty_key, par=fsym_used, P=P_tgt, p=p, fit=(nu_ref, gamma_ref, A_ref, B_ref), role='target'),
+    comps = [dict(key=qty_key, par=fsym_used, P=P_tgt, p=p, fit=(nu0, gamma, A, B), role='target'),
              dict(key=alt_key, par=alt_par, P=P_alt, p=p_alt, fit=(nu_alt, gamma_alt, A_alt, B_alt),
                   role='other component')]
     plot_spectra(freq, comps + extra, mode, lat, lat_band, filt,
@@ -532,8 +532,8 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
                 **smooth(ef, 'ud', 'uv', 'dz', lat, lon, m, sym_p, ext)}
     om_r, om_surf, lat_mesh = critical_latitude_tables(data['r'])
     rot = ds['carrington_rotation_nhz']
-    crit_lat = lat_mesh[np.argmin(np.abs(m * (om_r - rot) - nu_ref))]
-    crit_lat_surf = lat_mesh[np.argmin(np.abs(m * (om_surf - rot) - nu_ref))]
+    crit_lat = lat_mesh[np.argmin(np.abs(m * (om_r - rot) - nu0))]
+    crit_lat_surf = lat_mesh[np.argmin(np.abs(m * (om_surf - rot) - nu0))]
     print(f'  [time] Legendre smoothing ({ext["n_samples"]} MC samples): {_elapsed(t_step)}')
 
     fname = f'{out_root}/{tag}_t{ta:.2f}-{tb:.2f}.npz'
@@ -547,15 +547,11 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
         l_cutoff=ext['l_cutoff'], lmmax=data['lmmax'],
         # time span: spectrum, fit and frequency
         time_span=data['time_span'], t=t, t_range=(ta, tb),
-        freq=freq, spec=p,
-        nu0=nu_ref, gamma=gamma_ref, freq_filt=filt, freq_bins=filt_idx, filter_from_toml=filter_from_toml,
+        freq=freq, **{f'spec_{c["key"]}': c['p'] for c in comps + extra},
+        freq_filt=filt, freq_bins=filt_idx, filter_from_toml=filter_from_toml,
         crit_lat=crit_lat, crit_lat_surf=crit_lat_surf,
-        nu_ref=nu_ref, gamma_ref=gamma_ref, A_ref=A_ref, B_ref=B_ref, fit_range=mode['fit_range'],
-        sigma_nu_ref=s_nu, sigma_gamma_ref=s_gamma, nu_ref_err=nu_ref_err, gamma_ref_err=gamma_ref_err,
-        # other velocity component (for comparison; not used in the extraction)
-        component_alt=alt_key, y_1d_alt=p_label(alt_key, alt_par),
-        nu_ref_alt=nu_alt, gamma_ref_alt=gamma_alt, A_ref_alt=A_alt, B_ref_alt=B_alt,
-        spec_alt=p_alt,
+        nu0=nu0, gamma=gamma, A=A, B=B, fit_range=mode['fit_range'],
+        sigma_nu0=s_nu, sigma_gamma=s_gamma, nu_err=nu_err, gamma_err=gamma_err,
         # raw eigenfunctions
         rs=cross(ef['up'][0], ef['ut'][0]), dz=cross(ef['ud'][0], ef['uv'][0]), time_dep=td, s=s,
         **{f'{k}_ef': ef[k] for k in ef}, **{f'ef{k[1]}_arr': ef_arr[k] for k in ef_arr},

@@ -19,7 +19,7 @@ time_end = 2027.0
 # symmetrize = true                   # (anti)symmetrise about the equator before the FFT
 # ac_type = "old2"                    # amplitude correction for data gaps: new | old | old2 | none; recommended: old | old2
 # lmmax = 30                          # l, m limit of the SHT for vorticity, divergence; modes need m <= lmmax
-# filter_halfwidth_linewidths = 2.0   # default SVD filter: nu_ref +- this x gamma_ref
+# filter_halfwidth_linewidths = 2.0   # default SVD filter: nu0 +- this x gamma
 # l_cutoff = 25                       # highest l of the Legendre smoothing
 # n_samples = 1000                    # MC samples for the smoothing error bars
 # lat_valid_deg = 85.0                # smoothed eigenfunctions are zeroed beyond this |lat|
@@ -35,10 +35,10 @@ time_end = 2027.0
 # Mode tables [<family>.m<m>], further modes of the same m: m<m>b, m<m>c, ...:
 #   component                     phi | theta | vorticity | divergence: the 1D target spectrum; its
 #                                 parity follows from the family symmetry
-#   fit_range_nhz                 required: Lorentzian fit to the 1D spectrum -> mode frequency nu_ref,
-#                                 linewidth gamma_ref, A, B
+#   fit_range_nhz                 required: Lorentzian fit to the 1D spectrum -> mode frequency nu0,
+#                                 linewidth gamma, A, B
 #   filter_range_nhz              optional: SVD filter set by hand, used as given; without it the
-#                                 filter is nu_ref +- filter_halfwidth_linewidths x gamma_ref
+#                                 filter is nu0 +- filter_halfwidth_linewidths x gamma
 #   latitude_band_deg, svd_latitude_range_deg   optional overrides of the family values
 # All frequencies are in nHz, in the Carrington frame.
 #
