@@ -1,6 +1,7 @@
 # %%
 """
-Eigenfunctions of one mode from multi_mode_extraction.py, against latitude:
+Eigenfunctions of one mode from single_mode_extraction.py or
+multi_mode_extraction.py, against latitude:
 u_phi, u_theta, radial vorticity and horizontal divergence.
 
     python scripts/general/mode_eigenfunctions.py <file>.npz
@@ -49,8 +50,8 @@ for ax, (key, name) in zip(axs.flat, fields):
 for ax in axs[1]:
     ax.set_xlabel('latitude [deg]')
     ax.set_xlim(-90, 90)
-fig.suptitle(f"{d['family'].item()}.{d['label'].item()}, m = {int(d['m'])}, "
-             f"nu_w = {float(d['nu_w']):.1f} nHz, {d['t_range'][0]:.2f}-{d['t_range'][1]:.2f}\n"
+fig.suptitle(f"{d['mode_name'].item()} ({d['mode_symmetry'].item()}), m = {int(d['m'])}, "
+             f"nu0 = {float(d['nu0']):.1f} nHz, {d['t_range'][0]:.2f}-{d['t_range'][1]:.2f}\n"
              'blue = Re, orange = Im; points = raw, line = smoothed (1 sigma band); dotted = critical latitude',
              fontsize=9)
 fig.tight_layout()

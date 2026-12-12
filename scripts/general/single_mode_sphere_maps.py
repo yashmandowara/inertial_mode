@@ -1,9 +1,9 @@
 # %%
 """
 2D spherical (cartopy) maps of ONE eigenfunction written by
-`single_mode_extraction.py`.
+`single_mode_extraction.py` or `multi_mode_extraction.py`.
 
-Reads one OUTPUT_ROOT/eigenfunctions_general/.../<dataset>_<m>_<comp>_<nu0>_t<t0>-<t1>.npz
+Reads one .npz, e.g. OUTPUT_ROOT/eigenfunctions_general/.../<dataset>_<m>_<comp>_<nu0>_t<t0>-<t1>.npz,
 and draws the mode on the sphere as a snapshot in longitude,
 
     f(lat, lon) = Re[ f(lat) exp(i (m lon - PHASE)) ],
@@ -15,13 +15,15 @@ as streamlines over the vorticity.
 
 Usage
 -----
-1. Set EF_FILE to the .npz to plot, or leave it None to take the most recent
-   file under OUTPUT_ROOT/eigenfunctions_general.
+1. Set EF_FILE to the .npz to plot (or give it as the first argument), or leave
+   it None to take the most recent
+   file under OUTPUT_ROOT/eigenfunctions_general (single_mode_extraction.py only).
 2. Choose SMOOTHED (Legendre-smoothed or raw SVD eigenfunction), VIEWS and PHASE.
 3. Run. Figures go to FIG_DIR/eigenfunctions_sphere/<file stem>.png.
 """
 import glob
 import os
+import sys
 
 import cartopy.crs as ccrs
 import matplotlib.gridspec as gridspec
@@ -39,7 +41,9 @@ plt.rcParams['mathtext.fontset'] = 'cm'
 
 # %%
 #   settings
-EF_FILE  = None          # path to a single_mode_extraction .npz; None -> most recent
+EF_FILE  = None          # path to a single- or multi-mode .npz; None -> most recent single-mode file
+if len(sys.argv) > 1 and sys.argv[1].endswith('.npz'):
+    EF_FILE = sys.argv[1]  # python scripts/general/single_mode_sphere_maps.py <file>.npz
 SMOOTHED = True          # True: Legendre-smoothed (<X>_sm); False: raw SVD eigenfunction (<X>_ef)
 PHASE    = 0.            # deg, phase of the snapshot; shifts the pattern by PHASE/m in longitude
 
@@ -68,7 +72,7 @@ data = np.load(EF_FILE)
 
 m        = int(data['m'])
 nu0      = float(data['nu0'])
-modetype = str(data['modetype'])
+mode_name = f"{data['mode_name']} ({data['mode_symmetry']})"
 lat, lon = data['lat'], data['lon']
 dataset  = str(data['dataset']) if 'dataset' in data else ''
 r_sel    = float(data['r']) if 'r' in data else np.nan
@@ -147,7 +151,7 @@ for j, (label, unit, field) in enumerate(panels):
                  label=unit if e == 0 else rf'[$10^{{{e}}}$ {unit}]')
 
 what = 'smoothed' if SMOOTHED else 'raw'
-fig.suptitle(fr'$m={m}$ {modetype}, $\nu_0={nu0:.1f}$ nHz ({what})'
+fig.suptitle(fr'$m={m}$ {mode_name}, $\nu_0={nu0:.1f}$ nHz ({what})'
              + (f'\n{dataset}, r = {r_sel:.4f}' if dataset else '')
              + (', {:.2f}-{:.2f}'.format(*data['t_range']) if 't_range' in data else ''), y=0.995)
 

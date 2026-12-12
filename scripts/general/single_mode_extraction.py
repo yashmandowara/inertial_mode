@@ -31,10 +31,15 @@ Three characters, e.g. 'hp-', 'lt+':
   [0] latitude band of the 1D target spectrum: 'h' 60-75, 'm' 30-60, 'l' 0-15 deg
   [1] quantity: 'p' u_phi, 't' u_theta, 'v' radial vorticity, 'd' divergence
   [2] parity of that quantity's field symmetrisation: '+' or '-'
-The mode symmetry follows from it: u_theta/vorticity even (or u_phi/divergence
-odd) <=> equatorially symmetric mode (sym = '+'). comp sets the target
-spectrum, the latitude range used in the SVD, and the mode symmetry; it does
-not choose the fields the SVD is done on (SVD_FIELDS does).
+comp sets the target spectrum, the latitude range used in the SVD, and the
+mode symmetry; it does not choose the fields the SVD is done on (SVD_FIELDS does).
+
+Mode symmetry
+-------------
+"Symmetric" and "antisymmetric" refer to the radial vorticity of the mode
+about the equator. A symmetric mode has u_theta and vorticity symmetric (+),
+u_phi and divergence antisymmetric (-); an antisymmetric mode the opposite.
+In comp, 't+', 'v+', 'p-' and 'd-' therefore mean a symmetric mode.
 
 SVD_FIELDS
 ----------
@@ -52,8 +57,8 @@ True  (default) fields are (anti)symmetrised about the equator before the
       Fourier transform, and the Legendre smoothing keeps only the l of the
       matching parity.
 False unsymmetrised data throughout (FFTs with sym 'none', smoothing with
-      symmetryuphi='none'). comp[2] then only sets the nominal mode label
-      (modetype); the stored sym_p, sym_t are 'none'.
+      symmetryuphi='none'). comp[2] then only sets the nominal
+      mode_symmetry.
 
 Output keys (X = up, ut, ud, uv)
 --------------------------------
@@ -64,8 +69,11 @@ Raw (velocity names as in modes_extraction / SFF_DIR files):
   freq, pfit, freq_fit, fit_range, freq_filt, freq_bins, nu0, gamma, A, B, ...
 Smoothed (velocity names as in modes_smoothing_and_errors):
   X_sm, X_sm2d, X_err_r, X_err_i, fl_X,
-  rs_sm, rs_sm2d, rs_err, fl_rs, dz_sm, dz_sm2d, dz_err, fl_dz, l_arr, mask,
-  modetype, sym, sym_p, sym_t, y_1d, svd_fields, symmetrize, crit_lat_surf, nu_err, gamma_err
+  rs_sm, rs_sm2d, rs_err, fl_rs, dz_sm, dz_sm2d, dz_err, fl_dz, l_arr, mask
+Mode: m, comp, mode_name (= comp), component (phi | theta | vorticity | divergence),
+  mode_symmetry (symmetric | antisymmetric; the parities follow from it, see
+  above, and are applied only if symmetrize), y_1d, svd_fields, symmetrize,
+  crit_lat, crit_lat_surf, nu_err, gamma_err
 """
 import numpy as np
 import matplotlib.pyplot as plt
@@ -132,7 +140,7 @@ BANDS = {'h': ((60, 75), [-80, 80],     r'$60\degree\leq|90\degree-\theta|\leq 7
          'l': ((0, 15),  [-60, 60],     r'$|90\degree-\theta|\leq 15\degree$',               'ER')}
 (band_lo, band_hi), lat_lims, band_label, band_name = BANDS[band]
 
-# mode symmetry: u_theta, vorticity even / u_phi, divergence odd  <=>  sym = '+'
+# mode symmetry (of the radial vorticity): u_theta, vorticity even / u_phi, divergence odd  <=>  sym = '+'
 even_for_sym_plus = {'t': '+', 'v': '+', 'p': '-', 'd': '-'}[qty]
 sym = '+' if fsym == even_for_sym_plus else '-'
 flip = {'+': '-', '-': '+'}
@@ -377,7 +385,8 @@ ffname = f'{OUT_DIR}/{dataset}_{m}_{comp}_{nu0:.1f}_{t_tag}.npz'
 np.savez(ffname,
     # settings / mode parameters
     dataset=dataset, r=r_sel, ac_type=ac_type, m=m, comp=comp, svd_fields=SVD_FIELDS, symmetrize=SYMMETRIZE,
-    sym=sym, sym_p=sym_p, sym_t=sym_t, modetype=modetype, y_1d=y_1d,
+    mode_name=comp, component={'p': 'phi', 't': 'theta', 'v': 'vorticity', 'd': 'divergence'}[qty],
+    mode_symmetry={'+': 'symmetric', '-': 'antisymmetric'}[sym], y_1d=y_1d,
     lat=lat, lon=lon, colat_rad=np.deg2rad(90 - lat), lat_lims=lat_lims,
     nu0=nu0, gamma=gamma, A=A, B=B, filtr=filtr, freq_filt=freq_filt, freq_bins=freq_filt_idx,
     fit_range=FREQ_FIT_RANGE, do_fit=DO_FIT, L_fit_values=L_fit_values,
