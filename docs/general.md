@@ -132,7 +132,7 @@ The tables (the script docstring lists every key with its default):
 | `[dataset]` | `id` (a `map_ID`), `output_dir`, `figure_dir`, `frame` (`"Carrington"`); optional `carrington_rotation_nhz` (frame rate, default 456 nHz, used only for the critical latitude), `depth_index` |
 | `[time]` | optional: `time_start`, `time_end` (decimal years); the maps with `time_start` ≤ t < `time_end`. A missing key (or table) means the start (end) of the data |
 | `[extraction]` | optional: `svd_fields`, `symmetrize`, `ac_type`, `lmmax`, `filter_halfwidth_linewidths`, `l_cutoff`, `n_samples`, `lat_valid_deg`, `n_mc_fit` |
-| `[<family>]` | any other table is a mode family: `symmetry` (`"symmetric"` / `"antisymmetric"`), and defaults for `component`, `latitude_band_deg`, `svd_latitude_range_deg` |
+| `[<family>]` | any other table is a mode family: `symmetry` (`"symmetric"` / `"antisymmetric"`), and defaults for `component`, `latitude_band_deg`, `svd_latitude_range_deg`, `svd_fields` |
 | `[<family>.m<m>]` | one mode: `component`, `fit_range_nhz`, optional `filter_range_nhz`, and overrides of the family defaults. Further modes of the same m: `m4b`, `m4c`, ... |
 
 A mode is given by `symmetry` (per family), `component` and the latitude band
@@ -147,6 +147,7 @@ The keys of a mode table, in the order they are used:
 | `latitude_band_deg` | required (here or in the family) | `[lo, hi]`, signed: grid latitudes averaged into the 1D spectrum |
 | `fit_range_nhz` | required | **Fit.** A Lorentzian is fitted to the 1D spectrum in `[lo, hi]` → mode frequency ν_ref, linewidth Γ_ref (FWHM), amplitude A, background B. Include some background on both sides of the peak; the log warns if ν_ref lies within Γ_ref of an edge |
 | `filter_range_nhz` | optional | **Filter.** The SVD filter `[lo, hi]`, used as given; without it, ν_ref ± `filter_halfwidth_linewidths` × Γ_ref. Set it when Γ_ref is poor or the default filter reaches a neighbouring mode. Short spans need it more: the resolution is 1/T, 2.1 nHz for 15 years but 6.3 nHz for 5. The script warns if ν_ref falls outside it. The example TOML sets it for `critlat_sym.m5b`, `critlat_sym.m5c` and `critlat_anti.m6b` |
+| `svd_fields` | optional (here or in the family) | `"vel"` (SVD of u_φ, u_θ) or `"vortdiv"` (of divergence, vorticity); overrides the `[extraction]` default for this mode. The output folder name contains it, so `vel` and `vortdiv` modes of one TOML go to two folders |
 | `svd_latitude_range_deg` | required (here or in the family) | **Extraction.** `[lo, hi]`, signed: latitudes of the SVD. All four fields are projected onto its time dependence and smoothed as in `single_mode_extraction.py`; one `.npz` per mode |
 
 **2. Check** the mode (about 1–2 min, no extraction):

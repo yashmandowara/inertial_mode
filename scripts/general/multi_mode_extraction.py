@@ -42,7 +42,8 @@ time_start = 2012.0                 # optional (start of the data), decimal year
 time_end   = 2017.0                 # optional (end of the data); maps with time_start <= t < time_end
 
 [extraction]                    # optional, defaults shown
-svd_fields = "vel"                  # "vel" (u_phi, u_theta) or "vortdiv" (divergence, vorticity)
+svd_fields = "vel"                  # "vel" (u_phi, u_theta) or "vortdiv" (divergence, vorticity); default
+                                    #   for all modes, may be set per family or mode
 symmetrize = true                   # (anti)symmetrise about the equator before the FFT
 ac_type = "old2"                    # amplitude correction for data gaps: new | old | old2 | none
 lmmax = 30                          # l, m limit of the SHT for vorticity, divergence; m <= lmmax
@@ -66,12 +67,14 @@ latitude_band_deg = [67.5, 67.5]    #   may be set here instead of (or overridin
 fit_range_nhz = [-190, 110]         # required: range of the Lorentzian fit -> nu_ref, gamma_ref, A, B
 filter_range_nhz = [-100, -70]      # optional: SVD filter set by hand, used as given;
                                     #   default nu_ref +- filter_halfwidth_linewidths * gamma_ref
+svd_fields = "vortdiv"              # optional (also in the family): overrides [extraction] svd_fields
 
 symmetry is set per family. component, latitude_band_deg and svd_latitude_range_deg are set in
 the family, in the mode table (which wins), or both; every mode needs all three. The parity of the
 target spectrum follows from symmetry and component (u_phi^- for a symmetric mode, u_theta^-
 for an antisymmetric one, ...). All frequencies are in the Carrington frame. A family without
-m-tables is skipped.
+m-tables is skipped. The output folder name contains the mode's svd_fields, so modes with
+"vel" and "vortdiv" in one TOML write to two folders.
 
 Output
 ------
@@ -150,7 +153,8 @@ EXTRACTION_KEYS = {'svd_fields': 'vel', 'symmetrize': True, 'ac_type': 'old2', '
                    'lat_valid_deg': 85.0, 'n_mc_fit': 1000}
 MODE_NAME = re.compile(r'm(\d+)([a-z]*)')   # m4, m4b, ...
 SHARED_KEYS = {'component', 'latitude_band_deg', 'svd_latitude_range_deg'}   # family default, mode override
-FAMILY_KEYS = {'symmetry'} | SHARED_KEYS
+OPTIONAL_SHARED = {'svd_fields'}            # same, falling back to [extraction]
+FAMILY_KEYS = {'symmetry'} | SHARED_KEYS | OPTIONAL_SHARED
 MODE_KEYS = {'fit_range_nhz': None, 'filter_range_nhz': None}
 
 COMPONENTS = {'phi': 'p', 'theta': 't', 'vorticity': 'v', 'divergence': 'd'}
@@ -273,10 +277,10 @@ def load_config(path):
             if 'reference_linewidth_nhz' in mtab:
                 raise ValueError(f'{mw}: reference_linewidth_nhz was removed; give the SVD filter '
                                  'by hand with filter_range_nhz = [lo, hi] instead')
-            unknown = set(mtab) - set(MODE_KEYS) - SHARED_KEYS
+            unknown = set(mtab) - set(MODE_KEYS) - SHARED_KEYS - OPTIONAL_SHARED
             if unknown:
                 raise ValueError(f'{mw}: unknown keys {sorted(unknown)}; '
-                                 f'allowed {sorted(set(MODE_KEYS) | SHARED_KEYS)}')
+                                 f'allowed {sorted(set(MODE_KEYS) | SHARED_KEYS | OPTIONAL_SHARED)}')
             sh = {k: mtab.get(k, fkeys.get(k)) for k in SHARED_KEYS}
             missing = sorted(k for k, v in sh.items() if v is None)
             if missing:
@@ -288,10 +292,13 @@ def load_config(path):
             if 'fit_range_nhz' not in mtab:
                 raise ValueError(f'{mw}: missing key fit_range_nhz')
             fr = mtab.get('filter_range_nhz')
+            svd_fields = mtab.get('svd_fields', fkeys.get('svd_fields', ext['svd_fields']))
+            if svd_fields not in PAIRS:
+                raise ValueError(f'{mw}: svd_fields must be one of {list(PAIRS)}')
             modes.append(dict(
                 family=fam, m=int(mm[1]), label=mname, name=f'{fam}.{mname}',
                 qty=qty, fsym=fsym, symmetry=fkeys['symmetry'],
-                component=sh['component'],
+                component=sh['component'], svd_fields=svd_fields,
                 band=_range(sh['latitude_band_deg'], 'latitude_band_deg', mw),
                 svd_lat=_range(sh['svd_latitude_range_deg'], 'svd_latitude_range_deg', mw),
                 fit_range=_range(mtab['fit_range_nhz'], 'fit_range_nhz', mw),
@@ -408,8 +415,8 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
 
     sym, sym_p, sym_t, fsym_used = symmetry(mode, ext['symmetrize'])
     parity = {'up': sym_p, 'ud': sym_p, 'ut': sym_t, 'uv': sym_t}
-    a_key, b_key = PAIRS[ext['svd_fields']]
-    other_keys = PAIRS['vortdiv' if ext['svd_fields'] == 'vel' else 'vel']
+    a_key, b_key = PAIRS[mode['svd_fields']]
+    other_keys = PAIRS['vortdiv' if mode['svd_fields'] == 'vel' else 'vel']
     qty_key = QTY_KEY[mode['qty']]
     tag = f'{ds["id"]}_{fam}_{label}'
     print(f'\n=== {mode["name"]}: m={m}, target {p_label(qty_key, fsym_used)}, mode symmetry {sym}; '
@@ -534,7 +541,7 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
         # settings / provenance
         config_toml=mode['text'], git_commit=commit, dataset=ds['id'], r=data['r'], frame=ds['frame'],
         family=fam, m=m, label=label, mode_name=mode['name'], component=mode['component'], mode_symmetry=mode['symmetry'],
-        svd_fields=ext['svd_fields'], symmetrize=ext['symmetrize'], ac_type=ext['ac_type'],
+        svd_fields=mode['svd_fields'], symmetrize=ext['symmetrize'], ac_type=ext['ac_type'],
         y_1d=p_label(qty_key, fsym_used),
         lat=lat, lon=lon, colat_rad=np.deg2rad(90 - lat), lat_band=mode['band'], lat_lims=mode['svd_lat'],
         l_cutoff=ext['l_cutoff'], lmmax=data['lmmax'],
@@ -693,10 +700,12 @@ def main(argv=None):
         data = load_data(ds, ext, cfg['time'])
         print(f'[time] loading the flow maps, vorticity and divergence: {_elapsed(t_run)}')
         sym_tag = '' if ext['symmetrize'] else '_unsym'
-        out_root = ensure_dir(f'{ds["output_dir"]}/{ds["id"]}_r{data["r"]:.5f}_{ext["svd_fields"]}{sym_tag}')
         fig_dir = ensure_dir(str(ds['figure_dir']))
         commit = git_commit()
         for mode in modes:
+            out_root = f'{ds["output_dir"]}/{ds["id"]}_r{data["r"]:.5f}_{mode["svd_fields"]}{sym_tag}'
+            if not args.check:
+                ensure_dir(out_root)
             run_mode(mode, cfg, data, out_root, fig_dir, args.check, commit)
     print(f'\n[time] all {len(modes)} mode(s): {_elapsed(t_run)}')
 
