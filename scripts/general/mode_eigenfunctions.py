@@ -28,6 +28,9 @@ if len(sys.argv) > 1 and sys.argv[1].endswith('.npz'):
 d = np.load(NPZ_FILE)
 lat = d['lat']
 ok = np.abs(lat) <= 85
+# with a hand-set filter (multi-mode), the mode frequency is the peak in the filter, nu_max
+nu_txt = (f"nu_max = {float(d['nu_max']):.1f}" if 'nu_max' in d.files and d['filter_from_toml']
+          else f"nu0 = {float(d['nu0']):.1f}")
 target = {'phi': 'up', 'theta': 'ut', 'vorticity': 'uv', 'divergence': 'ud'}[d['component'].item()]
 sm_t = d[f'{target}_sm'][0]
 phase = np.exp(-1j * np.angle(sm_t[np.argmax(np.abs(sm_t))]))
@@ -51,7 +54,7 @@ for ax in axs[1]:
     ax.set_xlabel('latitude [deg]')
     ax.set_xlim(-90, 90)
 fig.suptitle(f"{d['mode_name'].item()} ({d['mode_symmetry'].item()}), m = {int(d['m'])}, "
-             f"nu0 = {float(d['nu0']):.1f} nHz, {d['t_range'][0]:.2f}-{d['t_range'][1]:.2f}\n"
+             f"{nu_txt} nHz, {d['t_range'][0]:.2f}-{d['t_range'][1]:.2f}\n"
              'blue = Re, orange = Im; points = raw, line = smoothed (1 sigma band); dotted = critical latitude',
              fontsize=9)
 fig.tight_layout()

@@ -16,9 +16,14 @@ maps of the time span are used, for everything (mode frequencies change with tim
 
 1. Fit. A Lorentzian is fitted to the 1D target spectrum of the time span in
    `fit_range_nhz` -> mode frequency nu0, linewidth gamma (FWHM), A, B.
+   gamma >= 2 frequency bins, and the fit starts at the maximum of the
+   smoothed spectrum, so that a one-bin spike does not capture it.
 2. The SVD filter (the frequency bins the SVD and the projections use) is
    `filter_range_nhz` if the mode sets it, else
        nu0 +- filter_halfwidth_linewidths * gamma.
+   nu_max is the frequency of the highest bin of the target spectrum inside the
+   filter. With a hand-set filter the fit is not used, so nu_max (not nu0) is the
+   mode frequency: it is marked in the figure and gives the critical latitude.
 3. Extraction and smoothing as in single_mode_extraction.py; one .npz per mode.
 
 `--check` runs steps 1-2 and writes the figure, so the ranges can be checked
@@ -110,7 +115,9 @@ set `component` in the mode table.
   fit           nu0, gamma (FWHM), A, B, fit_range, sigma_nu0, sigma_gamma, nu_err, gamma_err
                 (MC), on the time span (names as in single_mode_extraction.py); crit_lat,
                 crit_lat_surf
-  filter        freq_filt ([lo, hi] used), freq_bins, filter_from_toml
+  filter        freq_filt ([lo, hi] used), freq_bins, filter_from_toml, nu_max (highest
+                bin of the target spectrum in the filter); crit_lat uses nu_max if
+                filter_from_toml, else nu0
   eigenfunctions as in single_mode_extraction.py: raw (up_ef, ut_ef, uv_ef, ud_ef, ef*_arr,
                 rs, dz, time_dep, s) and smoothed (*_sm, *_sm2d, *_err_r, *_err_i, rs_sm, dz_sm,
                 rs_err, dz_err, l_arr, fl_*, mask)
@@ -127,16 +134,17 @@ import numpy as np
 import matplotlib
 import matplotlib.pyplot as plt
 from astropy.io import fits
+from scipy.optimize import minimize
 
 from inertial_mode.config import ensure_dir, GLOBAL_HS_FITS
 from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
                                        calculate_frequency,
                                        calculate_vort_and_div_shtns,
-                                       compute_lorentz_ln,
+                                       compute_lorentz_ln, compute_MLE_ln,
                                        concatenate_fourier_transforms,
                                        estimate_errors_mc,
                                        expand_grid_all_lats,
-                                       find_time_dependence, fit_MLE_params,
+                                       find_time_dependence,
                                        freq_filter, gen_lat_mask,
                                        get_eigenfunction_2d,
                                        project_time_dependence, read_flowmaps)
@@ -168,6 +176,10 @@ FLIP = {'+': '-', '-': '+'}
 # the other velocity component, shown next to the target one: u_phi-parity quantities (up, ud)
 # -> u_theta, u_theta-parity quantities (ut, uv) -> u_phi
 ALT_VEL = {'up': 'ut', 'ud': 'ut', 'ut': 'up', 'uv': 'up'}
+# Lorentzian fit: gamma >= GAMMA_MIN_BINS frequency bins, so that the fit cannot lock onto a
+# one-bin spike; the starting nu is the maximum of the spectrum smoothed over START_SMOOTH_BINS bins
+GAMMA_MIN_BINS = 2
+START_SMOOTH_BINS = 5
 VMAX_LAT = 75.   # colour scale of the latitude-frequency power: set by |lat| <= VMAX_LAT
 
 
@@ -396,10 +408,27 @@ def series_power(data, key, par, ac_type):
 
 
 def fit_lorentzian(freq, p, fit_range):
-    """MLE Lorentzian in fit_range -> nu, gamma, A, B, sigma_nu, sigma_gamma."""
+    """MLE Lorentzian in fit_range -> nu, gamma, A, B, sigma_nu, (sigma_gamma_dn, sigma_gamma_up).
+
+    Same likelihood as pipeline_v2.fit_MLE_params, but gamma is bounded below by GAMMA_MIN_BINS
+    frequency bins (L-BFGS-B) and the starting nu is the maximum of the spectrum smoothed over
+    START_SMOOTH_BINS bins, so that a one-bin spike neither starts nor captures the fit.
+    The errors come from the L-BFGS-B inverse-Hessian approximation.
+    """
     idx = freq_filter(freq, fit_range)
-    nu, gamma, A, B, s_nu, s_gamma, _, _ = fit_MLE_params(freq[idx], p[idx], estimate_errors=True)
-    return nu, gamma, A, B, s_nu, s_gamma
+    order = np.argsort(freq[idx])
+    nu, pw = freq[idx][order], p[idx][order]
+    df = np.abs(np.diff(nu)).min()
+    p_smooth = np.convolve(pw, np.ones(START_SMOOTH_BINS) / START_SMOOTH_BINS, mode='same')
+    B = np.median(pw)
+    init = [nu[np.argmax(p_smooth)], np.log(20), np.log(max(p_smooth.max() - B, 1e-3 * B)), np.log(B)]
+    bounds = [(None, None), (np.log(GAMMA_MIN_BINS * df), None), (None, None), (None, None)]
+    res = minimize(compute_MLE_ln, init, args=(nu, pw), method='L-BFGS-B', bounds=bounds,
+                   options=dict(ftol=1e-14, gtol=1e-10, maxiter=10000))
+    nu0, (gamma, A, B) = res.x[0], np.exp(res.x[1:])
+    err = np.sqrt(np.abs(np.diag(res.hess_inv.todense())))
+    s_gamma = (gamma * (1 - np.exp(-err[1])), gamma * (np.exp(err[1]) - 1))
+    return nu0, gamma, A, B, err[0], s_gamma
 
 
 # --------------------------------------------------------------------------
@@ -478,11 +507,14 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
         halfw = ext['filter_halfwidth_linewidths'] * gamma
         filt = [nu0 - halfw, nu0 + halfw]
     filt_idx = freq_filter(freq, filt)
+    nu_max = freq[filt_idx][np.argmax(p[filt_idx])] if filt_idx.any() else np.nan
+    nu_mode = nu_max if filter_from_toml else nu0     # frequency used for the critical latitude
     print(f'fit ({ta:.2f}-{tb:.2f}, {nt} maps): nu = {nu0:.2f} nHz, gamma = {gamma:.2f} nHz, '
           f'A = {A:.3g}, B = {B:.3g}')
     print(f'  filter [{filt[0]:.1f}, {filt[1]:.1f}] nHz '
           + ('(from the TOML)' if filter_from_toml else
-             f'(nu +- {ext["filter_halfwidth_linewidths"]:g} gamma)') + f', {filt_idx.sum()} bins')
+             f'(nu +- {ext["filter_halfwidth_linewidths"]:g} gamma)') + f', {filt_idx.sum()} bins'
+          + (f', nu_max = {nu_max:.2f} nHz' if filter_from_toml else ''))
     print(f'  other component {alt_key} [{alt_par}]: nu = {nu_alt:.2f} nHz, gamma = {gamma_alt:.2f} nHz, '
           f'A = {A_alt:.3g}, B = {B_alt:.3g}')
     for c in extra:
@@ -491,8 +523,11 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     if not (lo + gamma <= nu0 <= hi - gamma):
         print(f'  WARNING: the fitted nu lies within one linewidth of the edge of fit_range_nhz [{lo:g}, {hi:g}]; '
               'it may be fitting a neighbour or the background slope')
+    if gamma <= GAMMA_MIN_BINS * abs(freq[1] - freq[0]) * 1.01:
+        print(f'  WARNING: gamma is at its lower bound ({GAMMA_MIN_BINS} frequency bins); '
+              'the fit is probably on a narrow spike, not the mode: change fit_range_nhz or set filter_range_nhz')
     if filter_from_toml and not (filt[0] <= nu0 <= filt[1]):
-        print(f'  WARNING: the fitted nu lies outside filter_range_nhz {filt}')
+        print(f'  WARNING: the fitted nu0 lies outside filter_range_nhz {filt} (nu_max is used)')
     print(f'  [time] spectra and fits: {_elapsed(t_step)}')
     t_step = time.perf_counter()
 
@@ -500,7 +535,7 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     comps = [dict(key=qty_key, par=fsym_used, P=P_tgt, p=p, fit=(nu0, gamma, A, B), role='target'),
              dict(key=alt_key, par=alt_par, P=P_alt, p=p_alt, fit=(nu_alt, gamma_alt, A_alt, B_alt),
                   role='other component')]
-    plot_spectra(freq, comps + extra, mode, lat, lat_band, filt,
+    plot_spectra(freq, comps + extra, mode, lat, lat_band, filt, nu_max if filter_from_toml else None,
                  f'{tag}, r = {data["r"]:.4f}, {ta:.2f}-{tb:.2f}, m = {m}\n{band_txt}',
                  f'{fig_dir}/{tag}_spectra.png')
     print(f'  [time] figure: {_elapsed(t_step)}')
@@ -532,8 +567,8 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
                 **smooth(ef, 'ud', 'uv', 'dz', lat, lon, m, sym_p, ext)}
     om_r, om_surf, lat_mesh = critical_latitude_tables(data['r'])
     rot = ds['carrington_rotation_nhz']
-    crit_lat = lat_mesh[np.argmin(np.abs(m * (om_r - rot) - nu0))]
-    crit_lat_surf = lat_mesh[np.argmin(np.abs(m * (om_surf - rot) - nu0))]
+    crit_lat = lat_mesh[np.argmin(np.abs(m * (om_r - rot) - nu_mode))]
+    crit_lat_surf = lat_mesh[np.argmin(np.abs(m * (om_surf - rot) - nu_mode))]
     print(f'  [time] Legendre smoothing ({ext["n_samples"]} MC samples): {_elapsed(t_step)}')
 
     fname = f'{out_root}/{tag}_t{ta:.2f}-{tb:.2f}.npz'
@@ -548,7 +583,7 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
         # time span: spectrum, fit and frequency
         time_span=data['time_span'], t=t, t_range=(ta, tb),
         freq=freq, **{f'spec_{c["key"]}': c['p'] for c in comps + extra},
-        freq_filt=filt, freq_bins=filt_idx, filter_from_toml=filter_from_toml,
+        freq_filt=filt, freq_bins=filt_idx, filter_from_toml=filter_from_toml, nu_max=nu_max,
         crit_lat=crit_lat, crit_lat_surf=crit_lat_surf,
         nu0=nu0, gamma=gamma, A=A, B=B, fit_range=mode['fit_range'],
         sigma_nu0=s_nu, sigma_gamma=s_gamma, nu_err=nu_err, gamma_err=gamma_err,
@@ -602,9 +637,10 @@ def _band_edges(lat, lat_band):
     return bl.min() - step / 2, bl.max() + step / 2
 
 
-def plot_spectra(freq, comps, mode, lat, lat_band, filt, title, fname):
+def plot_spectra(freq, comps, mode, lat, lat_band, filt, nu_max, title, fname):
     """One column per field (target, other velocity component, then the remaining two fields).
-    Top: 1D spectra of the time span with the fits; bottom: latitude-frequency power at this m."""
+    Top: 1D spectra of the time span with the fits; bottom: latitude-frequency power at this m.
+    nu_max (hand-set filter only, else None) is marked in the target panel."""
     fs = np.fft.fftshift(freq)
     xlim = _xlim(mode, filt, frac=0.2)
     inx = (fs >= xlim[0]) & (fs <= xlim[1])
@@ -631,8 +667,11 @@ def plot_spectra(freq, comps, mode, lat, lat_band, filt, title, fname):
         if np.isfinite(nu):
             ff = np.linspace(*mode['fit_range'], 1000)
             ax.plot(ff, compute_lorentz_ln(ff, nu, np.log(gamma), np.log(A), np.log(B)), c='C3',
-                    label=fr'$\nu$ = {nu:.1f}, $\Gamma$ = {gamma:.1f} nHz, A = {A:.3g}, B = {B:.2g}')
+                    label=fr'fit: $\nu_0$ = {nu:.1f}, $\Gamma$ = {gamma:.1f} nHz, A = {A:.3g}, B = {B:.2g}')
             ax.axvline(nu, c='C3', ls='--', lw=1)
+        if j == 0 and nu_max is not None and np.isfinite(nu_max):
+            ax.axvline(nu_max, c='C1', ls='--', lw=1.2,
+                       label=fr'$\nu_\mathrm{{max}}$ = {nu_max:.1f} nHz (peak in the filter)')
         ax.set_ylim(0, 1.1 * np.nanmax(ps[inx]))
         ax.set_ylabel(f'{p_label(c["key"], c["par"])}')
         ax.set_title(f'{p_label(c["key"], c["par"])} ({c["role"]})', fontsize=9)
