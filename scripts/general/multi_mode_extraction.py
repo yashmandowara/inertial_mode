@@ -699,7 +699,7 @@ def plot_spectra(freq, comps, mode, lat, lat_band, filt, nu_max, title, fname):
         if np.isfinite(nu):
             ff = np.linspace(*mode['fit_range'], 1000)
             ax.plot(ff, compute_lorentz_ln(ff, nu, np.log(gamma), np.log(A), np.log(B)), c='C3',
-                    label=fr'fit: $\nu_0$ = {nu:.1f}, $\Gamma$ = {gamma:.1f} nHz, A = {A:.3g}, B = {B:.2g}')
+                    label=fr'fit: [$\nu_0$, $\Gamma$, A, B] = [{nu:.1f}, {gamma:.1f}, {A:.2g}, {B:.2g}]')
             ax.axvline(nu, c='C3', ls='--', lw=1)
         if j == 0 and nu_max is not None and np.isfinite(nu_max):
             ax.axvline(nu_max, c='C1', ls='--', lw=1.2,
