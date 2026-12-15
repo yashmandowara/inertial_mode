@@ -131,8 +131,8 @@ The tables (the script docstring lists every key with its default):
 |---|---|
 | `[dataset]` | `id` (a `map_ID`), `output_dir`, `figure_dir`, `frame` (`"Carrington"`); optional `carrington_rotation_nhz` (frame rate, default 456 nHz, used only for the critical latitude), `depth_index` |
 | `[time]` | optional: `time_start`, `time_end` (decimal years); the maps with `time_start` ≤ t < `time_end`. A missing key (or table) means the start (end) of the data |
-| `[extraction]` | optional: `svd_fields`, `symmetrize`, `ac_type`, `lmmax`, `filter_halfwidth_linewidths`, `l_cutoff`, `n_samples`, `lat_valid_deg`, `n_mc_fit` |
-| `[<family>]` | any other table is a mode family: `symmetry` (`"symmetric"` / `"antisymmetric"`), and defaults for `component`, `latitude_band_deg`, `svd_latitude_range_deg`, `svd_fields` |
+| `[extraction]` | optional: `svd_fields`, `symmetrize`, `ac_type`, `lmmax`, `filter_halfwidth_linewidths`, `l_cutoff`, `n_samples`, `lat_valid_deg`, `n_mc_fit`, `normalize_range_nhz` |
+| `[<family>]` | any other table is a mode family: `symmetry` (`"symmetric"` / `"antisymmetric"`), and defaults for `component`, `latitude_band_deg`, `svd_latitude_range_deg`, `svd_fields`, `normalize_range_nhz` |
 | `[<family>.m<m>]` | one mode: `component`, `fit_range_nhz`, optional `filter_range_nhz`, and overrides of the family defaults. Further modes of the same m: `m4b`, `m4c`, ... |
 
 A mode is given by `symmetry` (per family), `component` and the latitude band
@@ -148,6 +148,7 @@ The keys of a mode table, in the order they are used:
 | `fit_range_nhz` | required | **Fit.** A Lorentzian is fitted to the 1D spectrum in `[lo, hi]` → mode frequency ν₀, linewidth Γ (FWHM), amplitude A, background B. Include some background on both sides of the peak; the log warns if ν₀ lies within Γ of an edge. Γ is bounded below by 2 frequency bins and the fit starts at the maximum of the smoothed spectrum, so a one-bin spike does not capture it; the log warns if Γ ends at that bound |
 | `filter_range_nhz` | optional | **Filter.** The SVD filter `[lo, hi]`, used as given; without it, ν₀ ± `filter_halfwidth_linewidths` × Γ. Set it when Γ is poor or the default filter reaches a neighbouring mode. Short spans need it more: the resolution is 1/T, 2.1 nHz for 15 years but 6.3 nHz for 5. The script warns if ν₀ falls outside it. Since the fit is then not used, the mode frequency is ν_max, the highest bin of the target spectrum inside the filter: the figure marks it, the log prints it, and the critical latitude uses it. The example TOML sets it for `critlat_sym.m5b`, `critlat_sym.m5c` and `critlat_anti.m6b` |
 | `svd_fields` | optional (here or in the family) | `"vel"` (SVD of u_φ, u_θ) or `"vortdiv"` (of divergence, vorticity); overrides the `[extraction]` default for this mode. The output folder name contains it, so `vel` and `vortdiv` modes of one TOML go to two folders |
+| `normalize_range_nhz` | optional (here, in the family or in `[extraction]`) | `[lo, hi]`: band of the per-latitude median used for the bottom row of `_spectra.png`. Default: the plotted window minus the fit range and the filter, at least 50 nHz on each side. A mode-free band, e.g. `[300, 500]`, puts all modes on one scale, but at high latitudes the background there is lower than near the mode. Figure only |
 | `svd_latitude_range_deg` | required (here or in the family) | **Extraction.** `[lo, hi]`, signed: latitudes of the SVD. All four fields are projected onto its time dependence and smoothed as in `single_mode_extraction.py`; one `.npz` per mode |
 
 **2. Check** the mode (about 1–2 min, no extraction):
@@ -172,8 +173,12 @@ column per field: target, other velocity component, vorticity/divergence.
 
 - top: 1D spectrum, fit range (grey), Lorentzian fit ν₀ (red), SVD filter (orange);
   with a hand-set filter, also ν_max (orange dashed, target panel)
-- bottom: latitude–frequency power at this m (darker = more power), averaging
+- middle: latitude–frequency power at this m (darker = more power), averaging
   latitudes (blue dashed), SVD filter (orange)
+- bottom: the same power divided, at each latitude, by its median in the
+  normalisation band (green in the top row), on a fixed 0–8 scale. The band is
+  `normalize_range_nhz` if set, else the plotted window minus the fit range and
+  the filter, at least 50 nHz on each side (the window widens if needed); the log prints its number of bins and warns below 20
 
 Checking several modes in one run (`--only critlat_sym`, or `--check` alone) is
 faster than one run per mode: the maps are loaded only once.

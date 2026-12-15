@@ -57,6 +57,10 @@ l_cutoff = 25                       # highest l of the Legendre smoothing
 n_samples = 1000                    # MC samples for the smoothing error bars
 lat_valid_deg = 85.0                # smoothed eigenfunctions are zeroed beyond this |lat|
 n_mc_fit = 1000                     # MC realisations for the fit errors (0 = off)
+normalize_range_nhz = [300, 500]    # optional (none): band of the per-latitude median in the third
+                                    #   row of the figure; may be set per family or mode. Without it:
+                                    #   the plotted frequency window minus fit range and filter,
+                                    #   at least 50 nHz on each side
 
 [<family>]                      # any other table: a mode family, e.g. highlat_sym, rossby
 symmetry = "symmetric"              # equatorial symmetry of the mode (of its radial vorticity):
@@ -73,6 +77,7 @@ fit_range_nhz = [-190, 110]         # required: range of the Lorentzian fit -> n
 filter_range_nhz = [-100, -70]      # optional: SVD filter set by hand, used as given;
                                     #   default nu0 +- filter_halfwidth_linewidths * gamma
 svd_fields = "vortdiv"              # optional (also in the family): overrides [extraction] svd_fields
+normalize_range_nhz = [-500, -400]  # optional (also in the family): overrides [extraction]
 
 symmetry is set per family. component, latitude_band_deg and svd_latitude_range_deg are set in
 the family, in the mode table (which wins), or both; every mode needs all three. The parity of the
@@ -86,10 +91,12 @@ Output
 <output_dir>/<id>_r<radius>_<svd_fields>[_unsym]/
     <id>_<family>_<label>_t<start>-<end>.npz   label = table name, e.g. m4b; <start>-<end> = the
                                       first and last map used. Keys below
-<figure_dir>/<id>_<family>_<label>_spectra.png     time span, 2x4: 1D spectra with the fits
+<figure_dir>/<id>_<family>_<label>_spectra.png     time span, 3x4: 1D spectra with the fits
                                       (top), latitude-frequency power at this m with the
-                                      averaging latitudes and the SVD filter (bottom, colour scale
-                                      set by |lat| <= 75 deg); target | other velocity component |
+                                      averaging latitudes and the SVD filter (middle, colour scale
+                                      set by |lat| <= 75 deg), the same power divided at each
+                                      latitude by its median in the normalisation band (bottom,
+                                      green in the top row); target | other velocity component |
                                       the remaining two fields (vorticity, divergence for a
                                       velocity target; fitted for the figure only)
 
@@ -158,10 +165,10 @@ DATASET_KEYS = {'id': None, 'output_dir': None, 'figure_dir': None, 'frame': Non
 TIME_KEYS = {'time_start': None, 'time_end': None}
 EXTRACTION_KEYS = {'svd_fields': 'vel', 'symmetrize': True, 'ac_type': 'old2', 'lmmax': 30,
                    'filter_halfwidth_linewidths': 2.0, 'l_cutoff': 25, 'n_samples': 1000,
-                   'lat_valid_deg': 85.0, 'n_mc_fit': 1000}
+                   'lat_valid_deg': 85.0, 'n_mc_fit': 1000, 'normalize_range_nhz': None}
 MODE_NAME = re.compile(r'm(\d+)([a-z]*)')   # m4, m4b, ...
 SHARED_KEYS = {'component', 'latitude_band_deg', 'svd_latitude_range_deg'}   # family default, mode override
-OPTIONAL_SHARED = {'svd_fields'}            # same, falling back to [extraction]
+OPTIONAL_SHARED = {'svd_fields', 'normalize_range_nhz'}   # same, falling back to [extraction]
 FAMILY_KEYS = {'symmetry'} | SHARED_KEYS | OPTIONAL_SHARED
 MODE_KEYS = {'fit_range_nhz': None, 'filter_range_nhz': None}
 
@@ -181,6 +188,8 @@ ALT_VEL = {'up': 'ut', 'ud': 'ut', 'ut': 'up', 'uv': 'up'}
 GAMMA_MIN_BINS = 2
 START_SMOOTH_BINS = 5
 VMAX_LAT = 75.   # colour scale of the latitude-frequency power: set by |lat| <= VMAX_LAT
+NORM_VMAX = 8.   # colour scale of the normalised power: 0 to NORM_VMAX times the median
+NORM_SIDE_NHZ = 50.   # default normalisation band: at least this wide on each side of fit range + filter
 
 
 def _section(cfg, name, spec, where):
@@ -307,6 +316,7 @@ def load_config(path):
             svd_fields = mtab.get('svd_fields', fkeys.get('svd_fields', ext['svd_fields']))
             if svd_fields not in PAIRS:
                 raise ValueError(f'{mw}: svd_fields must be one of {list(PAIRS)}')
+            nr = mtab.get('normalize_range_nhz', fkeys.get('normalize_range_nhz', ext['normalize_range_nhz']))
             modes.append(dict(
                 family=fam, m=int(mm[1]), label=mname, name=f'{fam}.{mname}',
                 qty=qty, fsym=fsym, symmetry=fkeys['symmetry'],
@@ -315,6 +325,7 @@ def load_config(path):
                 svd_lat=_range(sh['svd_latitude_range_deg'], 'svd_latitude_range_deg', mw),
                 fit_range=_range(mtab['fit_range_nhz'], 'fit_range_nhz', mw),
                 filter_range=None if fr is None else _range(fr, 'filter_range_nhz', mw),
+                norm_range=None if nr is None else _range(nr, 'normalize_range_nhz', mw),
                 text=mode_toml_text(text, cfg, fam, mname, where)))
     if not modes:
         raise ValueError(f'{where}: no modes to extract')
@@ -637,30 +648,51 @@ def _band_edges(lat, lat_band):
     return bl.min() - step / 2, bl.max() + step / 2
 
 
+@matplotlib.rc_context({'font.size': 13})   # large figure; scoped, so an IPython session keeps its settings
 def plot_spectra(freq, comps, mode, lat, lat_band, filt, nu_max, title, fname):
     """One column per field (target, other velocity component, then the remaining two fields).
-    Top: 1D spectra of the time span with the fits; bottom: latitude-frequency power at this m.
+    Top: 1D spectra of the time span with the fits; middle: latitude-frequency power at this m;
+    bottom: the same power divided at each latitude by its median in the normalisation band
+    (normalize_range_nhz, else the plotted window minus the fit range and the filter; the window
+    is widened so that each side is at least NORM_SIDE_NHZ wide).
     nu_max (hand-set filter only, else None) is marked in the target panel."""
     fs = np.fft.fftshift(freq)
     xlim = _xlim(mode, filt, frac=0.2)
+    if mode['norm_range'] is not None:
+        norm_bands = [mode['norm_range']]
+    else:   # the two sides of the window outside fit range + filter, each >= NORM_SIDE_NHZ wide
+        lo, hi = min(mode['fit_range'][0], filt[0]), max(mode['fit_range'][1], filt[1])
+        xlim = (min(xlim[0], lo - NORM_SIDE_NHZ), max(xlim[1], hi + NORM_SIDE_NHZ))
+        norm_bands = [[xlim[0], lo], [hi, xlim[1]]]
     inx = (fs >= xlim[0]) & (fs <= xlim[1])
     blo, bhi = _band_edges(lat, lat_band)
+    in_norm = np.zeros(fs.shape, bool)
+    for a, b in norm_bands:
+        in_norm |= (fs >= a) & (fs <= b)
+    print(f'  normalisation band {" + ".join(f"[{a:.1f}, {b:.1f}]" for a, b in norm_bands)} nHz, '
+          f'{in_norm.sum()} bins' + ('' if mode['norm_range'] is not None else ' (default)'))
+    if in_norm.sum() < 20:
+        print('  WARNING: fewer than 20 bins for the normalisation median; '
+              'it is noisy: set normalize_range_nhz')
     # fixed grid: a colorbar column after each panel column, so top and bottom panels have the same width
     nc = len(comps)
     cols = [3 * j for j in range(nc)]                      # panel columns; colorbar at col + 1, gap at col + 2
-    fig = plt.figure(figsize=(6 * nc, 7.5))
-    gs = fig.add_gridspec(2, 3 * nc - 1, width_ratios=[1, 0.035, 0.42] * (nc - 1) + [1, 0.035],
-                          height_ratios=[1, 1.3], left=0.035 * 2 / nc + 0.015, right=0.97 - 0.03 * 2 / nc,
-                          bottom=0.07, top=0.86, wspace=0.05, hspace=0.3)
-    axs = np.empty((2, nc), dtype=object)
+    fig = plt.figure(figsize=(6 * nc, 11))
+    gs = fig.add_gridspec(3, 3 * nc - 1, width_ratios=[1, 0.035, 0.42] * (nc - 1) + [1, 0.035],
+                          height_ratios=[1, 1.3, 1.3], left=0.035 * 2 / nc + 0.015, right=0.97 - 0.03 * 2 / nc,
+                          bottom=0.05, top=0.9, wspace=0.05, hspace=0.3)
+    axs = np.empty((3, nc), dtype=object)
     for j, col in enumerate(cols):
         axs[0, j] = fig.add_subplot(gs[0, col])
         axs[1, j] = fig.add_subplot(gs[1, col], sharex=axs[0, j])
+        axs[2, j] = fig.add_subplot(gs[2, col], sharex=axs[0, j])
     for j, c in enumerate(comps):
         ax = axs[0, j]
         ps = np.fft.fftshift(c['p'])
         nu, gamma, A, B = c['fit']
         ax.axvspan(*mode['fit_range'], color='0.92', zorder=0, label='fit range')
+        for k, (a, b) in enumerate(norm_bands):
+            ax.axvspan(a, b, color='C2', alpha=0.15, zorder=0, label='normalisation band' if k == 0 else None)
         for x in filt:
             ax.axvline(x, c='C1', lw=1)
         ax.plot(fs[inx], ps[inx], c='0.3', lw=1)
@@ -674,9 +706,9 @@ def plot_spectra(freq, comps, mode, lat, lat_band, filt, nu_max, title, fname):
                        label=fr'$\nu_\mathrm{{max}}$ = {nu_max:.1f} nHz (peak in the filter)')
         ax.set_ylim(0, 1.1 * np.nanmax(ps[inx]))
         ax.set_ylabel(f'{p_label(c["key"], c["par"])}')
-        ax.set_title(f'{p_label(c["key"], c["par"])} ({c["role"]})', fontsize=9)
+        ax.set_title(f'{p_label(c["key"], c["par"])} ({c["role"]})', fontsize=13)
         ax.set_xlabel('frequency [nHz]')
-        ax.legend(fontsize=7, loc='upper left')
+        ax.legend(fontsize=9, loc='upper left')
 
         ax = axs[1, j]
         P = np.fft.fftshift(c['P'], axes=0)[inx]
@@ -691,10 +723,30 @@ def plot_spectra(freq, comps, mode, lat, lat_band, filt, nu_max, title, fname):
         ax.set_ylabel('latitude [deg]')
         ax.set_xlabel('frequency [nHz]')
         fig.colorbar(im, cax=fig.add_subplot(gs[1, cols[j] + 1]), label=p_label(c['key'], c['par']))
+
+        ax = axs[2, j]
+        Ps = np.fft.fftshift(c['P'], axes=0)
+        med = np.nanmedian(Ps[in_norm], axis=0)                      # (nlat,)
+        with np.errstate(divide='ignore', invalid='ignore'):
+            Pn = Ps[inx] / np.where(med > 0, med, np.nan)
+        im = ax.pcolormesh(fs[inx], lat, Pn.T, shading='nearest', cmap='Greys', vmin=0, vmax=NORM_VMAX,
+                           rasterized=True)
+        for y in (blo, bhi):
+            ax.axhline(y, c='C0', ls='--', lw=1)
+        for x in filt:
+            ax.axvline(x, c='C1', lw=1.2)
+        ax.set_ylim(-90, 90)
+        ax.set_ylabel('latitude [deg]')
+        ax.set_xlabel('frequency [nHz]')
+        fig.colorbar(im, cax=fig.add_subplot(gs[2, cols[j] + 1]), extend='max',
+                     label=p_label(c['key'], c['par']) + ' / median in band')
     for ax in axs[0]:
         ax.set_xlim(xlim)
-    fig.suptitle(title + '\norange = SVD filter, blue dashed = averaging latitudes; darker = more power',
-                 fontsize=9)
+    fig.suptitle(title + '\norange = SVD filter, blue dashed = averaging latitudes; darker = more power; '
+                 'bottom row: power / its median at each latitude in the green band',
+                 fontsize=12)
+    for ax in axs.flat:
+        ax.minorticks_on()
     fig.savefig(fname, dpi=150)
     plt.close(fig)
     print(f'  figure -> {fname}')

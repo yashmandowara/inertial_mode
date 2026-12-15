@@ -24,6 +24,8 @@ time_end = 2027.0
 # n_samples = 1000                    # MC samples for the smoothing error bars
 # lat_valid_deg = 85.0                # smoothed eigenfunctions are zeroed beyond this |lat|
 # n_mc_fit = 1000                     # MC realisations for the fit errors (0 = off)
+# normalize_range_nhz = [300, 500]    # band of the per-latitude median for the bottom row of _spectra.png;
+#                                     #   default: plotted window minus fit range and filter, >= 50 nHz each side
 
 # Family tables [<family>]:
 #   symmetry                 "symmetric" or "antisymmetric": of the radial vorticity about the equator
@@ -40,6 +42,8 @@ time_end = 2027.0
 #   filter_range_nhz              optional: SVD filter set by hand, used as given; without it the
 #                                 filter is nu0 +- filter_halfwidth_linewidths x gamma
 #   latitude_band_deg, svd_latitude_range_deg   optional overrides of the family values
+#   svd_fields, normalize_range_nhz             optional overrides of the [extraction] values
+#                                               (also possible in the family)
 # All frequencies are in nHz, in the Carrington frame.
 #
 # Mode list: all 59 modes of Table A.1 of Gizon et al. (2021, A&A 652, L6)
