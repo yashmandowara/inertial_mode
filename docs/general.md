@@ -9,6 +9,7 @@ full reference for its settings; this page shows how the scripts fit together.
 | Script | What it does |
 |---|---|
 | [`power_spectra.py`](#power_spectrapy) | latitude–frequency and frequency–m power spectra, to choose a mode's band and frequency range |
+| [`power_spectrum_freqm.py`](#power_spectrum_freqmpy) | simple frequency–m power spectrum averaged over one latitude range, one depth, one dataset |
 | [`single_mode_extraction.py`](#single_mode_extractionpy) | Extract and smooth one mode over one time span |
 | [`multi_mode_extraction.py`](#multi_mode_extractionpy) | **Start here.** the same extraction for many modes in one time span, driven by a TOML file |
 | [`mode_eigenfunctions.py`](#mode_eigenfunctionspy) | eigenfunctions of one mode (single- or multi-mode `.npz`) against latitude (step 6 of the workflow) |
@@ -42,6 +43,23 @@ away.
 
 `SYM_CONVENTION` groups the figures by mode symmetry (default) or by field
 parity; the docstring explains the difference. Output → `FIG_DIR/power_spectra`.
+
+---
+
+## `power_spectrum_freqm.py`
+
+[`scripts/general/power_spectrum_freqm.py`](../scripts/general/power_spectrum_freqm.py)
+
+A simpler frequency–m spectrum: one 2×2 figure (u_φ, u_θ, ζ_r, δ_h) of power
+averaged over one latitude range, with m on the x axis and frequency on the y
+axis. Set `DATASET`, `DEPTH_IDX` and `LAT_RANGE` (signed degrees) in the top
+cell; all three go into the title and the filename. `SYM` = `'+'`/`'-'`
+optionally keeps one mode symmetry (default `'none'`). Power is averaged in
+frequency so that about `N_FREQ_BINS` (40) bins span `FREQ_LIM`
+(`FREQ_SMOOTH = 'running'` uses a running boxcar of the same width instead; `SMOOTH_NHZ` sets the width in nHz).
+`NORM_PER_M` and `SHOW_MHD_ROSSBY` normalise each m and overlay the MHD Rossby
+branches of Mandal & Kosovichev (2026), for comparison with their Fig. 1. Output →
+`FIG_DIR/power_spectra/powspec_freqm_simple_*.png`.
 
 ---
 
