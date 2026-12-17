@@ -10,6 +10,7 @@ full reference for its settings; this page shows how the scripts fit together.
 |---|---|
 | [`power_spectra.py`](#power_spectrapy) | latitude–frequency and frequency–m power spectra, to choose a mode's band and frequency range |
 | [`power_spectrum_freqm.py`](#power_spectrum_freqmpy) | simple frequency–m power spectrum averaged over one latitude range, one depth, one dataset |
+| [`power_spectrum_sh.py`](#power_spectrum_shpy) | frequency–m and frequency–l power of the toroidal and poloidal flow, by spherical-harmonic degree l |
 | [`single_mode_extraction.py`](#single_mode_extractionpy) | Extract and smooth one mode over one time span |
 | [`multi_mode_extraction.py`](#multi_mode_extractionpy) | **Start here.** the same extraction for many modes in one time span, driven by a TOML file |
 | [`mode_eigenfunctions.py`](#mode_eigenfunctionspy) | eigenfunctions of one mode (single- or multi-mode `.npz`) against latitude (step 6 of the workflow) |
@@ -60,6 +61,27 @@ frequency so that about `N_FREQ_BINS` (40) bins span `FREQ_LIM`
 `NORM_PER_M` and `SHOW_MHD_ROSSBY` normalise each m and overlay the MHD Rossby
 branches of Mandal & Kosovichev (2026), for comparison with their Fig. 1. Output →
 `FIG_DIR/power_spectra/powspec_freqm_simple_*.png`.
+
+---
+
+## `power_spectrum_sh.py`
+
+[`scripts/general/power_spectrum_sh.py`](../scripts/general/power_spectrum_sh.py)
+
+The spherical-harmonic version of `power_spectrum_freqm.py`. u_θ and u_φ at one
+depth are Fourier transformed in longitude and time as in the other scripts (no
+symmetrisation), then projected in latitude onto toroidal and poloidal vector
+spherical harmonics, over all rows observed at least `MIN_COVERAGE` of the time.
+This gives the power of each degree l, in velocity units (m² s⁻² nHz⁻¹). Parity
+follows from l − m, so no symmetrisation is needed: toroidal power with even
+l − m is S = +, and l = m is the sectoral case of Mandal & Kosovichev (2026).
+
+Three figures: power against (m, ν) for each l − m in `L_MINUS_M` (toroidal and
+poloidal separately), power against (l, ν) for each m in `M_PANELS`, and the
+leakage matrix between degrees for the actual row mask. `SHOW_MHD_ROSSBY` adds
+the hydrodynamic Rossby relation for each l and, on the l = m panel, the MHD
+branches and Table 1 of that paper. Output →
+`FIG_DIR/power_spectra/powspec_sh_*_{tor_lm,pol_lm,fixedm,leakage}*.png`.
 
 ---
 
