@@ -1,60 +1,66 @@
 # %%
 """
-Frequency-m power spectra of the toroidal and poloidal flow, by spherical-harmonic degree l.
+Frequency-m power spectra of spherical-harmonic coefficients (one l - m).
 
 Companion to `power_spectrum_freqm.py`. Instead of averaging power over a
-latitude band, the Fourier-transformed velocities are projected in latitude onto
-vector spherical harmonics, which gives the power of the toroidal (vortical) and
-poloidal (divergent) flow at each (l, m, nu).
+latitude band, each field is projected onto spherical harmonics, the
+coefficients are Fourier transformed in time, and one component (by default
+l = m, the sectoral harmonics) is plotted against m and frequency. One figure,
+four panels: prograde velocity u_phi, southward velocity u_theta, radial
+vorticity zeta_r, horizontal divergence delta_h.
 
-Procedure
----------
-1. u_theta (southward) and u_phi (prograde) at one depth are Fourier
-   transformed in longitude and time (`calculate_fft_custom_window`, no
-   symmetrisation, gap correction `ac_type`), as in the other spectrum scripts.
-2. For each m and frequency, the amplitudes F_theta(lat), F_phi(lat) are
-   projected onto the toroidal and poloidal vector harmonics of degree l,
-       C_lm = (im/sin(theta) P_l^m,  -dP_l^m/dtheta)   (toroidal, = curl(Y r_hat))
-       B_lm = (dP_l^m/dtheta,  im/sin(theta) P_l^m)    (poloidal, = grad_h Y)
-   (P_l^m orthonormal on the sphere), with weights 2 pi sin(theta) dtheta over
-   the latitude rows observed at least MIN_COVERAGE of the time (all other rows,
-   including the unobserved polar caps, get weight 0):
-       t_lm = sum_lat w (F_theta conj(C_theta) + F_phi conj(C_phi)) / l(l+1)
-   and the same with B for the poloidal coefficient s_lm.
-3. Power = |t_lm|^2 l(l+1) / 4 pi (the same for s_lm), in the units of the other
-   scripts (m^2 s^-2 nHz^-1): the sphere-averaged velocity power of that
-   harmonic. It is smoothed with a running mean of SMOOTH_NHZ in frequency and
-   optionally normalised per m (or per l), separately for nu > 0 and nu < 0.
-No symmetrisation is needed: the parity follows from l - m. Toroidal power with
-even l - m is equatorially symmetric in vorticity (S = + in the other scripts);
-l = m is the sectoral case of Mandal & Kosovichev (2026).
+Procedure (for each of the four fields q, at one depth)
+-------------------------------------------------------
+1. Gap correction, as `ac_type = 'old2'` in `calculate_fft_custom_window`:
+   unobserved points are set to 0, and each row of each map is multiplied by
+   nlon / (observed longitudes in that map and row) and by nt / (maps in which
+   that row is observed) (`find_amplitude_correction`).
+2. Each map is projected onto spherical harmonics,
+       a_lm(t) = int q Y_l^m* dOmega
+               = (2 pi / nlon) sum_theta w(theta) P_l^m(theta) FFT_phi[q](theta, m),
+   with Y_l^m orthonormal on the sphere and w = sin(theta) dtheta on the rows
+   observed at least MIN_COVERAGE of the time (0 on all other rows).
+3. a_lm(t) is Fourier transformed in time (frequency sign as in
+   `calculate_frequency`: retrograde < 0, Carrington frame).
+4. Power = |a_lm(nu)|^2 / 4 pi, as power per nHz (one-sided): the
+   sphere-averaged power of that harmonic, in m^2 s^-2 nHz^-1 for the
+   velocities and s^-2 nHz^-1 for zeta_r and delta_h. It is smoothed with a
+   running mean of SMOOTH_NHZ in frequency and optionally normalised per m,
+   separately for nu > 0 and nu < 0.
+Steps 2 and 3 are linear and the gap correction is per row, so this equals
+transforming in time first and projecting afterwards.
+
+What l = m shows
+----------------
+The parity of Y_l^m about the equator is (-1)^(l-m): even l - m picks the
+symmetric part of a field, odd l - m the antisymmetric part. For a sectoral
+toroidal (Rossby) mode, zeta_r is exactly Y_m^m and u_theta is mostly l = m
+(plus some l = m+2, m+4, ...), but u_phi is antisymmetric and has no l = m
+part: it appears at l = m+1, m+3, ... Use L_MINUS_M = 1 to see it in u_phi.
 
 Leakage
 -------
-The maps do not cover the whole sphere, so the harmonics are not orthogonal on
-the observed rows and power leaks between degrees l of the same m (and between
-toroidal and poloidal). The third figure shows, for the actual row mask, the
-fraction of the power of a pure harmonic (l', column) that comes out at l (row).
-Read the spectra together with it. Leakage between different m (from the
-per-time longitude gaps) is not included there; it is the same as in the other
-spectrum scripts.
+The maps do not cover the polar caps, so the Y_l^m are not orthogonal on the
+observed rows and power leaks between degrees of the same m. For the 5 deg HMI
+maps it is negligible for m >= 16 at r = 0.99 (rows to +-70 deg) and for
+m >= 8 at r = 0.99725 (+-77.5 deg). At lower m a pure harmonic keeps 60-80% of
+its power at its own l (less for high l), the rest spread thinly over other
+degrees (at most 2-5% in any one). Degrees above the grid limit
+((nlat-1)//2 = 36) are not resolved and may also leak in.
 
 Settings (top cell)
 -------------------
 DATASET, DEPTH_IDX   flow maps and depth, as in power_spectrum_freqm.py
-L_MINUS_M            the l - m values shown in figure 1 (one panel each)
-M_PANELS             the m values shown in figures 2 and 3
-L_MAX                highest degree projected (capped by the grid, (nlat-1)//2)
+L_MINUS_M            the component shown: l = m + L_MINUS_M
 SMOOTH_NHZ           running-mean width in frequency, nHz (32 = the paper)
-NORM_PER_M           normalise each column (m in fig. 1, l in fig. 2) by its max
-SHOW_MHD_ROSSBY      overlay the hydrodynamic Rossby relation for each l on the
-                     toroidal panels, and the MHD branches and Table 1 of
-                     Mandal & Kosovichev (2026) on the l = m panel (shifted from
-                     their 453.1 nHz frame to the Carrington frame)
+NORM_PER_M           divide each m column by its maximum, per frequency sign
+SHOW_MHD_ROSSBY      overlay the hydrodynamic Rossby relation for l = m + L_MINUS_M
+                     and, for L_MINUS_M = 0, the MHD branches and Table 1 of
+                     Mandal & Kosovichev (2026), shifted from their 453.1 nHz
+                     frame to the Carrington frame (-m 2.9 nHz)
 
 Inputs : flow maps only (`read_flowmaps`).
-Output : FIG_DIR/power_spectra/powspec_sh_<dataset>_r<r>_<what>[_run<N>][_norm][_mhd].png,
-         <what> = tor_lm, pol_lm (fig. 1), fixedm (fig. 2), leakage (fig. 3).
+Output : FIG_DIR/power_spectra/powspec_sh_<dataset>_r<r>_lm<L_MINUS_M>[_run<N>][_norm][_mhd].png
 """
 import numpy as np
 import matplotlib.pyplot as plt
@@ -63,9 +69,10 @@ from scipy.ndimage import uniform_filter1d
 from scipy.special import sph_harm_y
 
 from inertial_mode.config import ensure_dir, FIG_DIR
-from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
-                                       calculate_frequency,
-                                       expand_grid_all_lats, read_flowmaps)
+from inertial_mode.pipeline_v2 import (calculate_frequency,
+                                       calculate_vort_and_div_shtns,
+                                       expand_grid_all_lats,
+                                       find_amplitude_correction, read_flowmaps)
 from inertial_mode.plotting_helpers import math_ticklabel0
 
 plt.rcParams['font.size'] = 13
@@ -81,76 +88,38 @@ plt.rcParams['ytick.right'] = True
 # ----------------------------------------------------------------- settings
 DATASET   = 'hmi_rda_05_new_300'   # any map_ID accepted by read_flowmaps
 DEPTH_IDX = -1                     # index into the dataset's radius grid
+L_MINUS_M = 0                      # component shown: l = m + L_MINUS_M
 
-L_MINUS_M = (0, 1, 2, 3)    # figure 1: one panel per l - m
-M_PANELS  = (4, 8, 16, 24)  # figures 2 and 3: one column per m
-L_MAX     = 36              # highest degree projected (capped by the grid)
-ac_type   = 'old2'          # amplitude (gap) correction
+lmmax     = 40              # SH truncation for vorticity / divergence (capped by the grid)
 M_LIM     = (1, 36)         # azimuthal orders shown
 FREQ_LIM  = (-300, 300)     # nHz, y axis
 SMOOTH_NHZ = 32.            # running mean in frequency, nHz (None = no smoothing)
 MIN_COVERAGE = 0.15         # rows observed less often than this get weight 0
 CLIP_PCT  = 99.0            # colour scale saturates here (if not normalised)
 CMAP      = 'Greys'
-NORM_PER_M = True           # normalise each column, separately for nu > 0 and nu < 0
+NORM_PER_M = True           # divide each m column by its max, per frequency sign
 SHOW_MHD_ROSSBY = False     # overlay Rossby relations (see docstring)
 save_fig  = True
 
 OUT_DIR = ensure_dir(f'{FIG_DIR}/power_spectra')
 
 # %%
-# ------------------------------------------ vector spherical-harmonic projection
-def vsh_basis(l_arr, m, colat_rad):
-    """Latitude parts of the toroidal and poloidal vector harmonics of order m.
+# ------------------------------------------------- spherical-harmonic projection
+def legendre_matrix(l_arr, m, colat_rad):
+    """P_l^m(theta) for l in l_arr, shape (len(l_arr), nlat), with Y_l^m = P_l^m e^{im phi}
+    orthonormal on the sphere (2 pi int P^2 sin dtheta = 1)."""
+    return np.array([sph_harm_y(int(l), m, colat_rad, 0.0).real for l in l_arr])
 
-    Returns arrays of shape (len(l_arr), nlat):
-    C_t, C_p  toroidal  (theta, phi) components, curl(Y r_hat) = (im/sin P, -dP/dtheta)
-    B_t, B_p  poloidal  (theta, phi) components, grad_h Y = (dP/dtheta, im/sin P)
-    P is orthonormal on the sphere (2 pi int P^2 sin dtheta = 1). Where
-    sin(theta) = 0 the 1/sin terms are set to 0 (those rows get weight 0).
+
+def sh_coefficients(q_m, l_arr, m, colat_rad, w, nlon):
+    """a_lm from the longitude FFT of a field at order m.
+
+    q_m : (..., nlat) complex, np.fft.fft(q, axis=-1)[..., m] of the gap-corrected maps
+    w   : (nlat,) sin(theta) dtheta on the rows used, 0 elsewhere
+    Returns (..., len(l_arr)) coefficients a_lm = int q Y_l^m* dOmega.
     """
-    l_arr = np.asarray(l_arr)
-    P = np.zeros((len(l_arr), len(colat_rad)))
-    dP = np.zeros_like(P)
-    for i, l in enumerate(l_arr):
-        y, jac = sph_harm_y(int(l), m, colat_rad, 0.0, diff_n=1)
-        P[i], dP[i] = y.real, jac[..., 0].real
-    s = np.sin(colat_rad)
-    P_over_s = np.divide(P, s, out=np.zeros_like(P), where=s > 1e-12)
-    return 1j * m * P_over_s, -dP, dP, 1j * m * P_over_s
-
-
-def vsh_project(F_t, F_p, l_arr, m, colat_rad, w):
-    """Project (theta, phi) amplitudes at order m onto toroidal / poloidal harmonics.
-
-    F_t, F_p : (..., nlat) complex, the order-m Fourier amplitudes of u_theta, u_phi
-    w        : (nlat,) quadrature weights, 2 pi sin(theta) dtheta (0 on unused rows)
-    Returns t, s of shape (..., len(l_arr)): the coefficients such that a field
-    t C_lm + s B_lm (times e^{im phi}) gives back t and s on the full sphere.
-    """
-    C_t, C_p, B_t, B_p = vsh_basis(l_arr, m, colat_rad)
-    L = np.asarray(l_arr) * (np.asarray(l_arr) + 1.)
-    t = (np.einsum('...k,lk->...l', F_t * w, C_t.conj())
-         + np.einsum('...k,lk->...l', F_p * w, C_p.conj())) / L
-    s = (np.einsum('...k,lk->...l', F_t * w, B_t.conj())
-         + np.einsum('...k,lk->...l', F_p * w, B_p.conj())) / L
-    return t, s
-
-
-def leakage_matrices(l_arr, m, colat_rad, w):
-    """Power leakage for the row mask in w.
-
-    Returns (TT, TP), shape (nl, nl): the fraction of the power of a pure
-    toroidal harmonic l' (column) recovered as toroidal (TT) or poloidal (TP)
-    power at l (row). On the full sphere TT is the identity and TP is 0.
-    """
-    C_t, C_p, _, _ = vsh_basis(l_arr, m, colat_rad)
-    t, s = vsh_project(C_t, C_p, l_arr, m, colat_rad, w)   # rows: input l', cols: output l
-    L = np.asarray(l_arr) * (np.asarray(l_arr) + 1.)
-    # power ~ |coef|^2 l(l+1); the input has power l'(l'+1)
-    TT = (np.abs(t)**2 * L[None, :] / L[:, None]).T
-    TP = (np.abs(s)**2 * L[None, :] / L[:, None]).T
-    return TT, TP
+    P = legendre_matrix(l_arr, m, colat_rad)
+    return 2 * np.pi / nlon * np.einsum('...k,lk->...l', q_m * w, P)
 
 
 def rossby_hydro(m, l, om_frame=453.1, om_carr=456.0):
@@ -166,76 +135,53 @@ up, ut = up[:, DEPTH_IDX][:, None], ut[:, DEPTH_IDX][:, None]
 up = expand_grid_all_lats(up, lat)[0]
 ut, lat, colat = expand_grid_all_lats(ut, lat)
 nt, nr, nlat, nlon = up.shape
-L_MAX_eff = min(L_MAX, (nlat - 1) // 2)
-if L_MAX_eff != L_MAX:
-    print(f'L_MAX {L_MAX} -> {L_MAX_eff} (limited by the {nlat}-row grid)')
+lmmax_eff = min(lmmax, (nlat - 1) // 2, (nlon - 1) // 2)   # shtns grid limits
+vort, div = calculate_vort_and_div_shtns(up, ut, colat, lon, lmmax_eff, lmmax_eff)
+L_MAX = (nlat - 1) // 2                                     # degrees resolved by the grid
 
 freq_sh = np.fft.fftshift(calculate_frequency(nt, dtt))
 dnu = abs(freq_sh[1] - freq_sh[0])
-u_factor = 2e-9 * dtt / (nt * nlon * nlon)   # -> power per nHz, one-sided
+p_factor = 2e-9 * dtt / nt / (4 * np.pi)   # |a(nu)|^2 -> sphere-averaged power per nHz
 
 coverage = np.isfinite(up).sum(axis=(0, 1, 3)) / (nt * nr * nlon)
 row_ok = coverage >= MIN_COVERAGE
 colat_rad = np.deg2rad(colat)
-w = 2 * np.pi * np.sin(colat_rad) * np.deg2rad(abs(colat[1] - colat[0])) * row_ok
+w = np.sin(colat_rad) * np.deg2rad(abs(colat[1] - colat[0])) * row_ok
 print(f'{DATASET}: r={r_sel:.5f}, rows used: lat {lat[row_ok].min():.1f} to '
       f'{lat[row_ok].max():.1f} deg ({row_ok.sum()} of {nlat}), dnu={dnu:.2f} nHz')
 
 # %%
-# ------------------------------------------ transforms and projection
-m_max = min(M_LIM[1], L_MAX_eff)
-F_t = calculate_fft_custom_window(ut, 'none', ac_type)[:, 0, :, :m_max + 1]
-F_p = calculate_fft_custom_window(up, 'none', ac_type)[:, 0, :, :m_max + 1]
-del up, ut
+# -------------------- project each map onto Y_l^m, then FFT the coefficients in time
+QUANTITIES = {'up': up, 'ut': ut, 'vort': vort, 'div': div}
+LABELS = {'up': r'$u_\phi$', 'ut': r'$u_\theta$',
+          'vort': r'$\zeta_r$', 'div': r'$\delta_h$'}
+UNITS = {'up':   r'm$^2$ s$^{-2}$ nHz$^{-1}$',
+         'ut':   r'm$^2$ s$^{-2}$ nHz$^{-1}$',
+         'vort': r's$^{-2}$ nHz$^{-1}$',
+         'div':  r's$^{-2}$ nHz$^{-1}$'}
 
-l_all = np.arange(L_MAX_eff + 1)
-P_tor = np.full((nt, L_MAX_eff + 1, m_max + 1), np.nan)   # (nu, l, m), fftshifted in nu
-P_pol = np.full_like(P_tor, np.nan)
-for m in range(1, m_max + 1):
-    ls = l_all[m:]
-    tc, sc = vsh_project(F_t[..., m], F_p[..., m], ls, m, colat_rad, w)
-    L = ls * (ls + 1.)
-    P_tor[:, m:, m] = np.fft.fftshift(np.abs(tc)**2 * L / (4 * np.pi) * u_factor, axes=0)
-    P_pol[:, m:, m] = np.fft.fftshift(np.abs(sc)**2 * L / (4 * np.pi) * u_factor, axes=0)
-del F_t, F_p
-print('projection done')
+m_max = min(M_LIM[1], L_MAX - L_MINUS_M)
+m_arr = np.arange(m_max + 1)
+power = {}          # quantity -> (nfreq, m_max + 1), fftshifted in frequency
+for qname, q in QUANTITIES.items():
+    nlon_by_nlonp, nt_by_ntp = find_amplitude_correction(q)
+    qc = np.nan_to_num(q) * nlon_by_nlonp * nt_by_ntp          # gap correction (as 'old2')
+    q_lon = np.fft.fft(qc[:, 0], axis=-1)[..., :m_max + 1]     # (t, lat, m)
+    del qc
+    a = np.zeros((nt, m_max + 1), dtype=complex)               # a_{m+k, m}(t)
+    for m in range(m_max + 1):
+        a[:, m] = sh_coefficients(q_lon[..., m], [m + L_MINUS_M], m, colat_rad, w, nlon)[:, 0]
+    del q_lon
+    power[qname] = np.fft.fftshift(np.abs(np.fft.fft(a, axis=0))**2 * p_factor, axes=0)
+    print(f'  done: {qname}')
+del up, ut, vort, div
 
 # %%
-# ----------------------------------------------------------------- plots
+# ----------------------------------------------------------------- plot
+m_sel = (m_arr >= M_LIM[0]) & (m_arr <= M_LIM[1])
 fw = (freq_sh >= FREQ_LIM[0]) & (freq_sh <= FREQ_LIM[1])
-BIN_F = max(1, round(SMOOTH_NHZ / dnu)) if SMOOTH_NHZ else 1
 f_ax = freq_sh[fw]
-
-
-def smooth(p):
-    """Running mean of BIN_F bins along frequency (axis 0), cut to FREQ_LIM."""
-    return uniform_filter1d(p, BIN_F, axis=0, mode='nearest')[fw]
-
-
-def normalise(p):
-    """Divide each column by its max, separately for nu > 0 and nu < 0."""
-    p = p.copy()
-    for half in (f_ax > 0, f_ax < 0):
-        with np.errstate(invalid='ignore'):
-            p[half] /= np.nanmax(p[half], axis=0, keepdims=True)
-    p[f_ax == 0] = np.nan
-    return p
-
-
-def show(ax, x, p, label, fig):
-    if NORM_PER_M:
-        p, vmax, lab = normalise(p), 1.0, f'{label} / max'
-    else:
-        vmax = np.nanpercentile(p, CLIP_PCT)
-        expo = int(np.floor(np.log10(vmax)))
-        p, vmax = p / 10.**expo, vmax / 10.**expo
-        lab = f'{label}  [$10^{{{expo}}}$ m$^2$ s$^{{-2}}$ nHz$^{{-1}}$]'
-    mesh = ax.pcolormesh(x, f_ax, p, shading='auto', cmap=CMAP, vmin=0, vmax=vmax,
-                         rasterized=True)
-    cb = fig.colorbar(mesh, ax=ax, pad=0.02, fraction=0.046)
-    cb.set_label(lab, fontsize=10)
-    cb.ax.tick_params(labelsize=9)
-
+BIN_F = max(1, round(SMOOTH_NHZ / dnu)) if SMOOTH_NHZ else 1
 
 # MHD Rossby branches of Mandal & Kosovichev (2026), as in power_spectrum_freqm.py
 OM_PAPER, OM_CARR = 453.1, 456.0
@@ -263,120 +209,71 @@ def mhd_rossby(m, va_cms):
     return (a + b) * to_nhz + shift, (a - b) * to_nhz + shift
 
 
-def overlay_lm(ax, k, legend):
-    mm = np.linspace(max(M_LIM[0], 1), M_LIM[1], 200)
-    ax.plot(mm, rossby_hydro(mm, mm + k), color='tab:orange', ls=':', lw=1.2,
-            label='hydrodynamic Rossby' if legend else None)
-    if k != 0:
-        return
-    for va, (col, ls_, lab) in VA_PAPER.items():
-        sp, sm = mhd_rossby(mm, va)
-        for j, br in enumerate({416: (sm,), 1156: (sp, sm), 1988: (sp,)}[va]):
-            ax.plot(mm, br, color=col, ls=ls_, lw=1.2,
-                    label=lab if (legend and j == 0) else None)
-    for tab, col in ((TABLE1_SLOW, 'tab:blue'), (TABLE1_FAST, 'tab:red')):
-        ms = np.array(list(tab))
-        ax.plot(ms, np.array(list(tab.values())) - ms * (OM_CARR - OM_PAPER), 'o',
-                mfc='none', mec=col, ms=4, mew=1.0,
-                label='M&K26 Table 1' if (legend and col == 'tab:blue') else None)
+lm_tex = '$l=m$' if L_MINUS_M == 0 else f'$l=m+{L_MINUS_M}$'
+fig, ax = plt.subplots(ncols=2, nrows=2, figsize=(9.0, 9.0), sharex=True, sharey=True)
+plt.subplots_adjust(hspace=0.10, wspace=0.40, top=0.88, bottom=0.08, left=0.10, right=0.92)
+ax = ax.ravel()
+for i, qname in enumerate(QUANTITIES):
+    p = uniform_filter1d(power[qname], BIN_F, axis=0, mode='nearest')[fw][:, m_sel]
+    if NORM_PER_M:
+        for half in (f_ax > 0, f_ax < 0):
+            p[half] /= np.nanmax(p[half], axis=0, keepdims=True)
+        p[f_ax == 0] = np.nan
+        vmax, label = 1.0, f'$P[${LABELS[qname]}$]$, {lm_tex} / max (per $m$, per sign)'
+    else:
+        vmax = np.nanpercentile(p, CLIP_PCT)
+        expo = int(np.floor(np.log10(vmax)))
+        p, vmax = p / 10.**expo, vmax / 10.**expo
+        label = f'$P[${LABELS[qname]}$]$, {lm_tex}  [$10^{{{expo}}}$ {UNITS[qname]}]'
+    mesh = ax[i].pcolormesh(m_arr[m_sel], f_ax, p, shading='auto', cmap=CMAP,
+                            vmin=0, vmax=vmax, rasterized=True)
+    cb = fig.colorbar(mesh, ax=ax[i], pad=0.02, fraction=0.046)
+    cb.set_label(label, fontsize=10)
+    cb.ax.tick_params(labelsize=9)
 
+    if SHOW_MHD_ROSSBY:
+        mm = np.linspace(max(M_LIM[0], 1), m_max, 200)
+        ax[i].plot(mm, rossby_hydro(mm, mm + L_MINUS_M), color='tab:orange', ls=':',
+                   lw=1.2, label='hydrodynamic Rossby' if i == 0 else None)
+        if L_MINUS_M == 0:
+            for va, (col, ls_, lab) in VA_PAPER.items():
+                sp, sm = mhd_rossby(mm, va)
+                for k, br in enumerate({416: (sm,), 1156: (sp, sm), 1988: (sp,)}[va]):
+                    ax[i].plot(mm, br, color=col, ls=ls_, lw=1.2,
+                               label=lab if (i == 0 and k == 0) else None)
+            for tab, col in ((TABLE1_SLOW, 'tab:blue'), (TABLE1_FAST, 'tab:red')):
+                ms = np.array(list(tab))
+                ax[i].plot(ms, np.array(list(tab.values())) - ms * (OM_CARR - OM_PAPER),
+                           'o', mfc='none', mec=col, ms=4, mew=1.0,
+                           label='M&K26 Table 1' if (i == 0 and col == 'tab:blue') else None)
 
-def axis_format(ax, xlabel):
-    ax.xaxis.set_major_locator(mticker.MaxNLocator(integer=True))
-    ax.xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
-    ax.yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
-    ax.set_ylim(*FREQ_LIM)
-
-
-smooth_title = (f'running mean over {BIN_F} bins ({BIN_F * dnu:.1f} nHz)'
-                if BIN_F > 1 else 'no smoothing')
-base_title = (f'{DATASET}, $r/R_\\odot={r_sel:.5f}$, {t[0]:.2f}$-${t[-1]:.2f}\n'
-              f'rows ${lat[row_ok].min():.1f}\\degree$ to ${lat[row_ok].max():.1f}\\degree$, '
-              f'{smooth_title}')
-stem = f'{OUT_DIR}/powspec_sh_' + f'{DATASET}_r{r_sel:.5f}'.replace('.', 'p')
-suffix = (f'_run{BIN_F}' if BIN_F > 1 else '') + ('_norm' if NORM_PER_M else '') \
-    + ('_mhd' if SHOW_MHD_ROSSBY else '')
-
-
-def finish(fig, name):
-    if save_fig:
-        fig.savefig(f'{stem}_{name}{suffix}.png', dpi=300, bbox_inches='tight')
-        print(f'{stem}_{name}{suffix}')
-        plt.close(fig)
-
-
-# ---- figure 1: (m, nu) at fixed l - m, toroidal and poloidal
-m_show = np.arange(M_LIM[0], m_max + 1)
-for kind, P in (('tor', P_tor), ('pol', P_pol)):
-    n = len(L_MINUS_M)
-    ncol = 2 if n > 1 else 1
-    nrow = int(np.ceil(n / ncol))
-    fig, ax = plt.subplots(nrow, ncol, figsize=(4.5 * ncol, 4.5 * nrow),
-                           sharex=True, sharey=True, squeeze=False)
-    plt.subplots_adjust(hspace=0.12, wspace=0.40, top=0.88)
-    ax = ax.ravel()
-    for i, k in enumerate(L_MINUS_M):
-        p = np.full((fw.sum(), len(m_show)), np.nan)
-        for j, m in enumerate(m_show):
-            if m + k <= L_MAX_eff:
-                p[:, j] = smooth(P[:, m + k, m][:, None])[:, 0]
-        sym = '+' if (k % 2 == 0) == (kind == 'tor') else '-'
-        name = 'T' if kind == 'tor' else 'S'
-        show(ax[i], m_show, p, f'$P_{name}$, $l-m={k}$ ($S={sym}$)', fig)
-        if SHOW_MHD_ROSSBY and kind == 'tor':
-            overlay_lm(ax[i], k, legend=(i == 0))
-        axis_format(ax[i], 'm')
-    for a in ax[len(L_MINUS_M):]:
-        a.set_visible(False)
-    ax[0].set_xlim(M_LIM[0] - 0.5, m_max + 0.5)
-    for a in ax[::ncol]:
-        a.set_ylabel('Frequency [nHz]')
-    for a in ax[-ncol:]:
-        a.set_xlabel('Azimuthal order $m$')
-    if SHOW_MHD_ROSSBY and kind == 'tor':
-        ax[0].legend(loc='upper left', fontsize=7, framealpha=0.85)
-    word = 'toroidal (vortical)' if kind == 'tor' else 'poloidal (divergent)'
-    fig.suptitle(f'{word} power by degree; {base_title}', y=0.975, fontsize=11)
-    finish(fig, f'{kind}_lm')
-
-# ---- figure 2: (l, nu) at fixed m
-mp = [m for m in M_PANELS if m <= m_max]
-fig, ax = plt.subplots(2, len(mp), figsize=(4.2 * len(mp), 8.4), sharey=True,
-                       squeeze=False)
-plt.subplots_adjust(hspace=0.25, wspace=0.45, top=0.88)
-for j, m in enumerate(mp):
-    ls = l_all[m:]
-    for i, (name, P) in enumerate((('T', P_tor), ('S', P_pol))):
-        show(ax[i, j], ls, smooth(P[:, m:, m]), f'$P_{name}$, $m={m}$', fig)
-        if SHOW_MHD_ROSSBY and name == 'T':
-            ax[i, j].plot(ls, rossby_hydro(m, ls), 'o', mfc='none', mec='tab:orange',
-                          ms=4, label='hydrodynamic Rossby' if j == 0 else None)
-        axis_format(ax[i, j], 'l')
-        ax[i, j].set_xlim(m - 0.5, L_MAX_eff + 0.5)
-        ax[i, j].set_xlabel('Degree $l$')
-    ax[0, j].set_title(f'$m={m}$', fontsize=12)
-ax[0, 0].set_ylabel('Toroidal: frequency [nHz]')
-ax[1, 0].set_ylabel('Poloidal: frequency [nHz]')
+ax[0].set_xlim(M_LIM[0] - 0.5, m_max + 0.5)
+ax[0].set_ylim(*FREQ_LIM)
+ax[0].xaxis.set_major_locator(mticker.MaxNLocator(integer=True))
+ax[0].xaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+ax[0].yaxis.set_major_formatter(mticker.FuncFormatter(math_ticklabel0))
+for i in (0, 2):
+    ax[i].set_ylabel('Frequency [nHz]')
+for i in (2, 3):
+    ax[i].set_xlabel('Azimuthal order $m$')
 if SHOW_MHD_ROSSBY:
-    ax[0, 0].legend(loc='lower right', fontsize=7)
-fig.suptitle(f'power by degree at fixed $m$; {base_title}', y=0.98, fontsize=11)
-finish(fig, 'fixedm')
+    ax[0].legend(loc='upper left', fontsize=7, framealpha=0.85)
 
-# ---- figure 3: leakage matrices for the row mask
-fig, ax = plt.subplots(2, len(mp), figsize=(4.0 * len(mp), 8.0), squeeze=False)
-plt.subplots_adjust(hspace=0.30, wspace=0.40, top=0.88)
-for j, m in enumerate(mp):
-    ls = l_all[m:]
-    TT, TP = leakage_matrices(ls, m, colat_rad, w)
-    for i, (Mx, lab) in enumerate(((TT, 'toroidal $\\to$ toroidal'),
-                                   (TP, 'toroidal $\\to$ poloidal'))):
-        im = ax[i, j].pcolormesh(ls, ls, Mx, shading='auto', cmap='viridis',
-                                 vmin=0, vmax=1)
-        ax[i, j].set_aspect('equal')
-        ax[i, j].set_title(f'$m={m}$: {lab}', fontsize=10)
-        ax[i, j].set_xlabel("input $l'$")
-        ax[i, j].set_ylabel('recovered $l$')
-        fig.colorbar(im, ax=ax[i, j], fraction=0.046, pad=0.03)
-fig.suptitle(f'power leakage for the observed rows ($\\geq${MIN_COVERAGE:.0%} coverage); '
-             f'{DATASET}, $r/R_\\odot={r_sel:.5f}$', y=0.97, fontsize=11)
-finish(fig, 'leakage')
+smooth_title = (f', running mean over {BIN_F} bins ({BIN_F * dnu:.1f} nHz)'
+                if BIN_F > 1 else '')
+fig.suptitle(f'{DATASET}, $r/R_\\odot={r_sel:.5f}$, {t[0]:.2f}$-${t[-1]:.2f}\n'
+             f'$Y_l^m$ coefficient {lm_tex}, rows ${lat[row_ok].min():.1f}\\degree$ to '
+             f'${lat[row_ok].max():.1f}\\degree${smooth_title}', y=0.975, fontsize=12)
+
+if save_fig:
+    stem = (f'{OUT_DIR}/powspec_sh_' + f'{DATASET}_r{r_sel:.5f}'.replace('.', 'p')
+            + f'_lm{L_MINUS_M}')
+    if BIN_F > 1:
+        stem += f'_run{BIN_F}'
+    if NORM_PER_M:
+        stem += '_norm'
+    if SHOW_MHD_ROSSBY:
+        stem += '_mhd'
+    plt.savefig(f'{stem}.png', dpi=300, bbox_inches='tight')
+    print(stem)
+    plt.close(fig)
