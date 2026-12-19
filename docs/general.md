@@ -59,7 +59,10 @@ optionally keeps one mode symmetry (default `'none'`). Power is averaged in
 frequency so that about `N_FREQ_BINS` (40) bins span `FREQ_LIM`
 (`FREQ_SMOOTH = 'running'` uses a running boxcar of the same width instead; `SMOOTH_NHZ` sets the width in nHz).
 `NORM_PER_M` and `SHOW_MHD_ROSSBY` normalise each m and overlay the MHD Rossby
-branches of Mandal & Kosovichev (2026), for comparison with their Fig. 1. Output →
+branches of Mandal & Kosovichev (2026), for comparison with their Fig. 1.
+`NORM_BAND` instead normalises each m by the maximum inside a ±`NORM_BAND_HW`
+band that tracks the prograde branch upwards from `NORM_BAND_C0` at the first m
+(band edges drawn in red). Output →
 `FIG_DIR/power_spectra/powspec_freqm_simple_*.png`.
 
 ---

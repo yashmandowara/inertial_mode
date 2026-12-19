@@ -41,6 +41,13 @@ Their frequencies are in a frame rotating at 453.1 nHz and are shifted here by
 sectoral and toroidal, so compare against zeta_r and u_theta with SYM = '+'. Latitudes sampled less than MIN_COVERAGE of the time are dropped from
 the average (their amplitude-corrected power is amplified noise).
 
+NORM_BAND (overrides NORM_PER_M) divides each m column by its maximum inside a
+band of half-width NORM_BAND_HW that tracks the prograde branch: centred on
+NORM_BAND_C0 at the first m, then at each next m on the peak in [previous
+centre, previous centre + NORM_BAND_HW]. Tracked separately in each panel; the
+band edges are drawn as red dashed lines; power outside it can exceed 1 and
+saturates (filename suffix _normband<HW>).
+
 Inputs : flow maps only (`read_flowmaps`).
 Output : FIG_DIR/power_spectra/powspec_freqm_simple_<dataset>_r<r>_lat<lo>to<hi>_<sym>.png
 """
@@ -90,6 +97,10 @@ CMAP     = 'Greys'
 NORM_PER_M = False          # divide each m column by its maximum, separately for
                             # nu > 0 and nu < 0 (as Fig. 1 of Mandal & Kosovichev 2026)
 SHOW_MHD_ROSSBY = False     # overlay the MHD Rossby-wave branches of that paper
+NORM_BAND = False           # divide each m column by its maximum inside a band that
+                            # tracks the prograde branch (overrides NORM_PER_M)
+NORM_BAND_HW = 50.          # nHz, half-width of that band
+NORM_BAND_C0 = 0.           # nHz, band centre at the first m of M_LIM
 save_fig = True
 
 OUT_DIR = ensure_dir(f'{FIG_DIR}/power_spectra')
@@ -202,6 +213,25 @@ def mhd_rossby(m, va_cms):
     return ((a + b) * to_nhz + shift, (a - b) * to_nhz + shift,
             -2 * om / L * to_nhz + shift)
 
+
+def track_band(p, f):
+    """Centre (nHz) of the normalisation band for each m column of p (nfreq, nm).
+
+    The first m is centred on NORM_BAND_C0. Each next centre is the frequency of
+    the peak power in [previous centre, previous centre + NORM_BAND_HW], so the
+    band follows a prograde branch whose frequency increases with m.
+    """
+    centres = np.empty(p.shape[1])
+    c = NORM_BAND_C0
+    for j in range(p.shape[1]):
+        if j > 0:
+            win = (f >= c) & (f <= c + NORM_BAND_HW) & np.isfinite(p[:, j])
+            if win.any():
+                c = f[win][np.argmax(p[win, j])]
+        centres[j] = c
+    return centres
+
+
 fig, ax = plt.subplots(ncols=2, nrows=2, figsize=(9.0, 9.0),
                        sharex=True, sharey=True)
 plt.subplots_adjust(hspace=0.10, wspace=0.40,
@@ -211,7 +241,12 @@ ax = ax.ravel()
 for i, qname in enumerate(QUANTITIES):
     p = smooth_in_freq(band_power[qname])[0][:, m_sel]
     sup = {'+': '^+', '-': '^-', 'none': ''}[MODE_PARITY[SYM][qname]]
-    if NORM_PER_M:
+    if NORM_BAND:
+        centres = track_band(p, f_ax)
+        in_band = np.abs(f_ax[:, None] - centres[None, :]) <= NORM_BAND_HW
+        p /= np.nanmax(np.where(in_band, p, np.nan), axis=0, keepdims=True)
+        vmax, label = 1.0, f'$P[${LABELS[qname]}$]{sup}$ / max in band (per $m$)'
+    elif NORM_PER_M:
         for half in (f_ax > 0, f_ax < 0):
             p[half] /= np.nanmax(p[half], axis=0, keepdims=True)
         p[f_ax == 0] = np.nan
@@ -228,6 +263,11 @@ for i, qname in enumerate(QUANTITIES):
     cb = fig.colorbar(mesh, ax=ax[i], pad=0.02, fraction=0.046)
     cb.set_label(label, fontsize=10)
     cb.ax.tick_params(labelsize=9)
+
+    if NORM_BAND:
+        for edge in (centres - NORM_BAND_HW, centres + NORM_BAND_HW):
+            ax[i].step(m_arr[m_sel], edge, where='mid', color='tab:red',
+                       lw=1.0, ls='--')
 
     if SHOW_MHD_ROSSBY:
         mm = np.linspace(max(M_LIM[0], 2), M_LIM[1], 200)
@@ -276,7 +316,9 @@ if save_fig:
     stem = f'{OUT_DIR}/powspec_freqm_simple_{tag}_{sym_tag}'
     if FREQ_SMOOTH == 'running' and BIN_F > 1:
         stem += f'_run{BIN_F}'
-    if NORM_PER_M:
+    if NORM_BAND:
+        stem += f'_normband{NORM_BAND_HW:g}'
+    elif NORM_PER_M:
         stem += '_norm'
     if SHOW_MHD_ROSSBY:
         stem += '_mhd'
