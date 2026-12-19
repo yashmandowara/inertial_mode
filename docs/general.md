@@ -61,8 +61,9 @@ frequency so that about `N_FREQ_BINS` (40) bins span `FREQ_LIM`
 `NORM_PER_M` and `SHOW_MHD_ROSSBY` normalise each m and overlay the MHD Rossby
 branches of Mandal & Kosovichev (2026), for comparison with their Fig. 1.
 `NORM_BAND` instead normalises each m by the maximum inside a ±`NORM_BAND_HW`
-band that tracks the prograde branch upwards from `NORM_BAND_C0` at the first m
-(band edges drawn in red). Output →
+band that tracks the prograde u_φ branch (`NORM_BAND_REF`) from `NORM_BAND_C0`
+at the first m, searching ±`NORM_BAND_SEARCH` around a rise of `NORM_BAND_SLOPE`
+per m; the same band (edges drawn in red) is used in all four panels. Output →
 `FIG_DIR/power_spectra/powspec_freqm_simple_*.png`.
 
 ---

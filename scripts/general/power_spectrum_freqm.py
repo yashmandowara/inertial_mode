@@ -42,11 +42,12 @@ sectoral and toroidal, so compare against zeta_r and u_theta with SYM = '+'. Lat
 the average (their amplitude-corrected power is amplified noise).
 
 NORM_BAND (overrides NORM_PER_M) divides each m column by its maximum inside a
-band of half-width NORM_BAND_HW that tracks the prograde branch: centred on
-NORM_BAND_C0 at the first m, then at each next m on the peak in [previous
-centre, previous centre + NORM_BAND_HW]. Tracked separately in each panel; the
-band edges are drawn as red dashed lines; power outside it can exceed 1 and
-saturates (filename suffix _normband<HW>).
+band of half-width NORM_BAND_HW that tracks the prograde branch in
+NORM_BAND_REF (u_phi by default): centred on NORM_BAND_C0 at the first m, then
+at each next m on the peak within +-NORM_BAND_SEARCH of the previous centre +
+NORM_BAND_SLOPE (the advection slope, ~7.5 nHz per m). The same band is used
+in all four panels and drawn as red dashed lines; power outside it can exceed
+1 and saturates (filename suffix _normband<HW>).
 
 Inputs : flow maps only (`read_flowmaps`).
 Output : FIG_DIR/power_spectra/powspec_freqm_simple_<dataset>_r<r>_lat<lo>to<hi>_<sym>.png
@@ -101,6 +102,9 @@ NORM_BAND = False           # divide each m column by its maximum inside a band 
                             # tracks the prograde branch (overrides NORM_PER_M)
 NORM_BAND_HW = 50.          # nHz, half-width of that band
 NORM_BAND_C0 = 0.           # nHz, band centre at the first m of M_LIM
+NORM_BAND_REF = 'up'        # quantity whose branch is tracked; band used in all panels
+NORM_BAND_SLOPE = 7.5       # nHz per m, expected rise of the branch between m and m+1
+NORM_BAND_SEARCH = 15.      # nHz, search half-width around the expected centre
 save_fig = True
 
 OUT_DIR = ensure_dir(f'{FIG_DIR}/power_spectra')
@@ -214,22 +218,28 @@ def mhd_rossby(m, va_cms):
             -2 * om / L * to_nhz + shift)
 
 
-def track_band(p, f):
+def track_band(p, f, m):
     """Centre (nHz) of the normalisation band for each m column of p (nfreq, nm).
 
     The first m is centred on NORM_BAND_C0. Each next centre is the frequency of
-    the peak power in [previous centre, previous centre + NORM_BAND_HW], so the
-    band follows a prograde branch whose frequency increases with m.
+    the peak power within +-NORM_BAND_SEARCH of the previous centre plus
+    NORM_BAND_SLOPE per step in m, so the band follows a prograde branch rising
+    at about that slope without ratcheting onto noise.
     """
     centres = np.empty(p.shape[1])
     c = NORM_BAND_C0
     for j in range(p.shape[1]):
         if j > 0:
-            win = (f >= c) & (f <= c + NORM_BAND_HW) & np.isfinite(p[:, j])
-            if win.any():
-                c = f[win][np.argmax(p[win, j])]
+            c_exp = c + NORM_BAND_SLOPE * (m[j] - m[j - 1])
+            win = (np.abs(f - c_exp) <= NORM_BAND_SEARCH) & np.isfinite(p[:, j])
+            c = f[win][np.argmax(p[win, j])] if win.any() else c_exp
         centres[j] = c
     return centres
+
+
+if NORM_BAND:
+    centres = track_band(smooth_in_freq(band_power[NORM_BAND_REF])[0][:, m_sel],
+                         f_ax, m_arr[m_sel])
 
 
 fig, ax = plt.subplots(ncols=2, nrows=2, figsize=(9.0, 9.0),
@@ -242,7 +252,6 @@ for i, qname in enumerate(QUANTITIES):
     p = smooth_in_freq(band_power[qname])[0][:, m_sel]
     sup = {'+': '^+', '-': '^-', 'none': ''}[MODE_PARITY[SYM][qname]]
     if NORM_BAND:
-        centres = track_band(p, f_ax)
         in_band = np.abs(f_ax[:, None] - centres[None, :]) <= NORM_BAND_HW
         p /= np.nanmax(np.where(in_band, p, np.nan), axis=0, keepdims=True)
         vmax, label = 1.0, f'$P[${LABELS[qname]}$]{sup}$ / max in band (per $m$)'
