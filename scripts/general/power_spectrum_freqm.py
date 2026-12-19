@@ -38,19 +38,22 @@ SHOW_MHD_ROSSBY overlays their MHD Rossby branches (Eqs. 1-3, V_A = 416,
              1156, 1988 cm/s) and their Table 1 frequencies (suffix _mhd).
 Their frequencies are in a frame rotating at 453.1 nHz and are shifted here by
 -m (456.0 - 453.1) nHz into the Carrington frame of the maps. Their modes are
-sectoral and toroidal, so compare against zeta_r and u_theta with SYM = '+'. Latitudes sampled less than MIN_COVERAGE of the time are dropped from
-the average (their amplitude-corrected power is amplified noise).
+sectoral and toroidal, so compare against zeta_r and u_theta with SYM = '+'.
+Latitudes sampled less than MIN_COVERAGE of the time are dropped from the
+average (their amplitude-corrected power is amplified noise).
 
 NORM_BAND (overrides NORM_PER_M) divides each m column by its maximum inside a
 band of half-width NORM_BAND_HW that tracks the prograde branch in
 NORM_BAND_REF (u_phi by default): centred on NORM_BAND_C0 at the first m, then
 at each next m on the peak within +-NORM_BAND_SEARCH of the previous centre +
 NORM_BAND_SLOPE (the advection slope, ~7.5 nHz per m). The same band is used
-in all four panels and drawn as red dashed lines; power outside it can exceed
-1 and saturates (filename suffix _normband<HW>).
+in all four panels, or with NORM_BAND_REF = None each panel tracks its own
+(suffix _each). Band edges are drawn as red dashed lines; power outside the
+band can exceed 1 and saturates (filename suffix _normband<HW>).
 
 Inputs : flow maps only (`read_flowmaps`).
-Output : FIG_DIR/power_spectra/powspec_freqm_simple_<dataset>_r<r>_lat<lo>to<hi>_<sym>.png
+Output : FIG_DIR/power_spectra/powspec_freqm_simple_<dataset>_r<r>_lat<lo>to<hi>_<sym>
+         [_run<BIN_F>][_normband<HW>[_each] | _norm][_mhd].png
 """
 import numpy as np
 import matplotlib.pyplot as plt
@@ -103,6 +106,7 @@ NORM_BAND = False           # divide each m column by its maximum inside a band 
 NORM_BAND_HW = 50.          # nHz, half-width of that band
 NORM_BAND_C0 = 0.           # nHz, band centre at the first m of M_LIM
 NORM_BAND_REF = 'up'        # quantity whose branch is tracked; band used in all panels
+                            # (None: each panel tracks its own branch)
 NORM_BAND_SLOPE = 7.5       # nHz per m, expected rise of the branch between m and m+1
 NORM_BAND_SEARCH = 15.      # nHz, search half-width around the expected centre
 save_fig = True
@@ -238,8 +242,9 @@ def track_band(p, f, m):
 
 
 if NORM_BAND:
-    centres = track_band(smooth_in_freq(band_power[NORM_BAND_REF])[0][:, m_sel],
-                         f_ax, m_arr[m_sel])
+    band_centres = {q: track_band(smooth_in_freq(band_power[NORM_BAND_REF or q])[0][:, m_sel],
+                                  f_ax, m_arr[m_sel])
+                    for q in QUANTITIES}
 
 
 fig, ax = plt.subplots(ncols=2, nrows=2, figsize=(9.0, 9.0),
@@ -252,6 +257,7 @@ for i, qname in enumerate(QUANTITIES):
     p = smooth_in_freq(band_power[qname])[0][:, m_sel]
     sup = {'+': '^+', '-': '^-', 'none': ''}[MODE_PARITY[SYM][qname]]
     if NORM_BAND:
+        centres = band_centres[qname]
         in_band = np.abs(f_ax[:, None] - centres[None, :]) <= NORM_BAND_HW
         p /= np.nanmax(np.where(in_band, p, np.nan), axis=0, keepdims=True)
         vmax, label = 1.0, f'$P[${LABELS[qname]}$]{sup}$ / max in band (per $m$)'
@@ -326,7 +332,7 @@ if save_fig:
     if FREQ_SMOOTH == 'running' and BIN_F > 1:
         stem += f'_run{BIN_F}'
     if NORM_BAND:
-        stem += f'_normband{NORM_BAND_HW:g}'
+        stem += f'_normband{NORM_BAND_HW:g}' + ('' if NORM_BAND_REF else '_each')
     elif NORM_PER_M:
         stem += '_norm'
     if SHOW_MHD_ROSSBY:
