@@ -136,6 +136,11 @@ set `component` in the mode table.
   time span     time_span (as in the TOML), t, t_range (first and last map), freq, and the 1D
                 spectra of all four fields, spec_up, spec_ut, spec_uv, spec_ud (parities of
                 the mode symmetry, averaged over latitude_band_deg; the target is `component`)
+  binned        the target spectrum binned in frequency to about 8 nHz (binned_nbins raw bins,
+                one bin starting at 0 nHz; raw, not the fit's smoothing): binned_freq (bin
+                centres, increasing), binned_spectrum_2d (n_bins, nlat; power at this m vs
+                latitude, the middle row of the figure), binned_spectrum_1d (the latitude-band
+                average the fit starts from)
   fit           nu0, gamma (FWHM), A, B, fit_range, fit_smooth_nbins, fit_init, fit_tol, sigma_nu0, sigma_gamma
                 (Hessian; NaN if fit_smooth_nbins > 1), nu_err, gamma_err (MC), on the time
                 span (names as in single_mode_extraction.py); crit_lat, crit_lat_surf
@@ -209,6 +214,7 @@ GAMMA_MIN_BINS = 2
 START_SMOOTH_BINS = 5
 VMAX_LAT = 75.   # colour scale of the latitude-frequency power: set by |lat| <= VMAX_LAT
 NORM_VMAX = 8.   # colour scale of the normalised power: 0 to NORM_VMAX times the median
+BIN_TARGET_NHZ = 8.   # frequency resolution of the binned target spectra saved in the .npz
 NORM_SIDE_NHZ = 50.   # default normalisation band: at least this wide on each side of fit range + filter
 
 
@@ -474,6 +480,21 @@ def series_power(data, key, par, ac_type):
     return cache[(key, par, ac_type)]
 
 
+def bin_spectrum(freq, P, nb):
+    """Mean of P over groups of nb frequency bins (nanmean) -> binned_freq, binned P.
+
+    freq is sorted first (calculate_frequency is in FFT order); one bin starts at 0 nHz, so the
+    edges are the same for every mode and span with this bin width; incomplete bins at the two
+    ends of the frequency grid are dropped. P: (nfreq, ...), frequency first.
+    """
+    order = np.argsort(freq)
+    fs, Ps = freq[order], P[order]
+    start = np.argmin(np.abs(fs)) % nb
+    n = (len(fs) - start) // nb
+    sl = slice(start, start + n * nb)
+    return fs[sl].reshape(n, nb).mean(1), np.nanmean(Ps[sl].reshape(n, nb, *P.shape[1:]), axis=1)
+
+
 def _warn_narrow(gamma, nbins, df):
     """Log a warning if a fit on a smoothed spectrum gave gamma narrower than the boxcar."""
     if nbins > 1 and gamma < nbins * df:
@@ -677,6 +698,11 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     crit_lat_surf = lat_mesh[np.argmin(np.abs(m * (om_surf - rot) - nu_mode))]
     print(f'  [time] Legendre smoothing ({ext["n_samples"]} MC samples): {_elapsed(t_step)}')
 
+    # target spectra binned to about BIN_TARGET_NHZ (raw, not the fit's boxcar smoothing)
+    nb_bin = max(1, int(round(BIN_TARGET_NHZ / dfreq)))
+    binned_freq, binned_2d = bin_spectrum(freq, P_tgt, nb_bin)
+    binned_1d = bin_spectrum(freq, p, nb_bin)[1]
+
     fname = f'{out_root}/{tag}_t{ta:.2f}-{tb:.2f}.npz'
     np.savez(fname,
         # settings / provenance
@@ -689,6 +715,8 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
         # time span: spectrum, fit and frequency
         time_span=data['time_span'], t=t, t_range=(ta, tb),
         freq=freq, **{f'spec_{c["key"]}': c['p'] for c in comps + extra},
+        binned_freq=binned_freq, binned_spectrum_2d=binned_2d, binned_spectrum_1d=binned_1d,
+        binned_nbins=nb_bin,
         freq_filt=filt, freq_bins=filt_idx, filter_from_toml=filter_from_toml, nu_max=nu_max,
         crit_lat=crit_lat, crit_lat_surf=crit_lat_surf,
         nu0=nu0, gamma=gamma, A=A, B=B, fit_range=mode['fit_range'], fit_smooth_nbins=nsm,

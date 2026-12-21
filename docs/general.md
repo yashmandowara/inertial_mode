@@ -284,6 +284,7 @@ strings and scalars come back as 0-d arrays, `d['label'].item()`). Its contents:
 | **Time span and spectrum** | |
 | `time_span`, `t`, `t_range` | the span from the TOML, the map times used (decimal years), first and last map |
 | `freq`, `spec_up`, `spec_ut`, `spec_uv`, `spec_ud` | frequencies (nHz) and the 1D power spectra of the span of all four fields (u_φ, u_θ, vorticity, divergence), at the parities of the mode symmetry, averaged over `latitude_band_deg`; `component` is the target. Only the target's fit is stored; the other fits are in the log and the figure |
+| `binned_freq`, `binned_spectrum_2d`, `binned_spectrum_1d`, `binned_nbins` | the target spectrum binned in frequency to about 8 nHz: `binned_nbins` raw bins per bin (4 = 8.4 nHz for 15 years; 1 for spans shorter than about 6 years), frequencies sorted and one bin starting at 0 nHz, incomplete end bins dropped. `binned_freq`: bin centres (nHz, increasing); `binned_spectrum_2d`: (n_bins, nlat), power at this m against latitude (the middle row of `_spectra.png`); `binned_spectrum_1d`: the raw latitude-band average the fit starts from (not the boxcar smoothing of `fit_smooth_nbins`). Missing in older files |
 | **Fit** (Lorentzian, on the span) | |
 | `nu0`, `gamma`, `A`, `B` | peak frequency, linewidth (FWHM), amplitude, background (names as in `single_mode_extraction.py`) |
 | `sigma_nu0`, `sigma_gamma` | errors from the fit's Hessian (NaN if `fit_smooth_nbins` > 1) |
