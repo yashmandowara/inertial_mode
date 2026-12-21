@@ -26,6 +26,10 @@ time_end = 2027.0
 # n_mc_fit = 1000                     # MC realisations for the fit errors (0 = off)
 # fit_smooth_nbins = 1                # odd; running mean over this many frequency bins before the
 #                                     #   Lorentzian fit (1 = off); errors then from the MC only
+# fit_init = [nan, nan, nan, nan]     # starting [nu0 nHz, gamma nHz, A, B] of the target fit; nan = automatic
+#                                     #   (the previous behaviour); may be overridden per mode (not per family)
+# fit_tol = 1e-14                     # ftol of L-BFGS-B for all fits and MC refits; 1e-14 = previously
+#                                     #   used value (gtol stays 1e-10); may be overridden per mode
 # normalize_range_nhz = [300, 500]    # band of the per-latitude median for the bottom row of _spectra.png;
 #                                     #   default: plotted window minus fit range and filter, >= 50 nHz each side
 

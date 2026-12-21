@@ -978,7 +978,7 @@ def compute_MLE_ln(c, x, y):
     log_likelihood = np.sum(np.log(yfit) + y/yfit)
     return log_likelihood
 
-def fit_MLE_params(nu, p, estimate_errors=False):
+def fit_MLE_params(nu, p, estimate_errors=False, init=None):
     '''
     Maximum likelihood estimator routine.
 
@@ -990,6 +990,9 @@ def fit_MLE_params(nu, p, estimate_errors=False):
         1D power spectrum to be fitted
     estimate_errors : bool, optional
         whether to estimate errors on the fitted parameters (default: False)
+    init : sequence of 4 floats, optional
+        starting [nu0, log gamma, log A, log B]; default: maximum of p,
+        gamma = 20, A = max - median, B = median
     Returns
     -------
     Vfit : float
@@ -1001,10 +1004,11 @@ def fit_MLE_params(nu, p, estimate_errors=False):
     Bfit : float
         fitted loretzian constant background
     '''
-    nu0 = nu[np.argmax(p)]
-    B = np.median(p)
-    A = p.max() - B
-    init = [nu0, np.log(20), np.log(A), np.log(B)]
+    if init is None:
+        nu0 = nu[np.argmax(p)]
+        B = np.median(p)
+        A = p.max() - B
+        init = [nu0, np.log(20), np.log(A), np.log(B)]
     res  = minimize(compute_MLE_ln, init, args=(nu, p), method='BFGS', tol=1e-12)
     Vfit = res.x[0]
     Wfit, Afit, Bfit = np.exp(res.x[1:])
@@ -1710,7 +1714,7 @@ def compute_MLE_boxcar_ln(c, x, y, nbins, df):
     yfit = compute_lorentz_boxcar_ln(x, *c, nbins, df)
     return np.sum(np.log(yfit) + y/yfit)
 
-def fit_MLE_boxcar(nu, p, nbins, df, init=None, gamma_min=None):
+def fit_MLE_boxcar(nu, p, nbins, df, init=None, gamma_min=None, ftol=1e-14):
     '''
     MLE fit of the smoothed Lorentzian (compute_lorentz_boxcar_ln()) to a
     spectrum smoothed with boxcar_mean().
@@ -1730,6 +1734,9 @@ def fit_MLE_boxcar(nu, p, nbins, df, init=None, gamma_min=None):
         gamma = 20, A = max - median, B = median
     gamma_min : float, optional
         lower bound on gamma (default: none)
+    ftol : float, optional
+        relative change of the likelihood at which L-BFGS-B stops (default: 1e-14;
+        gtol is fixed at 1e-10)
     Returns
     -------
     Vfit, Wfit, Afit, Bfit : float
@@ -1742,13 +1749,13 @@ def fit_MLE_boxcar(nu, p, nbins, df, init=None, gamma_min=None):
               (None, None), (None, None)]
     with np.errstate(over='ignore', divide='ignore', invalid='ignore'):   # line-search trial steps
         res = minimize(compute_MLE_boxcar_ln, init, args=(nu, p, nbins, df), method='L-BFGS-B',
-                       bounds=bounds, options=dict(ftol=1e-14, gtol=1e-10, maxiter=10000))
+                       bounds=bounds, options=dict(ftol=ftol, gtol=1e-10, maxiter=10000))
     Vfit = res.x[0]
     Wfit, Afit, Bfit = np.exp(res.x[1:])
     return Vfit, Wfit, Afit, Bfit
 
 def estimate_errors_mc_boxcar(nu_pad, nbins, Vfit, Wfit, Afit, Bfit, n_mc=1000, dof=8, seed=None,
-                              gamma_min=None):
+                              gamma_min=None, ftol=1e-14):
     '''
     Monte Carlo errors of fit_MLE_boxcar(), as estimate_errors_mc() but each
     realisation is smoothed before it is refitted, so that the correlation
@@ -1770,6 +1777,8 @@ def estimate_errors_mc_boxcar(nu_pad, nbins, Vfit, Wfit, Afit, Bfit, n_mc=1000, 
         as in estimate_errors_mc(); dof is that of the raw (unsmoothed) bins
     gamma_min : float, optional
         lower bound on gamma in the refits, as in the fit
+    ftol : float, optional
+        tolerance of the refits, as in fit_MLE_boxcar()
     Returns
     -------
     samples, med, err_dn, err_up :
@@ -1784,7 +1793,7 @@ def estimate_errors_mc_boxcar(nu_pad, nbins, Vfit, Wfit, Afit, Bfit, n_mc=1000, 
     for j in range(n_mc):
         p_sim = generate_mc_realization(nu_pad, Vfit, Wfit, Afit, Bfit, dof=dof, rng=rng)
         samples[j] = fit_MLE_boxcar(nu, boxcar_mean(p_sim, nbins), nbins, df, init=init,
-                                    gamma_min=gamma_min)
+                                    gamma_min=gamma_min, ftol=ftol)
 
     p16, med, p84 = np.percentile(samples, [16, 50, 84], axis=0)
     err_dn, err_up = med - p16, p84 - med

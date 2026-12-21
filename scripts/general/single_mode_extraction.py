@@ -25,7 +25,9 @@ Workflow
    the same way, so gamma is not broadened. The Hessian errors (sigma_*) are
    then NaN and the errors come from the MC (N_MC_FIT), in which each
    realisation is smoothed and refitted. The filter and the extraction use
-   the raw spectrum.
+   the raw spectrum. FIT_INIT ([nu0, gamma, A, B], linear, nan = automatic)
+   sets the starting point of the fit, FIT_TOL the ftol of L-BFGS-B (N > 1
+   fit and all MC refits; the N = 1 fit uses BFGS as before).
 3. With SHOW_SPECTRUM = True the spectra are plotted before the (slow)
    extraction starts. Top panel: the 1D target spectrum, with the Lorentzian
    fit if DO_FIT, otherwise with the input NU0 marked. Bottom panel: the
@@ -79,7 +81,7 @@ Smoothed (velocity names as in modes_smoothing_and_errors):
 Mode: m, comp, mode_name (= comp), component (phi | theta | vorticity | divergence),
   mode_symmetry (symmetric | antisymmetric; the parities follow from it, see
   above, and are applied only if symmetrize), y_1d, svd_fields, symmetrize,
-  crit_lat, crit_lat_surf, nu_err, gamma_err, fit_smooth_nbins
+  crit_lat, crit_lat_surf, nu_err, gamma_err, fit_smooth_nbins, fit_init, fit_tol
 """
 import numpy as np
 import matplotlib.pyplot as plt
@@ -94,7 +96,6 @@ from inertial_mode.pipeline_v2 import (boxcar_fit_grid, boxcar_mean,
                                        compute_lorentz_boxcar_ln,
                                        compute_lorentz_ln,
                                        concatenate_fourier_transforms,
-                                       estimate_errors_mc,
                                        estimate_errors_mc_boxcar,
                                        expand_grid_all_lats,
                                        find_time_dependence, fit_MLE_boxcar,
@@ -120,6 +121,8 @@ SYMMETRIZE = True              # False -> use the unsymmetrised data throughout
 
 DO_FIT = True
 FIT_SMOOTH_NBINS = 1           # odd; running mean over this many frequency bins before the fit (1 = off)
+FIT_INIT = [np.nan] * 4        # starting [nu0 nHz, gamma nHz, A, B]; nan = automatic (as before: maximum, 20 nHz, max - median, median)
+FIT_TOL  = 1e-14               # ftol of L-BFGS-B, N > 1 fit and MC refits (1e-14 = the value used before)
 # Only used if DO_FIT = False:
 NU0   = -100.                  # nHz, input peak frequency
 GAMMA = 7.5                    # nHz, input linewidth (filter half-width = GAMMA)
@@ -243,6 +246,18 @@ else:
     pfit = band_power(calculate_fft_custom_window(fields[QTY_KEY], fsym_used, ac_type))
 
 nan2 = (np.nan, np.nan)
+
+def fit_start(nu, p):
+    """Starting [nu0, log gamma, log A, log B]: the automatic guess, replaced by FIT_INIT where finite."""
+    B0 = np.median(p)
+    start = [nu[np.argmax(p)], np.log(20), np.log(max(p.max() - B0, 1e-3 * B0)), np.log(B0)]
+    for k, v in enumerate(FIT_INIT):
+        if np.isfinite(v):
+            start[k] = v if k == 0 else np.log(v)
+    return start
+
+assert len(FIT_INIT) == 4 and all(not np.isfinite(v) or v > 0 for v in FIT_INIT[1:]), \
+    'FIT_INIT must be [nu0, gamma, A, B] with gamma, A, B > 0 or nan'
 assert FIT_SMOOTH_NBINS >= 1 and FIT_SMOOTH_NBINS % 2 == 1, 'FIT_SMOOTH_NBINS must be odd'
 dfreq = abs(freq[1] - freq[0])
 if DO_FIT and FIT_SMOOTH_NBINS > 1:
@@ -251,8 +266,9 @@ if DO_FIT and FIT_SMOOTH_NBINS > 1:
     h_sm = (FIT_SMOOTH_NBINS - 1) // 2
     nu_sm = freq[fit_idx_pad][h_sm:len(fit_idx_pad) - h_sm]
     try:
-        nu0, gamma, A, B = fit_MLE_boxcar(nu_sm, boxcar_mean(pfit[fit_idx_pad], FIT_SMOOTH_NBINS),
-                                          FIT_SMOOTH_NBINS, dfreq)
+        p_sm = boxcar_mean(pfit[fit_idx_pad], FIT_SMOOTH_NBINS)
+        nu0, gamma, A, B = fit_MLE_boxcar(nu_sm, p_sm, FIT_SMOOTH_NBINS, dfreq,
+                                          init=fit_start(nu_sm, p_sm), ftol=FIT_TOL)
     except Exception as e:
         raise RuntimeError('Lorentzian fit failed. Change FREQ_FIT_RANGE or FIT_SMOOTH_NBINS, or set '
                            'DO_FIT = False and give NU0 and GAMMA.') from e
@@ -264,7 +280,8 @@ if DO_FIT and FIT_SMOOTH_NBINS > 1:
 elif DO_FIT:
     try:
         nu0, gamma, A, B, sigma_nu0, sigma_gamma, sigma_A, sigma_B = fit_MLE_params(
-            freq[freq_fit], pfit[freq_fit], estimate_errors=True)
+            freq[freq_fit], pfit[freq_fit], estimate_errors=True,
+            init=fit_start(freq[freq_fit], pfit[freq_fit]))
     except Exception as e:
         raise RuntimeError('Lorentzian fit failed. Change FREQ_FIT_RANGE, or set DO_FIT = False '
                            'and give NU0 and GAMMA.') from e
@@ -407,12 +424,10 @@ def smooth(a, b, prod):
 smoothed = {**smooth('up', 'ut', 'rs'), **smooth('ud', 'uv', 'dz')}
 
 # MC errors on the Lorentzian parameters (only meaningful for a fit)
-if DO_FIT and N_MC_FIT > 0 and FIT_SMOOTH_NBINS > 1:   # each realisation smoothed and refitted
-    _, _, err_dn, err_up = estimate_errors_mc_boxcar(freq[fit_idx_pad], FIT_SMOOTH_NBINS, nu0, gamma, A, B,
-                                                     n_mc=N_MC_FIT, seed=0, dof=7)
-    nu_err, gamma_err = np.array([err_dn[0], err_up[0]]), np.array([err_dn[1], err_up[1]])
-elif DO_FIT and N_MC_FIT > 0:
-    _, _, err_dn, err_up = estimate_errors_mc(freq[freq_fit], nu0, gamma, A, B, n_mc=N_MC_FIT, seed=0, dof=7)
+if DO_FIT and N_MC_FIT > 0:   # each realisation (smoothed if FIT_SMOOTH_NBINS > 1) refitted
+    _, _, err_dn, err_up = estimate_errors_mc_boxcar(
+        freq[boxcar_fit_grid(freq, FREQ_FIT_RANGE, FIT_SMOOTH_NBINS)], FIT_SMOOTH_NBINS, nu0, gamma, A, B,
+        n_mc=N_MC_FIT, seed=0, dof=7, ftol=FIT_TOL)
     nu_err, gamma_err = np.array([err_dn[0], err_up[0]]), np.array([err_dn[1], err_up[1]])
 else:
     nu_err, gamma_err = np.array(nan2), np.array(nan2)
@@ -429,6 +444,7 @@ np.savez(ffname,
     lat=lat, lon=lon, colat_rad=np.deg2rad(90 - lat), lat_lims=lat_lims,
     nu0=nu0, gamma=gamma, A=A, B=B, filtr=filtr, freq_filt=freq_filt, freq_bins=freq_filt_idx,
     fit_range=FREQ_FIT_RANGE, do_fit=DO_FIT, L_fit_values=L_fit_values, fit_smooth_nbins=FIT_SMOOTH_NBINS,
+    fit_init=np.array(FIT_INIT, float), fit_tol=FIT_TOL,
     sigma_nu0=sigma_nu0, sigma_gamma=sigma_gamma, sigma_A=sigma_A, sigma_B=sigma_B,
     nu_err=nu_err, gamma_err=gamma_err, crit_lat=crit_lat, crit_lat_surf=crit_lat_surf,
     freq=freq, pfit=pfit, freq_fit=freq_fit, t=t, t_range=(t[0], t[-1]), l_cutoff=L_CUTOFF, lmmax=lmmax_eff,
