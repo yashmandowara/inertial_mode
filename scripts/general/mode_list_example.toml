@@ -19,11 +19,13 @@ time_end = 2027.0
 # symmetrize = true                   # (anti)symmetrise about the equator before the FFT
 # ac_type = "old2"                    # amplitude correction for data gaps: new | old | old2 | none; recommended: old | old2
 # lmmax = 30                          # l, m limit of the SHT for vorticity, divergence; modes need m <= lmmax
-# filter_halfwidth_linewidths = 2.0   # default SVD filter: nu0 +- this x gamma
+# filter_halfwidth_linewidths = 1.0   # default SVD filter: nu0 +- this x gamma
 # l_cutoff = 25                       # highest l of the Legendre smoothing
 # n_samples = 1000                    # MC samples for the smoothing error bars
 # lat_valid_deg = 85.0                # smoothed eigenfunctions are zeroed beyond this |lat|
 # n_mc_fit = 1000                     # MC realisations for the fit errors (0 = off)
+# fit_smooth_nbins = 1                # odd; running mean over this many frequency bins before the
+#                                     #   Lorentzian fit (1 = off); errors then from the MC only
 # normalize_range_nhz = [300, 500]    # band of the per-latitude median for the bottom row of _spectra.png;
 #                                     #   default: plotted window minus fit range and filter, >= 50 nHz each side
 
@@ -133,6 +135,11 @@ fit_range_nhz = [-162, -82]
 [rossby.m10]   # u_theta^+, -110 nHz, >8 sigma_L, linewidth <24 nHz
 component = "theta"
 fit_range_nhz = [-182, -38]
+
+[rossby.m15]
+component = "vorticity"
+fit_range_nhz = [-300, 150]
+latitude_band_deg = [-10, 10]
 
 [critlat_sym]   # critical-latitude modes, symmetric (u_theta^+, u_phi^-), band per mode: Table A.1 latitude at max +- 7.5 deg
 symmetry = "symmetric"

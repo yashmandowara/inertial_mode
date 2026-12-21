@@ -18,6 +18,11 @@ maps of the time span are used, for everything (mode frequencies change with tim
    `fit_range_nhz` -> mode frequency nu0, linewidth gamma (FWHM), A, B.
    gamma >= 2 frequency bins, and the fit starts at the maximum of the
    smoothed spectrum, so that a one-bin spike does not capture it.
+   Optionally (fit_smooth_nbins = N > 1) the spectrum is first smoothed by a
+   running mean over N bins and fitted with the Lorentzian smoothed the same
+   way (so gamma is not broadened); the errors then come only from the Monte
+   Carlo, in which each realisation is smoothed and refitted. Only the fits
+   use the smoothed spectrum; the filter, nu_max and the extraction use the raw one.
 2. The SVD filter (the frequency bins the SVD and the projections use) is
    `filter_range_nhz` if the mode sets it, else
        nu0 +- filter_halfwidth_linewidths * gamma.
@@ -52,11 +57,13 @@ svd_fields = "vel"                  # "vel" (u_phi, u_theta) or "vortdiv" (diver
 symmetrize = true                   # (anti)symmetrise about the equator before the FFT
 ac_type = "old2"                    # amplitude correction for data gaps: new | old | old2 | none
 lmmax = 30                          # l, m limit of the SHT for vorticity, divergence; m <= lmmax
-filter_halfwidth_linewidths = 2.0   # SVD filter half-width in units of gamma (modes without filter_range_nhz)
+filter_halfwidth_linewidths = 1.0   # SVD filter half-width in units of gamma (modes without filter_range_nhz)
 l_cutoff = 25                       # highest l of the Legendre smoothing
 n_samples = 1000                    # MC samples for the smoothing error bars
 lat_valid_deg = 85.0                # smoothed eigenfunctions are zeroed beyond this |lat|
 n_mc_fit = 1000                     # MC realisations for the fit errors (0 = off)
+fit_smooth_nbins = 1                # odd; running mean over this many frequency bins before the
+                                    #   Lorentzian fits (1 = off); may be set per family or mode
 normalize_range_nhz = [300, 500]    # optional (none): band of the per-latitude median in the third
                                     #   row of the figure; may be set per family or mode. Without it:
                                     #   the plotted frequency window minus fit range and filter,
@@ -78,6 +85,7 @@ filter_range_nhz = [-100, -70]      # optional: SVD filter set by hand, used as 
                                     #   default nu0 +- filter_halfwidth_linewidths * gamma
 svd_fields = "vortdiv"              # optional (also in the family): overrides [extraction] svd_fields
 normalize_range_nhz = [-500, -400]  # optional (also in the family): overrides [extraction]
+fit_smooth_nbins = 5                # optional (also in the family): overrides [extraction]
 
 symmetry is set per family. component, latitude_band_deg and svd_latitude_range_deg are set in
 the family, in the mode table (which wins), or both; every mode needs all three. The parity of the
@@ -119,9 +127,9 @@ set `component` in the mode table.
   time span     time_span (as in the TOML), t, t_range (first and last map), freq, and the 1D
                 spectra of all four fields, spec_up, spec_ut, spec_uv, spec_ud (parities of
                 the mode symmetry, averaged over latitude_band_deg; the target is `component`)
-  fit           nu0, gamma (FWHM), A, B, fit_range, sigma_nu0, sigma_gamma, nu_err, gamma_err
-                (MC), on the time span (names as in single_mode_extraction.py); crit_lat,
-                crit_lat_surf
+  fit           nu0, gamma (FWHM), A, B, fit_range, fit_smooth_nbins, sigma_nu0, sigma_gamma
+                (Hessian; NaN if fit_smooth_nbins > 1), nu_err, gamma_err (MC), on the time
+                span (names as in single_mode_extraction.py); crit_lat, crit_lat_surf
   filter        freq_filt ([lo, hi] used), freq_bins, filter_from_toml, nu_max (highest
                 bin of the target spectrum in the filter); crit_lat uses nu_max if
                 filter_from_toml, else nu0
@@ -144,12 +152,14 @@ from astropy.io import fits
 from scipy.optimize import minimize
 
 from inertial_mode.config import ensure_dir, GLOBAL_HS_FITS
-from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
+from inertial_mode.pipeline_v2 import (boxcar_fit_grid, boxcar_mean,
+                                       calculate_fft_custom_window,
                                        calculate_frequency,
                                        calculate_vort_and_div_shtns,
-                                       compute_lorentz_ln, compute_MLE_ln,
+                                       compute_lorentz_boxcar_ln,
+                                       compute_lorentz_ln, compute_MLE_boxcar_ln,
                                        concatenate_fourier_transforms,
-                                       estimate_errors_mc,
+                                       estimate_errors_mc, estimate_errors_mc_boxcar,
                                        expand_grid_all_lats,
                                        find_time_dependence,
                                        freq_filter, gen_lat_mask,
@@ -164,11 +174,12 @@ DATASET_KEYS = {'id': None, 'output_dir': None, 'figure_dir': None, 'frame': Non
                 'carrington_rotation_nhz': 456., 'depth_index': -1}
 TIME_KEYS = {'time_start': None, 'time_end': None}
 EXTRACTION_KEYS = {'svd_fields': 'vel', 'symmetrize': True, 'ac_type': 'old2', 'lmmax': 30,
-                   'filter_halfwidth_linewidths': 2.0, 'l_cutoff': 25, 'n_samples': 1000,
-                   'lat_valid_deg': 85.0, 'n_mc_fit': 1000, 'normalize_range_nhz': None}
+                   'filter_halfwidth_linewidths': 1.0, 'l_cutoff': 25, 'n_samples': 1000,
+                   'lat_valid_deg': 85.0, 'n_mc_fit': 1000, 'normalize_range_nhz': None,
+                   'fit_smooth_nbins': 1}
 MODE_NAME = re.compile(r'm(\d+)([a-z]*)')   # m4, m4b, ...
 SHARED_KEYS = {'component', 'latitude_band_deg', 'svd_latitude_range_deg'}   # family default, mode override
-OPTIONAL_SHARED = {'svd_fields', 'normalize_range_nhz'}   # same, falling back to [extraction]
+OPTIONAL_SHARED = {'svd_fields', 'normalize_range_nhz', 'fit_smooth_nbins'}   # same, falling back to [extraction]
 FAMILY_KEYS = {'symmetry'} | SHARED_KEYS | OPTIONAL_SHARED
 MODE_KEYS = {'fit_range_nhz': None, 'filter_range_nhz': None}
 
@@ -317,6 +328,9 @@ def load_config(path):
             if svd_fields not in PAIRS:
                 raise ValueError(f'{mw}: svd_fields must be one of {list(PAIRS)}')
             nr = mtab.get('normalize_range_nhz', fkeys.get('normalize_range_nhz', ext['normalize_range_nhz']))
+            nsm = mtab.get('fit_smooth_nbins', fkeys.get('fit_smooth_nbins', ext['fit_smooth_nbins']))
+            if not (isinstance(nsm, int) and not isinstance(nsm, bool) and nsm >= 1 and nsm % 2 == 1):
+                raise ValueError(f'{mw}: fit_smooth_nbins must be an odd integer >= 1, got {nsm!r}')
             modes.append(dict(
                 family=fam, m=int(mm[1]), label=mname, name=f'{fam}.{mname}',
                 qty=qty, fsym=fsym, symmetry=fkeys['symmetry'],
@@ -326,6 +340,7 @@ def load_config(path):
                 fit_range=_range(mtab['fit_range_nhz'], 'fit_range_nhz', mw),
                 filter_range=None if fr is None else _range(fr, 'filter_range_nhz', mw),
                 norm_range=None if nr is None else _range(nr, 'normalize_range_nhz', mw),
+                fit_smooth=nsm,
                 text=mode_toml_text(text, cfg, fam, mname, where)))
     if not modes:
         raise ValueError(f'{where}: no modes to extract')
@@ -418,25 +433,39 @@ def series_power(data, key, par, ac_type):
     return cache[(key, par, ac_type)]
 
 
-def fit_lorentzian(freq, p, fit_range):
+def _warn_narrow(gamma, nbins, df):
+    """Log a warning if a fit on a smoothed spectrum gave gamma narrower than the boxcar."""
+    if nbins > 1 and gamma < nbins * df:
+        print(f'    WARNING: gamma is narrower than the boxcar ({nbins * df:.1f} nHz) and poorly '
+              'constrained by the smoothed spectrum: lower fit_smooth_nbins')
+
+
+def fit_lorentzian(freq, p, fit_range, nbins=1):
     """MLE Lorentzian in fit_range -> nu, gamma, A, B, sigma_nu, (sigma_gamma_dn, sigma_gamma_up).
 
     Same likelihood as pipeline_v2.fit_MLE_params, but gamma is bounded below by GAMMA_MIN_BINS
     frequency bins (L-BFGS-B) and the starting nu is the maximum of the spectrum smoothed over
     START_SMOOTH_BINS bins, so that a one-bin spike neither starts nor captures the fit.
     The errors come from the L-BFGS-B inverse-Hessian approximation.
+    With nbins > 1 the spectrum is first smoothed by a running mean over nbins bins (padded by
+    (nbins-1)/2 bins beyond fit_range, so without edge effects) and the model is the Lorentzian
+    smoothed the same way (pipeline_v2.compute_lorentz_boxcar_ln). The smoothed bins are
+    correlated, so the Hessian errors are too small and are returned as NaN: use the MC errors.
     """
-    idx = freq_filter(freq, fit_range)
-    order = np.argsort(freq[idx])
-    nu, pw = freq[idx][order], p[idx][order]
+    idx = boxcar_fit_grid(freq, fit_range, nbins)
+    h = (nbins - 1) // 2
+    nu = freq[idx][h:len(idx) - h]
+    pw = boxcar_mean(p[idx], nbins)
     df = np.abs(np.diff(nu)).min()
     p_smooth = np.convolve(pw, np.ones(START_SMOOTH_BINS) / START_SMOOTH_BINS, mode='same')
     B = np.median(pw)
     init = [nu[np.argmax(p_smooth)], np.log(20), np.log(max(p_smooth.max() - B, 1e-3 * B)), np.log(B)]
     bounds = [(None, None), (np.log(GAMMA_MIN_BINS * df), None), (None, None), (None, None)]
-    res = minimize(compute_MLE_ln, init, args=(nu, pw), method='L-BFGS-B', bounds=bounds,
-                   options=dict(ftol=1e-14, gtol=1e-10, maxiter=10000))
+    res = minimize(compute_MLE_boxcar_ln, init, args=(nu, pw, nbins, df), method='L-BFGS-B',
+                   bounds=bounds, options=dict(ftol=1e-14, gtol=1e-10, maxiter=10000))
     nu0, (gamma, A, B) = res.x[0], np.exp(res.x[1:])
+    if nbins > 1:
+        return nu0, gamma, A, B, np.nan, (np.nan, np.nan)
     err = np.sqrt(np.abs(np.diag(res.hess_inv.todense())))
     s_gamma = (gamma * (1 - np.exp(-err[1])), gamma * (np.exp(err[1]) - 1))
     return nu0, gamma, A, B, err[0], s_gamma
@@ -483,11 +512,19 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     P_tgt = series_power(data, qty_key, fsym_used, ext['ac_type'])[:, :, m]       # (nt, nlat)
     P_alt = series_power(data, alt_key, alt_par, ext['ac_type'])[:, :, m]
     p, p_alt = P_tgt[:, lat_band].mean(-1), P_alt[:, lat_band].mean(-1)
+    nsm, dfreq = mode['fit_smooth'], abs(freq[1] - freq[0])
+    if nsm > 1:
+        print(f'fits on the spectra smoothed over {nsm} bins ({nsm * dfreq:.1f} nHz); errors from the MC only')
     try:
-        nu0, gamma, A, B, s_nu, s_gamma = fit_lorentzian(freq, p, mode['fit_range'])
+        nu0, gamma, A, B, s_nu, s_gamma = fit_lorentzian(freq, p, mode['fit_range'], nsm)
     except Exception as e:
         raise RuntimeError(f'{mode["name"]}: Lorentzian fit failed; change fit_range_nhz') from e
-    if ext['n_mc_fit'] > 0:
+    if ext['n_mc_fit'] > 0 and nsm > 1:   # each realisation is smoothed and refitted
+        _, _, e_dn, e_up = estimate_errors_mc_boxcar(
+            freq[boxcar_fit_grid(freq, mode['fit_range'], nsm)], nsm, nu0, gamma, A, B,
+            n_mc=ext['n_mc_fit'], seed=0, dof=7, gamma_min=GAMMA_MIN_BINS * dfreq)
+        nu_err, gamma_err = np.array([e_dn[0], e_up[0]]), np.array([e_dn[1], e_up[1]])
+    elif ext['n_mc_fit'] > 0:
         fit_idx = freq_filter(freq, mode['fit_range'])
         _, _, e_dn, e_up = estimate_errors_mc(freq[fit_idx], nu0, gamma, A, B,
                                               n_mc=ext['n_mc_fit'], seed=0, dof=7)
@@ -495,7 +532,7 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     else:
         nu_err = gamma_err = np.array([np.nan, np.nan])
     try:    # for comparison only: a failure here is not fatal
-        nu_alt, gamma_alt, A_alt, B_alt, _, _ = fit_lorentzian(freq, p_alt, mode['fit_range'])
+        nu_alt, gamma_alt, A_alt, B_alt, _, _ = fit_lorentzian(freq, p_alt, mode['fit_range'], nsm)
     except Exception as e:
         print(f'  WARNING: fit of {p_label(alt_key, alt_par)} failed ({e})')
         nu_alt = gamma_alt = A_alt = B_alt = np.nan
@@ -505,7 +542,7 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
         P_x = series_power(data, key, parity[key], ext['ac_type'])[:, :, m]
         p_x = P_x[:, lat_band].mean(-1)
         try:
-            fit_x = fit_lorentzian(freq, p_x, mode['fit_range'])[:4]
+            fit_x = fit_lorentzian(freq, p_x, mode['fit_range'], nsm)[:4]
         except Exception as e:
             print(f'  WARNING: fit of {p_label(key, parity[key])} failed ({e})')
             fit_x = (np.nan,) * 4
@@ -522,19 +559,27 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     nu_mode = nu_max if filter_from_toml else nu0     # frequency used for the critical latitude
     print(f'fit ({ta:.2f}-{tb:.2f}, {nt} maps): nu = {nu0:.2f} nHz, gamma = {gamma:.2f} nHz, '
           f'A = {A:.3g}, B = {B:.3g}')
+    if ext['n_mc_fit'] > 0:
+        print(f'  MC errors ({ext["n_mc_fit"]} realisations): nu = {nu0:.2f} -{nu_err[0]:.2f} +{nu_err[1]:.2f} nHz, '
+              f'gamma = {gamma:.2f} -{gamma_err[0]:.2f} +{gamma_err[1]:.2f} nHz')
+    _warn_narrow(gamma, nsm, dfreq)
     print(f'  filter [{filt[0]:.1f}, {filt[1]:.1f}] nHz '
           + ('(from the TOML)' if filter_from_toml else
              f'(nu +- {ext["filter_halfwidth_linewidths"]:g} gamma)') + f', {filt_idx.sum()} bins'
           + (f', nu_max = {nu_max:.2f} nHz' if filter_from_toml else ''))
     print(f'  other component {alt_key} [{alt_par}]: nu = {nu_alt:.2f} nHz, gamma = {gamma_alt:.2f} nHz, '
           f'A = {A_alt:.3g}, B = {B_alt:.3g}')
+    _warn_narrow(gamma_alt, nsm, dfreq)
     for c in extra:
         print(f'  {c["key"]} [{c["par"]}] (figure only): nu = {c["fit"][0]:.2f} nHz, gamma = {c["fit"][1]:.2f} nHz')
+        _warn_narrow(c['fit'][1], nsm, dfreq)
     lo, hi = mode['fit_range']
     if not (lo + gamma <= nu0 <= hi - gamma):
         print(f'  WARNING: the fitted nu lies within one linewidth of the edge of fit_range_nhz [{lo:g}, {hi:g}]; '
               'it may be fitting a neighbour or the background slope')
-    if gamma <= GAMMA_MIN_BINS * abs(freq[1] - freq[0]) * 1.01:
+    if nsm > 1 and ext['n_mc_fit'] == 0:
+        print('  WARNING: fit_smooth_nbins > 1 and n_mc_fit = 0: the fit has no errors')
+    if gamma <= GAMMA_MIN_BINS * dfreq * 1.01:
         print(f'  WARNING: gamma is at its lower bound ({GAMMA_MIN_BINS} frequency bins); '
               'the fit is probably on a narrow spike, not the mode: change fit_range_nhz or set filter_range_nhz')
     if filter_from_toml and not (filt[0] <= nu0 <= filt[1]):
@@ -543,7 +588,8 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     t_step = time.perf_counter()
 
     # ---- figure
-    comps = [dict(key=qty_key, par=fsym_used, P=P_tgt, p=p, fit=(nu0, gamma, A, B), role='target'),
+    comps = [dict(key=qty_key, par=fsym_used, P=P_tgt, p=p, fit=(nu0, gamma, A, B), role='target',
+                  err=(nu_err, gamma_err) if ext['n_mc_fit'] > 0 else None),
              dict(key=alt_key, par=alt_par, P=P_alt, p=p_alt, fit=(nu_alt, gamma_alt, A_alt, B_alt),
                   role='other component')]
     plot_spectra(freq, comps + extra, mode, lat, lat_band, filt, nu_max if filter_from_toml else None,
@@ -596,7 +642,7 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
         freq=freq, **{f'spec_{c["key"]}': c['p'] for c in comps + extra},
         freq_filt=filt, freq_bins=filt_idx, filter_from_toml=filter_from_toml, nu_max=nu_max,
         crit_lat=crit_lat, crit_lat_surf=crit_lat_surf,
-        nu0=nu0, gamma=gamma, A=A, B=B, fit_range=mode['fit_range'],
+        nu0=nu0, gamma=gamma, A=A, B=B, fit_range=mode['fit_range'], fit_smooth_nbins=nsm,
         sigma_nu0=s_nu, sigma_gamma=s_gamma, nu_err=nu_err, gamma_err=gamma_err,
         # raw eigenfunctions
         rs=cross(ef['up'][0], ef['ut'][0]), dz=cross(ef['ud'][0], ef['uv'][0]), time_dep=td, s=s,
@@ -657,6 +703,7 @@ def plot_spectra(freq, comps, mode, lat, lat_band, filt, nu_max, title, fname):
     is widened so that each side is at least NORM_SIDE_NHZ wide).
     nu_max (hand-set filter only, else None) is marked in the target panel."""
     fs = np.fft.fftshift(freq)
+    nsm, dfreq = mode['fit_smooth'], abs(freq[1] - freq[0])
     xlim = _xlim(mode, filt, frac=0.2)
     if mode['norm_range'] is not None:
         norm_bands = [mode['norm_range']]
@@ -696,10 +743,20 @@ def plot_spectra(freq, comps, mode, lat, lat_band, filt, nu_max, title, fname):
         for x in filt:
             ax.axvline(x, c='C1', lw=1)
         ax.plot(fs[inx], ps[inx], c='0.3', lw=1)
+        if nsm > 1:
+            ax.plot(fs[inx], np.convolve(ps, np.ones(nsm) / nsm, mode='same')[inx], c='C0', lw=1.2,
+                    label=f'smoothed, {nsm} bins (fitted)')
         if np.isfinite(nu):
             ff = np.linspace(*mode['fit_range'], 1000)
-            ax.plot(ff, compute_lorentz_ln(ff, nu, np.log(gamma), np.log(A), np.log(B)), c='C3',
-                    label=fr'fit: [$\nu_0$, $\Gamma$, A, B] = [{nu:.1f}, {gamma:.1f}, {A:.2g}, {B:.2g}]')
+            pars = (nu, np.log(gamma), np.log(A), np.log(B))
+            model = compute_lorentz_boxcar_ln(ff, *pars, nsm, dfreq) if nsm > 1 else compute_lorentz_ln(ff, *pars)
+            if c.get('err') is not None:   # MC errors (target only)
+                (n_dn, n_up), (g_dn, g_up) = c['err']
+                lab = (fr'fit: $\nu_0$ = ${nu:.1f}_{{-{n_dn:.1f}}}^{{+{n_up:.1f}}}$, '
+                       fr'$\Gamma$ = ${gamma:.1f}_{{-{g_dn:.1f}}}^{{+{g_up:.1f}}}$ nHz' + f'\nA = {A:.2g}, B = {B:.2g}')
+            else:
+                lab = fr'fit: [$\nu_0$, $\Gamma$, A, B] = [{nu:.1f}, {gamma:.1f}, {A:.2g}, {B:.2g}]'
+            ax.plot(ff, model, c='C3', label=lab)
             ax.axvline(nu, c='C3', ls='--', lw=1)
         if j == 0 and nu_max is not None and np.isfinite(nu_max):
             ax.axvline(nu_max, c='C1', ls='--', lw=1.2,

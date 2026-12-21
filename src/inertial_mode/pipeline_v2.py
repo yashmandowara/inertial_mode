@@ -36,6 +36,8 @@ __all__ = [
     'mc_legendre', 'noise_chunks', 'legendre_coefficients',
     'smooth_legendre_percentile', 'nansmooth_gaussian', 'generate_mc_realization',
     'estimate_errors_mc', 'estimate_vmax_error_propagation',
+    'boxcar_fit_grid', 'boxcar_mean', 'compute_lorentz_boxcar_ln', 'compute_MLE_boxcar_ln',
+    'fit_MLE_boxcar', 'estimate_errors_mc_boxcar',
 ]
 
 def read_flowmaps(map_ID, vortdiv=False):
@@ -1626,6 +1628,163 @@ def estimate_errors_mc(nu, Vfit, Wfit, Afit, Bfit, n_mc=1000, dof=8, seed=None):
     for j in range(n_mc):
         p_sim = generate_mc_realization(nu, Vfit, Wfit, Afit, Bfit, dof=dof, rng=rng)
         samples[j] = fit_MLE_params(nu, p_sim)
+
+    p16, med, p84 = np.percentile(samples, [16, 50, 84], axis=0)
+    err_dn, err_up = med - p16, p84 - med
+    return samples, med, err_dn, err_up
+
+def boxcar_fit_grid(freq, fit_range, nbins):
+    '''
+    Frequency bins for a fit to a boxcar-smoothed spectrum.
+
+    The bins of fit_range (edges included, as in freq_filter()) plus
+    (nbins-1)//2 bins on each side, so that the running mean over nbins
+    bins (boxcar_mean()) is defined on every bin of fit_range without
+    edge effects.
+
+    Parameters
+    ----------
+    freq : 1D numpy.array
+        frequency grid in any order (e.g. calculate_frequency())
+    fit_range : (float, float)
+        [lo, hi] of the fit
+    nbins : int
+        odd width of the boxcar in frequency bins (1 = no smoothing)
+    Returns
+    -------
+    idx : 1D numpy.array of int
+        indices into freq of the padded range, in increasing frequency
+    '''
+    if int(nbins) != nbins or nbins < 1 or nbins % 2 == 0:
+        raise ValueError(f'nbins must be an odd integer >= 1, got {nbins!r}')
+    order = np.argsort(freq)
+    fs = freq[order]
+    core = np.flatnonzero((fs >= fit_range[0]) & (fs <= fit_range[1]))
+    if core.size == 0:
+        raise ValueError(f'no frequency bin inside {fit_range}')
+    h = (int(nbins) - 1) // 2
+    i0, i1 = core[0] - h, core[-1] + h
+    if i0 < 0 or i1 >= len(fs):
+        raise ValueError(f'{fit_range} is less than {h} bins from the end of the frequency grid')
+    return order[i0:i1 + 1]
+
+def boxcar_mean(p, nbins):
+    '''
+    Running mean over nbins bins (odd), only where the window is complete:
+    the output has len(p) - nbins + 1 points, centred on p[h:len(p)-h],
+    h = (nbins-1)//2. Use it on p[boxcar_fit_grid(...)].
+    '''
+    return np.convolve(p, np.ones(int(nbins)) / nbins, mode='valid')
+
+def compute_lorentz_boxcar_ln(nu, v, w, a, b, nbins, df):
+    '''
+    Lorentzian of compute_lorentz_ln() smoothed by the running mean of
+    boxcar_mean(): at each nu, the mean of the profile at the nbins points
+    nu + k*df, k = -(nbins-1)/2 ... (nbins-1)/2. This is the expectation
+    of the smoothed spectrum, so a fit with it does not broaden gamma.
+    nbins = 1 gives compute_lorentz_ln().
+
+    Parameters
+    ----------
+    nu : 1D numpy.array
+        frequency grid
+    v, w, a, b : float
+        as in compute_lorentz_ln() (w, a, b are logs)
+    nbins : int
+        odd width of the boxcar in frequency bins
+    df : float
+        frequency bin width
+    '''
+    h = (int(nbins) - 1) // 2
+    k = np.arange(-h, h + 1) * df
+    return compute_lorentz_ln(np.asarray(nu)[..., None] + k, v, w, a, b).mean(-1)
+
+def compute_MLE_boxcar_ln(c, x, y, nbins, df):
+    '''
+    Log likelihood of compute_MLE_ln() with the smoothed model
+    compute_lorentz_boxcar_ln(). The smoothed bins are correlated, so this is
+    not the exact likelihood: the best fit is unbiased, but errors from its
+    Hessian are too small by about sqrt(nbins); use
+    estimate_errors_mc_boxcar() for the errors.
+    '''
+    yfit = compute_lorentz_boxcar_ln(x, *c, nbins, df)
+    return np.sum(np.log(yfit) + y/yfit)
+
+def fit_MLE_boxcar(nu, p, nbins, df, init=None, gamma_min=None):
+    '''
+    MLE fit of the smoothed Lorentzian (compute_lorentz_boxcar_ln()) to a
+    spectrum smoothed with boxcar_mean().
+
+    Parameters
+    ----------
+    nu : 1D numpy.array
+        frequency grid of the smoothed spectrum (increasing)
+    p : 1D numpy.array
+        smoothed power spectrum
+    nbins : int
+        odd width of the boxcar in frequency bins
+    df : float
+        frequency bin width
+    init : sequence of 4 floats, optional
+        starting [nu0, log gamma, log A, log B]; default: maximum of p,
+        gamma = 20, A = max - median, B = median
+    gamma_min : float, optional
+        lower bound on gamma (default: none)
+    Returns
+    -------
+    Vfit, Wfit, Afit, Bfit : float
+        peak frequency, linewidth (FWHM), amplitude, background
+    '''
+    if init is None:
+        B = np.median(p)
+        init = [nu[np.argmax(p)], np.log(20), np.log(max(p.max() - B, 1e-3 * B)), np.log(B)]
+    bounds = [(None, None), (None if gamma_min is None else np.log(gamma_min), None),
+              (None, None), (None, None)]
+    with np.errstate(over='ignore', divide='ignore', invalid='ignore'):   # line-search trial steps
+        res = minimize(compute_MLE_boxcar_ln, init, args=(nu, p, nbins, df), method='L-BFGS-B',
+                       bounds=bounds, options=dict(ftol=1e-14, gtol=1e-10, maxiter=10000))
+    Vfit = res.x[0]
+    Wfit, Afit, Bfit = np.exp(res.x[1:])
+    return Vfit, Wfit, Afit, Bfit
+
+def estimate_errors_mc_boxcar(nu_pad, nbins, Vfit, Wfit, Afit, Bfit, n_mc=1000, dof=8, seed=None,
+                              gamma_min=None):
+    '''
+    Monte Carlo errors of fit_MLE_boxcar(), as estimate_errors_mc() but each
+    realisation is smoothed before it is refitted, so that the correlation
+    the smoothing introduces is in the errors.
+
+    Each realisation is drawn on the padded raw grid nu_pad (the frequencies
+    of boxcar_fit_grid()) with generate_mc_realization(), smoothed with
+    boxcar_mean() and fitted with fit_MLE_boxcar(), starting at the best fit.
+
+    Parameters
+    ----------
+    nu_pad : 1D numpy.array
+        padded frequency grid, increasing, uniform
+    nbins : int
+        odd width of the boxcar in frequency bins
+    Vfit, Wfit, Afit, Bfit : float
+        best-fit parameters (linear)
+    n_mc, dof, seed :
+        as in estimate_errors_mc(); dof is that of the raw (unsmoothed) bins
+    gamma_min : float, optional
+        lower bound on gamma in the refits, as in the fit
+    Returns
+    -------
+    samples, med, err_dn, err_up :
+        as in estimate_errors_mc()
+    '''
+    h = (int(nbins) - 1) // 2
+    nu = nu_pad[h:len(nu_pad) - h]
+    df = nu_pad[1] - nu_pad[0]
+    init = [Vfit, np.log(Wfit), np.log(Afit), np.log(Bfit)]
+    rng = np.random.default_rng(seed)
+    samples = np.zeros((n_mc, 4))
+    for j in range(n_mc):
+        p_sim = generate_mc_realization(nu_pad, Vfit, Wfit, Afit, Bfit, dof=dof, rng=rng)
+        samples[j] = fit_MLE_boxcar(nu, boxcar_mean(p_sim, nbins), nbins, df, init=init,
+                                    gamma_min=gamma_min)
 
     p16, med, p84 = np.percentile(samples, [16, 50, 84], axis=0)
     err_dn, err_up = med - p16, p84 - med

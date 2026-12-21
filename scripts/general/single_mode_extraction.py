@@ -20,6 +20,12 @@ Workflow
    (SVD_FIELDS) and whether to symmetrise (SYMMETRIZE).
 2. Either fit a Lorentzian to the 1D target spectrum (DO_FIT = True), or give
    the peak frequency NU0 and linewidth GAMMA by hand (DO_FIT = False).
+   With FIT_SMOOTH_NBINS = N > 1 (odd) the spectrum is smoothed by a running
+   mean over N bins before the fit, and the model is the Lorentzian smoothed
+   the same way, so gamma is not broadened. The Hessian errors (sigma_*) are
+   then NaN and the errors come from the MC (N_MC_FIT), in which each
+   realisation is smoothed and refitted. The filter and the extraction use
+   the raw spectrum.
 3. With SHOW_SPECTRUM = True the spectra are plotted before the (slow)
    extraction starts. Top panel: the 1D target spectrum, with the Lorentzian
    fit if DO_FIT, otherwise with the input NU0 marked. Bottom panel: the
@@ -73,7 +79,7 @@ Smoothed (velocity names as in modes_smoothing_and_errors):
 Mode: m, comp, mode_name (= comp), component (phi | theta | vorticity | divergence),
   mode_symmetry (symmetric | antisymmetric; the parities follow from it, see
   above, and are applied only if symmetrize), y_1d, svd_fields, symmetrize,
-  crit_lat, crit_lat_surf, nu_err, gamma_err
+  crit_lat, crit_lat_surf, nu_err, gamma_err, fit_smooth_nbins
 """
 import numpy as np
 import matplotlib.pyplot as plt
@@ -81,14 +87,18 @@ from astropy.io import fits
 
 from inertial_mode.config import (ensure_dir, FIG_DIR, GLOBAL_HS_FITS,
                                   OUTPUT_ROOT)
-from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
+from inertial_mode.pipeline_v2 import (boxcar_fit_grid, boxcar_mean,
+                                       calculate_fft_custom_window,
                                        calculate_frequency,
                                        calculate_vort_and_div_shtns,
+                                       compute_lorentz_boxcar_ln,
                                        compute_lorentz_ln,
                                        concatenate_fourier_transforms,
                                        estimate_errors_mc,
+                                       estimate_errors_mc_boxcar,
                                        expand_grid_all_lats,
-                                       find_time_dependence, fit_MLE_params,
+                                       find_time_dependence, fit_MLE_boxcar,
+                                       fit_MLE_params,
                                        freq_filter, gen_lat_mask,
                                        get_eigenfunction_2d,
                                        project_time_dependence, read_flowmaps)
@@ -109,10 +119,11 @@ SVD_FIELDS = 'vel'             # pair the SVD is done on: 'vel' (u_phi, u_theta)
 SYMMETRIZE = True              # False -> use the unsymmetrised data throughout
 
 DO_FIT = True
+FIT_SMOOTH_NBINS = 1           # odd; running mean over this many frequency bins before the fit (1 = off)
 # Only used if DO_FIT = False:
 NU0   = -100.                  # nHz, input peak frequency
-GAMMA = 7.5                    # nHz, input linewidth (filter half-width = 2*GAMMA)
-# Optional explicit frequency filter [lo, hi] in nHz; None -> [nu0-2*gamma, nu0+2*gamma]
+GAMMA = 7.5                    # nHz, input linewidth (filter half-width = GAMMA)
+# Optional explicit frequency filter [lo, hi] in nHz; None -> [nu0-gamma, nu0+gamma]
 FREQ_FILT = None
 
 TIME_RANGE = (2018, 2021)              # (start, end) in decimal years, e.g. (2012, 2015); None -> full time series
@@ -232,7 +243,25 @@ else:
     pfit = band_power(calculate_fft_custom_window(fields[QTY_KEY], fsym_used, ac_type))
 
 nan2 = (np.nan, np.nan)
-if DO_FIT:
+assert FIT_SMOOTH_NBINS >= 1 and FIT_SMOOTH_NBINS % 2 == 1, 'FIT_SMOOTH_NBINS must be odd'
+dfreq = abs(freq[1] - freq[0])
+if DO_FIT and FIT_SMOOTH_NBINS > 1:
+    # smoothed over FIT_SMOOTH_NBINS bins, padded beyond the fit range so without edge effects
+    fit_idx_pad = boxcar_fit_grid(freq, FREQ_FIT_RANGE, FIT_SMOOTH_NBINS)
+    h_sm = (FIT_SMOOTH_NBINS - 1) // 2
+    nu_sm = freq[fit_idx_pad][h_sm:len(fit_idx_pad) - h_sm]
+    try:
+        nu0, gamma, A, B = fit_MLE_boxcar(nu_sm, boxcar_mean(pfit[fit_idx_pad], FIT_SMOOTH_NBINS),
+                                          FIT_SMOOTH_NBINS, dfreq)
+    except Exception as e:
+        raise RuntimeError('Lorentzian fit failed. Change FREQ_FIT_RANGE or FIT_SMOOTH_NBINS, or set '
+                           'DO_FIT = False and give NU0 and GAMMA.') from e
+    sigma_nu0, sigma_gamma, sigma_A, sigma_B = np.nan, nan2, nan2, nan2   # Hessian invalid: MC only
+    L_fit_values = [nu0, gamma, A, B]
+    print(f'fit on the spectrum smoothed over {FIT_SMOOTH_NBINS} bins ({FIT_SMOOTH_NBINS * dfreq:.1f} nHz)')
+    if gamma < FIT_SMOOTH_NBINS * dfreq:
+        print('WARNING: gamma is narrower than the boxcar and poorly constrained: lower FIT_SMOOTH_NBINS')
+elif DO_FIT:
     try:
         nu0, gamma, A, B, sigma_nu0, sigma_gamma, sigma_A, sigma_B = fit_MLE_params(
             freq[freq_fit], pfit[freq_fit], estimate_errors=True)
@@ -247,7 +276,7 @@ else:
     sigma_nu0, sigma_gamma, sigma_A, sigma_B = np.nan, nan2, nan2, nan2
     L_fit_values = [np.nan] * 4
 
-filtr = 2 * gamma
+filtr = gamma
 freq_filt = list(FREQ_FILT) if FREQ_FILT is not None else [nu0 - filtr, nu0 + filtr]
 freq_filt_idx = freq_filter(freq, freq_filt)
 crit_lat = latMesh[np.argmin(np.abs(m * (om[r_index] - 456) - nu0))]
@@ -272,11 +301,17 @@ if SHOW_SPECTRUM or SAVE_SPECTRUM:
     # top: target spectrum with the fit / input nu0
     ps = np.fft.fftshift(pfit)
     ax.plot(fs[in_x], ps[in_x], c='0.3', lw=1, label='target spectrum')
+    if DO_FIT and FIT_SMOOTH_NBINS > 1:
+        ax.plot(fs[in_x], np.convolve(ps, np.ones(FIT_SMOOTH_NBINS) / FIT_SMOOTH_NBINS, mode='same')[in_x],
+                c='C0', lw=1.2, label=f'smoothed, {FIT_SMOOTH_NBINS} bins (fitted)')
     ax.fill_between([], [], color='0.92', label='fit / search range')
     ax.fill_between([], [], color='C0', alpha=0.15, label='extraction filter')
     if DO_FIT:
         ff = np.linspace(*FREQ_FIT_RANGE, 1000)
-        ax.plot(ff, compute_lorentz_ln(ff, nu0, np.log(gamma), np.log(A), np.log(B)), c='C3',
+        pars = (nu0, np.log(gamma), np.log(A), np.log(B))
+        model = (compute_lorentz_boxcar_ln(ff, *pars, FIT_SMOOTH_NBINS, dfreq) if FIT_SMOOTH_NBINS > 1
+                 else compute_lorentz_ln(ff, *pars))
+        ax.plot(ff, model, c='C3',
                 label=fr'Lorentzian: $\nu_0$={nu0:.1f}, $\gamma$={gamma:.1f} nHz')
         ax.axvline(nu0, c='C3', ls='--', lw=1)
     else:
@@ -372,7 +407,11 @@ def smooth(a, b, prod):
 smoothed = {**smooth('up', 'ut', 'rs'), **smooth('ud', 'uv', 'dz')}
 
 # MC errors on the Lorentzian parameters (only meaningful for a fit)
-if DO_FIT and N_MC_FIT > 0:
+if DO_FIT and N_MC_FIT > 0 and FIT_SMOOTH_NBINS > 1:   # each realisation smoothed and refitted
+    _, _, err_dn, err_up = estimate_errors_mc_boxcar(freq[fit_idx_pad], FIT_SMOOTH_NBINS, nu0, gamma, A, B,
+                                                     n_mc=N_MC_FIT, seed=0, dof=7)
+    nu_err, gamma_err = np.array([err_dn[0], err_up[0]]), np.array([err_dn[1], err_up[1]])
+elif DO_FIT and N_MC_FIT > 0:
     _, _, err_dn, err_up = estimate_errors_mc(freq[freq_fit], nu0, gamma, A, B, n_mc=N_MC_FIT, seed=0, dof=7)
     nu_err, gamma_err = np.array([err_dn[0], err_up[0]]), np.array([err_dn[1], err_up[1]])
 else:
@@ -389,7 +428,7 @@ np.savez(ffname,
     mode_symmetry={'+': 'symmetric', '-': 'antisymmetric'}[sym], y_1d=y_1d,
     lat=lat, lon=lon, colat_rad=np.deg2rad(90 - lat), lat_lims=lat_lims,
     nu0=nu0, gamma=gamma, A=A, B=B, filtr=filtr, freq_filt=freq_filt, freq_bins=freq_filt_idx,
-    fit_range=FREQ_FIT_RANGE, do_fit=DO_FIT, L_fit_values=L_fit_values,
+    fit_range=FREQ_FIT_RANGE, do_fit=DO_FIT, L_fit_values=L_fit_values, fit_smooth_nbins=FIT_SMOOTH_NBINS,
     sigma_nu0=sigma_nu0, sigma_gamma=sigma_gamma, sigma_A=sigma_A, sigma_B=sigma_B,
     nu_err=nu_err, gamma_err=gamma_err, crit_lat=crit_lat, crit_lat_surf=crit_lat_surf,
     freq=freq, pfit=pfit, freq_fit=freq_fit, t=t, t_range=(t[0], t[-1]), l_cutoff=L_CUTOFF, lmmax=lmmax_eff,
