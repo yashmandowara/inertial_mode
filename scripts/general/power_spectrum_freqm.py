@@ -228,7 +228,8 @@ def track_band(p, f, m):
     The first m is centred on NORM_BAND_C0. Each next centre is the frequency of
     the peak power within +-NORM_BAND_SEARCH of the previous centre plus
     NORM_BAND_SLOPE per step in m, so the band follows a prograde branch rising
-    at about that slope without ratcheting onto noise.
+    at about that slope without ratcheting onto noise. A copy is in
+    power_spectrum_slices.py: keep the two in sync.
     """
     centres = np.empty(p.shape[1])
     c = NORM_BAND_C0

@@ -10,6 +10,7 @@ full reference for its settings; this page shows how the scripts fit together.
 |---|---|
 | [`power_spectra.py`](#power_spectrapy) | latitude–frequency and frequency–m power spectra, to choose a mode's band and frequency range |
 | [`power_spectrum_freqm.py`](#power_spectrum_freqmpy) | simple frequency–m power spectrum averaged over one latitude range, one depth, one dataset |
+| [`power_spectrum_slices.py`](#power_spectrum_slicespy) | waterfall of 1D spectra (one per m) along a tracked branch: smoothed power and signal-to-noise, to check that a series of peaks is a real branch |
 | [`power_spectrum_sh.py`](#power_spectrum_shpy) | frequency–m power of one spherical-harmonic component (e.g. l = m) of u_φ, u_θ, ζ_r and δ_h |
 | [`single_mode_extraction.py`](#single_mode_extractionpy) | Extract and smooth one mode over one time span |
 | [`multi_mode_extraction.py`](#multi_mode_extractionpy) | **Start here.** the same extraction for many modes in one time span, driven by a TOML file |
@@ -68,6 +69,25 @@ in all four panels; with `NORM_BAND_REF = None` each panel tracks its own
 (filename suffix `_each`). Output →
 `FIG_DIR/power_spectra/powspec_freqm_simple_*.png`, with suffixes for the
 smoothing (`_run`), normalisation (`_norm`, `_normband<HW>`) and overlay (`_mhd`).
+
+---
+
+## `power_spectrum_slices.py`
+
+[`scripts/general/power_spectrum_slices.py`](../scripts/general/power_spectrum_slices.py)
+
+The same band-averaged power as `power_spectrum_freqm.py` (same settings for
+dataset, depth, latitude range and symmetry), shown as one 1D spectrum per m,
+stacked vertically, for u_φ, u_θ, ζ_r and δ_h. The raw spectrum is drawn light
+behind the running mean over `SMOOTH_NHZ`, and the band tracked as with
+`NORM_BAND` (`NORM_BAND_REF = None`: each component its own) is drawn in red.
+A branch shows up as peaks that line up from one m to the next. Two figures:
+`_power` divides each m by the smoothed maximum in the band; `_snr` divides by
+a running median over `BG_NHZ` (signal-to-noise) and fills the smoothed S/N
+above a rough noise guide, 1 + `NOISE_SIGMA`/√(bins in the running mean).
+`track_band` is a copy of the one in `power_spectrum_freqm.py`: keep the two
+in sync. Output →
+`FIG_DIR/power_spectra/powspec_slices_*_{power,snr}.png`.
 
 ---
 
