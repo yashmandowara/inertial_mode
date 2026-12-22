@@ -2,7 +2,8 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
-from inertial_mode.config import EF_DIR, FIG_DIR
+from inertial_mode.config import EF_DIR, FIG_DIR, ensure_dir
+ensure_dir(FIG_DIR)
 import glob
 
 plt.rcParams['font.size'] = 12

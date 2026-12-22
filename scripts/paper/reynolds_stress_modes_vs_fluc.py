@@ -8,7 +8,8 @@ from scipy.ndimage import gaussian_filter
 from scipy.interpolate import RegularGridInterpolator
 from astropy.io import fits
 from inertial_mode.config import (EF_DIR, EXT_DATA_FOLDER, FIG_DIR,
-                                  GLOBAL_HS_FITS, MAIN_FOLDER_fd05)
+                                  GLOBAL_HS_FITS, MAIN_FOLDER_fd05, ensure_dir)
+ensure_dir(FIG_DIR)
 from inertial_mode.pipeline_v2 import (expand_grid_all_lats,
                                        nansmooth_gaussian, read_flowmaps)
 from inertial_mode.plotting_helpers import (gaussian_filter_nan,

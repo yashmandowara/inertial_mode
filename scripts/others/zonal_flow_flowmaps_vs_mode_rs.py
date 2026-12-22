@@ -6,7 +6,8 @@ import matplotlib.pyplot as plt
 from matplotlib import ticker as mticker
 from scipy.ndimage import gaussian_filter
 from astropy.io import fits
-from inertial_mode.config import EF_DIR, FIG_DIR, MAIN_FOLDER_fd05
+from inertial_mode.config import EF_DIR, FIG_DIR, MAIN_FOLDER_fd05, ensure_dir
+ensure_dir(FIG_DIR)
 from inertial_mode.pipeline_v2 import expand_grid_all_lats
 from inertial_mode.legendre_projection import project_onto_legendre_1c
 from inertial_mode.plotting_helpers import (gaussian_filter_nan,

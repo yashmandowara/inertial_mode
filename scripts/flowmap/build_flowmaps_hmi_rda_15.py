@@ -11,7 +11,8 @@ from astropy.time import Time, conf as time_conf
 from astropy.io import fits
 from astropy.table import Table
 import pandas as pd
-from inertial_mode.config import RAW_FOLDER_fd15, MAIN_FOLDER_fd15
+from inertial_mode.config import RAW_FOLDER_fd15, MAIN_FOLDER_fd15, ensure_dir
+ensure_dir(RAW_FOLDER_fd15)   # creates raw/ (and MAIN_FOLDER_fd15) on a fresh machine
 from inertial_mode.post_processing import relate_lon
 
 loc_file_loc = MAIN_FOLDER_fd15 + '/hmi15_locs.txt'

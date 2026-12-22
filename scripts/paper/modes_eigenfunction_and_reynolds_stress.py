@@ -5,7 +5,8 @@ import cartopy.crs as ccrs
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 import matplotlib.ticker as mticker
-from inertial_mode.config import EF_DIR, FIG_DIR
+from inertial_mode.config import EF_DIR, FIG_DIR, ensure_dir
+ensure_dir(FIG_DIR)
 from inertial_mode.pipeline_v2 import compute_lorentz_ln
 from inertial_mode.plotting_helpers import (math_ticklabel0, math_ticklabel1,
                                             mathdegree_ticklabel,

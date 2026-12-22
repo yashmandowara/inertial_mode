@@ -1,7 +1,8 @@
 # %%
 
 import numpy as np
-from inertial_mode.config import FIG_DIR, GLOBAL_HS_FITS
+from inertial_mode.config import FIG_DIR, GLOBAL_HS_FITS, ensure_dir
+ensure_dir(FIG_DIR)
 from astropy.io import fits
 import matplotlib.pyplot as plt
 plt.rcParams['font.size'] = 12

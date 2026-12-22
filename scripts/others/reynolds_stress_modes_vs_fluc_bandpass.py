@@ -7,7 +7,8 @@ from matplotlib import ticker as mticker
 from scipy.ndimage import gaussian_filter
 from astropy.io import fits
 from inertial_mode.config import (EF_DIR, EXT_DATA_FOLDER, FIG_DIR,
-                                  GLOBAL_HS_FITS, SFF_DIR)
+                                  GLOBAL_HS_FITS, SFF_DIR, ensure_dir)
+ensure_dir(FIG_DIR)
 from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
                                        calculate_frequency,
                                        expand_grid_all_lats,

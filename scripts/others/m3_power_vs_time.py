@@ -1,7 +1,8 @@
 # %%
 
 import numpy as np
-from inertial_mode.config import EF_DIR, EXT_DATA_FOLDER, FIG_DIR, SFF_DIR
+from inertial_mode.config import EF_DIR, EXT_DATA_FOLDER, FIG_DIR, SFF_DIR, ensure_dir
+ensure_dir(FIG_DIR)
 from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
                                        calculate_frequency,
                                        calculate_vort_and_div_shtns,

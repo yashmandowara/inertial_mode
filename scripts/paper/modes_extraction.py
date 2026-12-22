@@ -1,6 +1,7 @@
 # %%
 import numpy as np
-from inertial_mode.config import GLOBAL_HS_FITS, SFF_DIR
+from inertial_mode.config import GLOBAL_HS_FITS, SFF_DIR, ensure_dir
+ensure_dir(SFF_DIR)
 from inertial_mode.pipeline_v2 import (apply_rotation_factor,
                                        calculate_fft_custom_window,
                                        calculate_frequency,

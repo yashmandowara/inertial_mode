@@ -5,7 +5,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from astropy.io import fits
 from astropy.wcs import WCS
-from inertial_mode.config import DWN_DATA_FOLDER, FIG_DIR, SFF_DIR
+from inertial_mode.config import DWN_DATA_FOLDER, FIG_DIR, SFF_DIR, ensure_dir
+ensure_dir(FIG_DIR)
 from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
                                        calculate_frequency,
                                        expand_grid_all_lats, read_flowmaps)

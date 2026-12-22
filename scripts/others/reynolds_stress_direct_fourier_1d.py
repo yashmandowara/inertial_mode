@@ -1,7 +1,8 @@
 # %%
 import numpy as np
 from inertial_mode.config import (ACTIVITY_RANGE_JSON, EF_DIR, FIG_DIR,
-                                  GLOBAL_HS_FITS, MAIN_FOLDER_fd05)
+                                  GLOBAL_HS_FITS, MAIN_FOLDER_fd05, ensure_dir)
+ensure_dir(FIG_DIR)
 from inertial_mode.pipeline_v2 import (calculate_frequency,
                                        expand_grid_all_lats, fft_omega,
                                        read_flowmaps)

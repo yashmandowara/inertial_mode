@@ -2,7 +2,8 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib import ticker as mticker
-from inertial_mode.config import EF_DIR, EIGENMODE_RZ_FINAL, FIG_DIR
+from inertial_mode.config import EF_DIR, EIGENMODE_RZ_FINAL, FIG_DIR, ensure_dir
+ensure_dir(FIG_DIR)
 from inertial_mode.plotting_helpers import (math_ticklabel1,
                                             mathdegree_ticklabel0)
 

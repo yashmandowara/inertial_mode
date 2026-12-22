@@ -5,7 +5,8 @@ import cartopy.crs as ccrs
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 import matplotlib.gridspec as gridspec
-from inertial_mode.config import EF_DIR, FIG_DIR
+from inertial_mode.config import EF_DIR, FIG_DIR, ensure_dir
+ensure_dir(FIG_DIR)
 from inertial_mode.pipeline_v2 import (calculate_vort_and_div_shtns,
                                        get_eigenfunction_2d)
 

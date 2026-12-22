@@ -1,6 +1,7 @@
 # %%
 import numpy as np
-from inertial_mode.config import EF_DIR, FIG_DIR
+from inertial_mode.config import EF_DIR, FIG_DIR, ensure_dir
+ensure_dir(FIG_DIR)
 import matplotlib.pyplot as plt
 import glob
 from matplotlib.lines import Line2D

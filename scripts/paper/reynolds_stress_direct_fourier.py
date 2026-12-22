@@ -1,7 +1,8 @@
 # %%
 
 import numpy as np
-from inertial_mode.config import FIG_DIR, GLOBAL_HS_FITS
+from inertial_mode.config import FIG_DIR, GLOBAL_HS_FITS, ensure_dir
+ensure_dir(FIG_DIR)
 from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
                                        calculate_frequency,
                                        expand_grid_all_lats, read_flowmaps)

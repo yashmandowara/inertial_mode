@@ -4,7 +4,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 
-from inertial_mode.config import FIG_DIR
+from inertial_mode.config import FIG_DIR, ensure_dir
+ensure_dir(FIG_DIR)
 from inertial_mode.pipeline_v2 import (calculate_vort_and_div_shtns,
                                        expand_grid_all_lats,
                                        find_amplitude_correction_old,

@@ -1,6 +1,7 @@
 # %%
 import numpy as np
-from inertial_mode.config import GLOBAL_HS_FITS, SFF_DIR
+from inertial_mode.config import GLOBAL_HS_FITS, SFF_DIR, ensure_dir
+ensure_dir(f'{SFF_DIR}/ef_pp')
 from inertial_mode.pipeline_v2 import (estimate_errors_mc,
                                        estimate_vmax_error_propagation,
                                        get_eigenfunction_2d)

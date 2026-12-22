@@ -1,6 +1,7 @@
 # %%
 import numpy as np
-from inertial_mode.config import GLOBAL_HS_FITS, SFF_DIR
+from inertial_mode.config import GLOBAL_HS_FITS, SFF_DIR, ensure_dir
+ensure_dir(f'{SFF_DIR}/ef_pp')
 from inertial_mode.pipeline_v2 import estimate_errors_mc, get_eigenfunction_2d
 from inertial_mode.legendre_projection import project_onto_legendre_rs
 from astropy.io import fits

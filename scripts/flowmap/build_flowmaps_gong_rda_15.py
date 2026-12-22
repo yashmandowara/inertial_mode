@@ -25,7 +25,8 @@ Download all from there and profit!!!
 
 import glob, tarfile
 import numpy as np
-from inertial_mode.config import GONG_LVL2_FOLDER, GONG_MAPS_FOLDER
+from inertial_mode.config import GONG_LVL2_FOLDER, GONG_MAPS_FOLDER, ensure_dir
+ensure_dir(GONG_MAPS_FOLDER)
 from astropy.io import fits
 from astropy.time import Time
 from datetime import datetime
