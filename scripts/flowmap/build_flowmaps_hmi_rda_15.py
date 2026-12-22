@@ -1,9 +1,13 @@
 # %%
 # data rearrangement into fits Table
+#
+# Needs NetDRMS `show_info` on PATH (e.g. on "swanl1"). Load the modules in your
+# shell BEFORE starting Python; the script only checks that show_info is found:
+#   module load GCC/12.2.0 GSL/2.7 intel/2023.03 NetDRMS/2024.02.1-1
 
 import numpy as np
-import glob, re, os
-from astropy.time import Time
+import glob, re, shutil, subprocess
+from astropy.time import Time, conf as time_conf
 from astropy.io import fits
 from astropy.table import Table
 import pandas as pd
@@ -14,17 +18,32 @@ loc_file_loc = MAIN_FOLDER_fd15 + '/hmi15_locs.txt'
 cmlon_file = MAIN_FOLDER_fd15 + '/cmlon.txt'
 timestep_file = MAIN_FOLDER_fd15 + '/timestep.txt'
 
-# os.system('module load intel')
-os.system('module load GCC/12.2.0 GSL/2.7 intel/2023.03 NetDRMS/2024.02.1-1')
-last_carr = os.popen('show_info hmi.rdVflows_fd15_frame[$][$] -i').read()
+if shutil.which('show_info') is None:
+    raise RuntimeError(
+        'NetDRMS `show_info` not found on PATH. Run this on a host with DRMS access '
+        '(e.g. "swanl1") after loading the modules in your shell:\n'
+        '  module load GCC/12.2.0 GSL/2.7 intel/2023.03 NetDRMS/2024.02.1-1')
+
+def show_info(*args, outfile=None):
+    """Run `show_info` (no shell) and return its stdout; optionally also write it to `outfile`."""
+    cmd = ['show_info', *args]
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        raise RuntimeError(f'{" ".join(cmd)} failed ({res.returncode}):\n{res.stderr}')
+    if outfile is not None:
+        with open(outfile, 'w') as f:
+            f.write(res.stdout)
+        print(f'Executed: {" ".join(cmd)} > {outfile}')
+    return res.stdout
+
+last_carr = show_info('hmi.rdVflows_fd15_frame[$][$]', '-i')
 last_carr = int(re.split(r'[\t\n]+', last_carr)[1][-10:-6])
 
-#### Need to do this on "helio" or whichever server has access to DRMS
+#### Need to do this on "swanl1" or whichever server has access to DRMS
 #### Should be commented, if not needed.
-os.system(f'show_info hmi.rdVflows_fd15_frame[2090-{last_carr}] -iAP > '+loc_file_loc)
-print(f'Executed: show_info hmi.rdVflows_fd15_frame[2090-{last_carr}] -iAP > '+loc_file_loc)
-os.system(f'show_info hmi.rdvfitsf_fd15[2090-{last_carr}][][][00][00] key=CarrRot,CMLon > '+cmlon_file)
-os.system(f'show_info hmi.rdvfitsf_fd15[2090-{last_carr}][][][00][00] key=MidTime > '+timestep_file)
+show_info(f'hmi.rdVflows_fd15_frame[2090-{last_carr}]', '-iAP', outfile=loc_file_loc)
+show_info(f'hmi.rdvfitsf_fd15[2090-{last_carr}][][][00][00]', 'key=CarrRot,CMLon', outfile=cmlon_file)
+show_info(f'hmi.rdvfitsf_fd15[2090-{last_carr}][][][00][00]', 'key=MidTime', outfile=timestep_file)
 
 with open(loc_file_loc) as f:
     loc_file = f.read()
@@ -39,8 +58,12 @@ with open(timestep_file) as f:
 
 t_mid = list(map(lambda s: s.strip(), t_mid[1:]))
 t_mid_fits= [x.replace('_TAI','').replace('_','T').replace('.','-') for x in t_mid]
-t_mid_dec = Time(t_mid_fits, scale='tai').decimalyear
-t_mid_isot= Time(t_mid_fits, scale='tai').isot
+# astropy's fast C string parser segfaults on long lists here (seen with
+# astropy 7.1.0 / numpy 2.3.2), so parse with the pure-Python one.
+with time_conf.set_temp('use_fast_parser', 'False'):
+    t_mid_time = Time(t_mid_fits, scale='tai')
+t_mid_dec = t_mid_time.decimalyear
+t_mid_isot= t_mid_time.isot
 
 #### Kernel parameters
 ## target radius [R_sun]
@@ -74,7 +97,13 @@ for crr in np.unique(CarrRot.astype(int)):
     # crr = 2100
     hdulist= fits.HDUList()
     for i, cm in enumerate(CMLon[CarrRot==crr]):
-        for j, temp_ux in enumerate(glob.glob(np.array(loc_list)[CarrRot==crr][i]+'Ux/*')):
+        ux_files = glob.glob(np.array(loc_list)[CarrRot==crr][i]+'Ux/*')
+        if not ux_files:
+            # record has no data in SUMS (e.g. **_NO_sudir_**): leave this frame out,
+            # it ends up as a NaN time step like any other missing frame
+            print(f'WARNING: no Ux files for CarrRot {crr}, CMLon {cm:g}; frame skipped')
+            continue
+        for j, temp_ux in enumerate(ux_files):
             # temp_ux = glob.glob(loc_list[10]+'Ux/*')[10]
             temp_uy = temp_ux.replace('Ux', 'Uy')
 
@@ -84,18 +113,18 @@ for crr in np.unique(CarrRot.astype(int)):
             cr = int(temp_ux[-24:][:4])
 
             # CMLon of record
-            cmlon = re.search(':.*\..*_', temp_ux[-24:]).group()
+            cmlon = re.search(r':.*\..*_', temp_ux[-24:]).group()
             cmlon = float(cmlon[1:-1])
 
             # Stonhurst longitude of record
-            loncm = re.search('_.*\..*[WE]', temp_ux[-24:]).group()
+            loncm = re.search(r'_.*\..*[WE]', temp_ux[-24:]).group()
             if loncm[-1] == 'W':
                 loncm = float(loncm[1:-1])
             elif loncm[-1] == 'E':
                 loncm = -float(loncm[1:-1])
 
             # latitude of record
-            lathg = re.search('[WE].*\..*[NS]', temp_ux[-24:]).group()
+            lathg = re.search(r'[WE].*\..*[NS]', temp_ux[-24:]).group()
             if lathg[-1] == 'N':
                 lathg = float(lathg[1:-1])
             elif lathg[-1] == 'S':
@@ -116,7 +145,7 @@ for crr in np.unique(CarrRot.astype(int)):
                 table_uxy_crcm = np.column_stack((table_uxy, table_latlon))
             else:
                 table_uxy = np.column_stack((table_uxy, table_latlon))
-                table_uxy_crcm = np.row_stack((table_uxy_crcm, table_uxy))
+                table_uxy_crcm = np.vstack((table_uxy_crcm, table_uxy))
 
         xy_table = Table(table_uxy_crcm)
         ncols = table_uxy_crcm.shape[1]
