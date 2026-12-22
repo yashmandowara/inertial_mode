@@ -10,11 +10,11 @@ stress, with error bars.
 ## Contents
 
 - [What this repository does](#what-this-repository-does)
+- [Documentation](#documentation)
 - [The pipeline, end to end](#the-pipeline-end-to-end)
 - [Quickstart: running it from scratch](#quickstart-running-it-from-scratch)
 - [Reproducing the paper](#reproducing-the-paper)
 - [Repository layout](#repository-layout)
-- [Documentation](#documentation)
 - [Testing](#testing)
 - [Using the package in your own code](#using-the-package-in-your-own-code)
 - [Related publications](#related-publications)
@@ -34,6 +34,17 @@ optionally HMI 15° and GONG 15° maps). For each mode it extracts the latitudin
 profiles of u_φ and u_θ, smooths them by Legendre projection, and computes the
 Reynolds stress ⟨u_θ′ u_φ′⟩ that the mode carries. The scripts in
 [`scripts/paper/`](scripts/paper) reproduce every figure of the accompanying paper.
+
+## Documentation
+
+| file | contents |
+|---|---|
+| [docs/install.md](docs/install.md) | installation, FFTW and shtns, optional extras, importing from the package |
+| [docs/data.md](docs/data.md) | paths and `config.py`, flow-map datasets (`map_ID`), building them, external inputs, array shapes and units |
+| [docs/general.md](docs/general.md) | the `scripts/general/` tools: power spectra, single- and multi-mode extraction (TOML), sphere plots |
+| [docs/paper_figures.md](docs/paper_figures.md) | from flow maps to each paper figure, with the line that writes it |
+| [docs/scripts.md](docs/scripts.md) | every script under `scripts/` and what it produces |
+| [docs/devel.md](docs/devel.md) | the scratch scripts in `devel/` |
 
 ## The pipeline, end to end
 
@@ -60,36 +71,43 @@ flowchart LR
   <td><a href="scripts/flowmap"><code>scripts/flowmap/</code></a></td>
   <td>JSOC <code>hmi.rdubinserD_fd05</code> (or raw GONG / HMI 15°)</td>
   <td><code>MAIN_FOLDER_fd05</code> (≈ 60 GB, hours, restartable)</td>
-  <td><a href="docs/data.md">docs/data.md</a></td>
+  <td><a href="docs/data.md#building-the-hmi-5-maps-from-scratch-recommended">data.md: building the maps</a></td>
 </tr>
 <tr>
-  <td rowspan="4"><b>General</b></td>
+  <td rowspan="5"><b>General</b></td>
   <td>Power spectra <i>(optional)</i></td>
   <td><a href="scripts/general/power_spectra.py"><code>scripts/general/power_spectra.py</code></a></td>
   <td>flow maps</td>
   <td><code>FIG_DIR/power_spectra</code></td>
-  <td><a href="docs/general.md">docs/general.md</a></td>
+  <td><a href="docs/general.md#power_spectrapy">general.md: <code>power_spectra.py</code></a></td>
 </tr>
 <tr>
   <td>One mode: extract + smooth</td>
   <td><a href="scripts/general/single_mode_extraction.py"><code>scripts/general/single_mode_extraction.py</code></a></td>
   <td>flow maps</td>
   <td><code>OUTPUT_ROOT/eigenfunctions_general</code></td>
-  <td><a href="docs/general.md">docs/general.md</a></td>
+  <td><a href="docs/general.md#single_mode_extractionpy">general.md: <code>single_mode_extraction.py</code></a></td>
 </tr>
 <tr>
-  <td>Many modes (TOML) + 1D eigenfunction plots</td>
-  <td><a href="scripts/general/multi_mode_extraction.py"><code>multi_mode_extraction.py</code></a>, <a href="scripts/general/mode_eigenfunctions.py"><code>mode_eigenfunctions.py</code></a></td>
-  <td>flow maps; one <code>.npz</code></td>
-  <td>TOML <code>output_dir</code>, <code>figure_dir</code>; <code>FIG_DIR/eigenfunctions_1d</code></td>
-  <td><a href="docs/general.md">docs/general.md</a></td>
+  <td>Many modes (TOML)</td>
+  <td><a href="scripts/general/multi_mode_extraction.py"><code>scripts/general/multi_mode_extraction.py</code></a></td>
+  <td>flow maps, TOML file</td>
+  <td>TOML <code>output_dir</code>, <code>figure_dir</code></td>
+  <td><a href="docs/general.md#multi_mode_extractionpy">general.md: <code>multi_mode_extraction.py</code></a></td>
+</tr>
+<tr>
+  <td>1D eigenfunction plots</td>
+  <td><a href="scripts/general/mode_eigenfunctions.py"><code>scripts/general/mode_eigenfunctions.py</code></a></td>
+  <td>one <code>.npz</code> (single- or multi-mode)</td>
+  <td><code>FIG_DIR/eigenfunctions_1d</code></td>
+  <td><a href="docs/general.md#mode_eigenfunctionspy">general.md: <code>mode_eigenfunctions.py</code></a></td>
 </tr>
 <tr>
   <td>Sphere plots</td>
   <td><a href="scripts/general/single_mode_sphere_maps.py"><code>scripts/general/single_mode_sphere_maps.py</code></a></td>
   <td><code>eigenfunctions_general</code></td>
   <td><code>FIG_DIR/eigenfunctions_sphere</code></td>
-  <td><a href="docs/general.md">docs/general.md</a></td>
+  <td><a href="docs/general.md#single_mode_sphere_mapspy">general.md: <code>single_mode_sphere_maps.py</code></a></td>
 </tr>
 <tr>
   <td rowspan="3"><b>Paper</b></td>
@@ -97,21 +115,21 @@ flowchart LR
   <td><a href="scripts/paper/modes_extraction.py"><code>scripts/paper/modes_extraction.py</code></a></td>
   <td>flow maps</td>
   <td><code>SFF_DIR/*.npz</code></td>
-  <td><a href="docs/paper_figures.md#workflow-stages-23--eigenfunctions">docs/paper_figures.md</a></td>
+  <td><a href="docs/paper_figures.md#workflow-stages-23--eigenfunctions">paper_figures.md: stage 2, extraction</a></td>
 </tr>
 <tr>
   <td>Smoothing + error bars</td>
   <td><a href="scripts/paper/modes_smoothing_and_errors.py"><code>scripts/paper/modes_smoothing_and_errors.py</code></a></td>
   <td><code>SFF_DIR/*.npz</code></td>
   <td><code>EF_DIR/k_&lt;n&gt;.npz</code></td>
-  <td><a href="docs/paper_figures.md#workflow-stages-23--eigenfunctions">docs/paper_figures.md</a></td>
+  <td><a href="docs/paper_figures.md#workflow-stages-23--eigenfunctions">paper_figures.md: stage 3, smoothing</a></td>
 </tr>
 <tr>
   <td>Figures</td>
-  <td><a href="scripts/paper"><code>scripts/paper/</code></a></td>
+  <td>all other scripts in <a href="scripts/paper"><code>scripts/paper/</code></a></td>
   <td><code>EF_DIR/k_&lt;n&gt;.npz</code>, flow maps</td>
   <td><code>FIG_DIR/fig*.pdf</code></td>
-  <td><a href="docs/paper_figures.md#figure-index">docs/paper_figures.md</a></td>
+  <td><a href="docs/paper_figures.md#figure-index">paper_figures.md: figure index</a></td>
 </tr>
 </table>
 
@@ -288,17 +306,6 @@ docs/                     documentation
   general.md                the scripts/general/ tools (power spectra, mode extraction, TOML runs)
   devel.md                  the scratch scripts in devel/
 ```
-
-## Documentation
-
-| file | contents |
-|---|---|
-| [docs/install.md](docs/install.md) | installation, FFTW and shtns, optional extras, importing from the package |
-| [docs/data.md](docs/data.md) | paths and `config.py`, flow-map datasets (`map_ID`), building them, external inputs, array shapes and units |
-| [docs/general.md](docs/general.md) | the `scripts/general/` tools: power spectra, single- and multi-mode extraction (TOML), sphere plots |
-| [docs/paper_figures.md](docs/paper_figures.md) | from flow maps to each paper figure, with the line that writes it |
-| [docs/scripts.md](docs/scripts.md) | every script under `scripts/` and what it produces |
-| [docs/devel.md](docs/devel.md) | the scratch scripts in `devel/` |
 
 ## Testing
 
