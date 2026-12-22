@@ -1,6 +1,7 @@
 # %%
 import numpy as np
-from inertial_mode.config import EF_DIR
+from inertial_mode.config import EF_DIR, FIG_DIR, ensure_dir
+ensure_dir(FIG_DIR)
 from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
                                        calculate_frequency,
                                        expand_grid_all_lats, read_flowmaps)
@@ -243,7 +244,7 @@ def plot_sphere_2(uphi, utheta, lat, lon, m, nu, _vm=1, save=False):
     plt.annotate('$u_\\phi$ [m/s]', (0.08,0.57), xytext=(0.07,0.55), textcoords='figure fraction', rotation=90, fontsize=20)
     plt.annotate('$u_\\theta$ [m/s]', (0.08,0.18), xytext=(0.07,0.15), textcoords='figure fraction', rotation=90, fontsize=20)
     if save!=False:
-        plt.savefig(f'/scratch/seismo/mandowara/2025_Berlin/{m}_{nu}.png', dpi=200)
+        plt.savefig(f'{FIG_DIR}/Berlin2025_{m}_{nu}.png', dpi=200)
         plt.close()
 
 def plot_sphere_1(vort, lat, lon, m, nu, lat_val, _vm=1e-8, save=False):
@@ -255,7 +256,7 @@ def plot_sphere_1(vort, lat, lon, m, nu, lat_val, _vm=1e-8, save=False):
     ax.set_title(f'$m={m}$, $\\nu={nu}$ nHz')
     plt.colorbar(im, ax=ax, orientation='vertical', label=r'$\\zeta_r$ [s$^{-1}$]')
     if save!=False:
-        plt.savefig(f'/scratch/seismo/mandowara/2025_Berlin/{m}_{nu}.png', dpi=200)
+        plt.savefig(f'{FIG_DIR}/Berlin2025_{m}_{nu}.png', dpi=200)
 
 # %%
 # RS, RS_err = [], []
@@ -290,9 +291,9 @@ for k,_vm,j in zip([1,3,6,11], [8,4,1.5,2], range(4)):
 # %%
 ffiles = f'{EF_DIR}/k_13.npz'
 data = np.load(ffiles)
-l = data['lq_ut'][::2]
-mask = data['mask_ut'][::2]
-f = data['fq_ut'][::2]
+l = data['l_arr'][::2]
+mask = data['mask'][::2]
+f = data['fl_ut'][::2]
 
 plt.figure(figsize=(5,3))
 plt.plot(l, abs(f)**2, '.-', markersize=12)
@@ -305,16 +306,17 @@ plt.xlabel('Spherical harmonic degree, $l$')
 plt.ylabel('Power')
 plt.title('$u_\\theta$ Legendre coefficients, $m={}$'.format(data['m']), pad=20)
 plt.tight_layout()
-plt.savefig(f'/scratch/seismo/mandowara/2025_Berlin/legendre_ut_m_{data["m"]}.png', dpi=300)
+plt.savefig(f'{FIG_DIR}/Berlin2025_legendre_ut_m_{data["m"]}.png', dpi=300)
 
 # %%
+plt.figure(figsize=(5,3))
 plt.plot(data['lat'], data['up_sm'].imag[-1], label='Imaginary part')
-plt.fill_between(data['lat'], data['up_sm'].imag[-1]-data['up_err_i'][-1], data['up_sm'].imag[-1]+data['up_err_i'][-1], alpha=0.3)
+plt.fill_between(data['lat'], data['up_sm'].imag[-1]-data['up_err_i'], data['up_sm'].imag[-1]+data['up_err_i'], alpha=0.3)
 plt.plot(data['lat'], data['up_sm'].real[-1], label='Real part')
-plt.fill_between(data['lat'], data['up_sm'].real[-1]-data['up_err_r'][-1], data['up_sm'].real[-1]+data['up_err_r'][-1], alpha=0.3)
+plt.fill_between(data['lat'], data['up_sm'].real[-1]-data['up_err_r'], data['up_sm'].real[-1]+data['up_err_r'], alpha=0.3)
 plt.xlabel('Latitude [$^\\circ$]')
 plt.ylabel('$u_\\phi$ [m/s]')
 plt.title('$u_\\phi$ at $m={}$'.format(data['m']), pad=20)
 plt.legend()
 plt.tight_layout()
-plt.savefig(f'/scratch/seismo/mandowara/2025_Berlin/uphi_m_{data["m"]}.png', dpi=300)
+plt.savefig(f'{FIG_DIR}/Berlin2025_uphi_m_{data["m"]}.png', dpi=300)
