@@ -44,7 +44,31 @@ away.
   across m.
 
 `SYM_CONVENTION` groups the figures by mode symmetry (default) or by field
-parity; the docstring explains the difference. Output → `FIG_DIR/power_spectra`.
+parity; the docstring explains the difference. Output → `FIG_DIR/power_spectra`;
+filenames carry the dataset, radius and `ac_type`.
+
+`SAVE_SPECTRA = True` also saves the full power spectra of **every depth** of the
+dataset (the figures still use `DEPTH_IDX`), for u_φ, u_θ, ζ_r and δ_h and each
+field parity in `SAVE_PARITIES` (`plus`, `minus`, `none`), over the whole time
+series: power only, float32, one `.npy` per array, so they can be read lazily
+with `np.load(..., mmap_mode='r')`:
+
+```
+SPECTRA_DIR/<dataset>_<ac_type>/r<r>/
+  <q>_<parity>.npy       (nfreq, nlat, nm), frequency increasing, m = 0 … nlon/2
+  <q>_<parity>_bin.npy   the same averaged over about SAVE_BIN_NHZ (8 nHz), one bin starting at 0 nHz
+  meta.npz               freq, freq_bin, binned_nbins, lat, m, coverage, r, depth_index,
+                         dataset, ac_type, lmmax, t_range, nt, dt, u_factor, units, git_commit
+```
+
+`<q>` is `up`, `ut`, `vort` or `div`. The parity is that of the field, not of the
+mode: a mode of symmetry S = + is in `up_minus`, `ut_plus`, `vort_plus`,
+`div_minus`, and S = − in the opposite ones. The bins are those of the binned
+spectra in the `multi_mode_extraction.py` `.npz` files (`binning.bin_spectrum`)
+when those use the whole series; a shorter `[time]` span has a coarser frequency
+grid and different bins.
+Size for one depth of `hmi_rda_05_new_300` with all three parities: about 3.7 GB
+raw and 0.9 GB binned.
 
 ---
 
@@ -305,7 +329,7 @@ strings and scalars come back as 0-d arrays, `d['label'].item()`). Its contents:
 | **Time span and spectrum** | |
 | `time_span`, `t`, `t_range` | the span from the TOML, the map times used (decimal years), first and last map |
 | `freq`, `spec_up`, `spec_ut`, `spec_uv`, `spec_ud` | frequencies (nHz) and the 1D power spectra of the span of all four fields (u_φ, u_θ, vorticity, divergence), at the parities of the mode symmetry, averaged over `latitude_band_deg`; `component` is the target. Only the target's fit is stored; the other fits are in the log and the figure |
-| `binned_freq`, `binned_spectrum_2d`, `binned_spectrum_1d`, `binned_nbins` | the target spectrum binned in frequency to about 8 nHz: `binned_nbins` raw bins per bin (4 = 8.4 nHz for 15 years; 1 for spans shorter than about 6 years), frequencies sorted and one bin starting at 0 nHz, incomplete end bins dropped. `binned_freq`: bin centres (nHz, increasing); `binned_spectrum_2d`: (n_bins, nlat), power at this m against latitude (the middle row of `_spectra.png`); `binned_spectrum_1d`: the raw latitude-band average the fit starts from (not the boxcar smoothing of `fit_smooth_nbins`). Missing in older files |
+| `binned_freq`, `binned_spectrum_1d`, `binned_nbins` | the target spectrum binned in frequency to about 8 nHz: `binned_nbins` raw bins per bin (4 = 8.4 nHz for 15 years; 1 for spans shorter than about 6 years), frequencies sorted and one bin starting at 0 nHz, incomplete end bins dropped. `binned_freq`: bin centres (nHz, increasing); `binned_spectrum_1d`: the raw latitude-band average the fit starts from (not the boxcar smoothing of `fit_smooth_nbins`). Missing in older files. The spectra at every latitude and m are saved by `power_spectra.py` (`SAVE_SPECTRA`) over the whole series, with the same bin edges when the time span is the whole series; older files also have `binned_spectrum_2d` (n_bins, nlat), power at this m against latitude |
 | **Fit** (Lorentzian, on the span) | |
 | `nu0`, `gamma`, `A`, `B` | peak frequency, linewidth (FWHM), amplitude, background (names as in `single_mode_extraction.py`) |
 | `sigma_nu0`, `sigma_gamma` | errors from the fit's Hessian (NaN if `fit_smooth_nbins` > 1) |

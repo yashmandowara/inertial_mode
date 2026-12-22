@@ -9,7 +9,7 @@ The latitude binning is hard-wired to groups of 3 grid points, matching the
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator
 
-__all__ = ['bin_1d', 'bin_2d', 'bin_1d_freq', 'interpolate_to_new_grid']
+__all__ = ['bin_1d', 'bin_2d', 'bin_1d_freq', 'bin_spectrum', 'interpolate_to_new_grid']
 
 
 def bin_1d(v1d, lat, lat_val):
@@ -79,6 +79,39 @@ def bin_1d_freq(v, freq, bin_f):
     for i in range(len(freq_bin)):
         v_bin[i] = np.nanmean(v[bin_f*i:bin_f*(i+1)], axis=0)
     return v_bin, freq_bin
+
+
+def bin_spectrum(freq, P, nb):
+    """Mean of P over groups of nb frequency bins (nanmean) -> binned_freq, binned P.
+
+    freq is sorted first (calculate_frequency is in FFT order); one bin starts at
+    0 nHz, so the edges are the same for every spectrum with this bin width and
+    frequency grid; incomplete bins at the two ends of the grid are dropped.
+    Used for the binned spectra of multi_mode_extraction.py and power_spectra.py,
+    so their bins line up.
+
+    Parameters
+    ----------
+    freq : 1D numpy.array
+        frequencies (any order)
+    P : numpy.array
+        (nfreq, ...), frequency first, in the same order as ``freq``
+    nb : int
+        raw bins per binned bin
+
+    Returns
+    -------
+    binned_freq : 1D numpy.array
+        bin centres, increasing
+    binned_P : numpy.array
+        (n_bins, ...)
+    """
+    order = np.argsort(freq)
+    fs, Ps = freq[order], P[order]
+    start = np.argmin(np.abs(fs)) % nb
+    n = (len(fs) - start) // nb
+    sl = slice(start, start + n * nb)
+    return fs[sl].reshape(n, nb).mean(1), np.nanmean(Ps[sl].reshape(n, nb, *P.shape[1:]), axis=1)
 
 
 def interpolate_to_new_grid(arr, x, y, x_new, y_new):

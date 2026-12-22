@@ -49,32 +49,63 @@ Set SYMS to include 'none' for the unsymmetrised spectra as well.
 Scenarios
 ---------
 `dataset` and `DEPTH_IDX` at the top select which map_ID and which radius of
-that dataset to analyse, and both are stamped into every filename and title via
-RUN_TAG, so successive runs accumulate in OUT_DIR instead of overwriting each
+that dataset to analyse; both, and the amplitude correction `ac_type`, are
+stamped into every filename via RUN_TAG (dataset and radius also into the
+titles), so successive runs accumulate in OUT_DIR instead of overwriting each
 other. A latitude band that the chosen dataset does not reach is skipped with a
 message rather than failing.
 
-Note that `ac_type` is NOT part of RUN_TAG: re-running with a different
-amplitude correction overwrites the previous figures.
+Saved spectra (SAVE_SPECTRA)
+----------------------------
+With SAVE_SPECTRA on, the run also saves the full power spectra, for EVERY depth
+of the dataset (not only DEPTH_IDX), of u_phi ('up'), u_theta ('ut'), radial
+vorticity ('vort') and horizontal divergence ('div'), for each field parity in
+SAVE_PARITIES: 'plus' = the equator-symmetric part of the field, 'minus' = the
+antisymmetric part, 'none' = no symmetrisation (field parity, as
+SYM_CONVENTION = 'field'; a mode of symmetry S = '+' has up minus, ut plus,
+vort plus, div minus, and S = '-' the opposite). Power only (|FFT|^2 x
+u_factor, per nHz, one-sided), float32, over the whole time series, into
+
+  SPECTRA_DIR/<dataset>_<ac_type>/r<r>/
+    <q>_<parity>.npy       (nfreq, nlat, nm)       raw, frequency increasing
+    <q>_<parity>_bin.npy   (nfreq_bin, nlat, nm)   averaged over binned_nbins
+                                                   bins (about SAVE_BIN_NHZ), one
+                                                   bin starting at 0 nHz
+                                                   (binning.bin_spectrum, as the
+                                                   binned spectra of
+                                                   multi_mode_extraction.py)
+    meta.npz               freq, freq_bin, binned_nbins, lat (pole to pole; rows
+                           outside the data are NaN), m (0..nlon/2), coverage
+                           (fraction of maps observed, per latitude), dataset,
+                           r, depth_index, ac_type, lmmax (vort/div), t_range,
+                           nt, dt, u_factor, units, git_commit
+
+Frequencies are in nHz in the Carrington frame (retrograde < 0). The .npy files
+can be read lazily with np.load(..., mmap_mode='r'). An existing folder of the
+same dataset, ac_type and radius is overwritten.
 
 Inputs : flow maps only (`read_flowmaps`), plus GLOBAL_HS_FITS for the optional
          differential-rotation overlay.
-Outputs: all figures go to OUT_DIR = FIG_DIR/power_spectra (created if
+Outputs: SAVE_SPECTRA: SPECTRA_DIR (above).
+         All figures go to OUT_DIR = FIG_DIR/power_spectra (created if
          missing), as .png:
            powspec_latfreq_<RUN_TAG>_m<m>_<sym>[_bin<N>]      (section 1)
            powspec_freqm_<RUN_TAG>_<band>_<sym>[_bin<N>]      (section 2)
 """
+import subprocess
+from pathlib import Path
+
 import numpy as np
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
 from astropy.io import fits
 
-from inertial_mode.config import ensure_dir, FIG_DIR, GLOBAL_HS_FITS
+from inertial_mode.config import ensure_dir, FIG_DIR, GLOBAL_HS_FITS, SPECTRA_DIR
 from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
                                        calculate_frequency,
                                        calculate_vort_and_div_shtns,
                                        expand_grid_all_lats, read_flowmaps)
-from inertial_mode.binning import bin_1d_freq
+from inertial_mode.binning import bin_1d_freq, bin_spectrum
 from inertial_mode.plotting_helpers import (math_ticklabel0,
                                             mathdegree_ticklabel)
 
@@ -131,20 +162,26 @@ save_fig = True
 BIN_FREQ = True             # master switch for the extra binned figures
 BIN_F    = 4                # bins averaged together (4 * 2.08 nHz = 8.3 nHz)
 
+# Save the full spectra of every depth (see "Saved spectra" in the docstring).
+SAVE_SPECTRA = False        # also save the full power spectra of all depths as .npy
+SAVE_PARITIES = ['+', '-', 'none']   # field parities saved: plus, minus, none
+SAVE_BIN_NHZ = 8.           # nHz, width of the saved binned spectra
+
 # Every figure from this script goes here rather than into FIG_DIR itself,
 # which the paper-figure scripts write to. Created if missing.
 OUT_DIR = ensure_dir(f'{FIG_DIR}/power_spectra')
 
 # %%
 # ----------------------------------------------------------------- load data
-up, ut, lat, lon, r_grid, t, dtt = read_flowmaps(dataset)
+up_all, ut_all, lat_raw, lon, r_grid, t, dtt = read_flowmaps(dataset)
 r_sel = float(r_grid[DEPTH_IDX])            # the radius actually analysed
 # Collapse to that one depth. Everything downstream indexes the depth axis with
 # 0, never DEPTH_IDX: after this slice the axis has length 1, so reusing
 # DEPTH_IDX there would break for any depth other than the first or last.
-up, ut = up[:, DEPTH_IDX][:, None], ut[:, DEPTH_IDX][:, None]
-up = expand_grid_all_lats(up, lat)[0]
-ut, lat, colat = expand_grid_all_lats(ut, lat)
+# up_all, ut_all keep every depth for SAVE_SPECTRA and are dropped after it.
+up, ut = up_all[:, DEPTH_IDX][:, None], ut_all[:, DEPTH_IDX][:, None]
+up = expand_grid_all_lats(up, lat_raw)[0]
+ut, lat, colat = expand_grid_all_lats(ut, lat_raw)
 
 nt, nr, nlat, nlon = up.shape
 # shtns needs nlat > 2*lmax for an accurate analysis (nlat > lmax just to run)
@@ -161,7 +198,7 @@ freq_sh = np.fft.fftshift(freq)
 u_factor = 2e-9 * dtt / (nt * nlon * nlon)   # -> power per nHz, one-sided
 
 # Scenario tag: dataset and depth, carried into every filename and title.
-RUN_TAG = f"{dataset}_r{r_sel:.5f}".replace('.', 'p')
+RUN_TAG = f"{dataset}_r{r_sel:.5f}_{ac_type}".replace('.', 'p')
 RUN_TITLE = f'{dataset}, $r/R_\\odot={r_sel:.5f}$'
 print(f'{dataset}: nt={nt} nlat={nlat} nlon={nlon} '
       f'r={r_sel:.5f} (index {DEPTH_IDX} of {len(r_grid)}) '
@@ -200,6 +237,51 @@ UNITS = {'up':   r'm$^2$ s$^{-2}$ nHz$^{-1}$',
          'ut':   r'm$^2$ s$^{-2}$ nHz$^{-1}$',
          'vort': r's$^{-2}$ nHz$^{-1}$',
          'div':  r's$^{-2}$ nHz$^{-1}$'}
+
+# %%
+# ------------------------------------------- saved spectra, every depth
+PARITY_NAME = {'+': 'plus', '-': 'minus', 'none': 'none'}
+SAVE_UNITS = {'up': 'm^2 s^-2 nHz^-1', 'ut': 'm^2 s^-2 nHz^-1',
+              'vort': 's^-2 nHz^-1', 'div': 's^-2 nHz^-1'}
+
+
+def git_commit():
+    try:
+        return subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True,
+                              cwd=Path(__file__).parent, check=True).stdout.strip()
+    except Exception:
+        return 'unknown'
+
+
+if SAVE_SPECTRA:
+    nm_save = nlon // 2 + 1                       # m = 0 .. nlon/2
+    order = np.argsort(freq)                      # frequency increasing
+    nb_save = max(1, int(round(SAVE_BIN_NHZ / abs(freq_sh[1] - freq_sh[0]))))
+    freq_bin = bin_spectrum(freq, np.zeros(len(freq)), nb_save)[0]
+    commit = git_commit()
+    for k, r_k in enumerate(r_grid):
+        u_k = expand_grid_all_lats(up_all[:, k][:, None], lat_raw)[0]
+        t_k = expand_grid_all_lats(ut_all[:, k][:, None], lat_raw)[0]
+        v_k, d_k = calculate_vort_and_div_shtns(u_k, t_k, colat, lon, lmmax_eff, lmmax_eff)
+        cov_k = np.isfinite(u_k).sum(axis=(0, 1, 3)) / (nt * nlon)
+        out = ensure_dir(f'{SPECTRA_DIR}/{dataset}_{ac_type}/r{float(r_k):.5f}')
+        for qname, q in {'up': u_k, 'ut': t_k, 'vort': v_k, 'div': d_k}.items():
+            for par in SAVE_PARITIES:
+                f = calculate_fft_custom_window(q, par, ac_type)
+                p = (np.abs(f[:, 0, :, :nm_save])**2 * u_factor).astype(np.float32)
+                del f
+                np.save(f'{out}/{qname}_{PARITY_NAME[par]}.npy', p[order])
+                np.save(f'{out}/{qname}_{PARITY_NAME[par]}_bin.npy',
+                        bin_spectrum(freq, p, nb_save)[1].astype(np.float32))
+                del p
+        np.savez(f'{out}/meta.npz', freq=freq[order], freq_bin=freq_bin,
+                 binned_nbins=nb_save, lat=lat, m=np.arange(nm_save), coverage=cov_k,
+                 dataset=dataset, r=float(r_k), depth_index=k, ac_type=ac_type,
+                 lmmax=lmmax_eff, t_range=(t[0], t[-1]), nt=nt, dt=dtt, u_factor=u_factor,
+                 units=str(SAVE_UNITS), git_commit=commit)
+        del u_k, t_k, v_k, d_k
+        print(f'  saved spectra: r={float(r_k):.5f} ({k + 1}/{len(r_grid)}) -> {out}')
+del up_all, ut_all
 
 # %%
 # ------------------------------------------- differential rotation (overlay)

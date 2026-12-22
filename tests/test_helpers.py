@@ -1,7 +1,7 @@
 """Plotting/smoothing helpers and the binning module."""
 import numpy as np
 
-from inertial_mode.binning import (bin_1d, bin_1d_freq, bin_2d,
+from inertial_mode.binning import (bin_1d, bin_1d_freq, bin_2d, bin_spectrum,
                                    interpolate_to_new_grid)
 from inertial_mode.plotting_helpers import (gaussian_filter_nan,
                                             MaxTwoDecimalAutoLocator)
@@ -95,6 +95,16 @@ def test_bin_1d_freq_averages_groups_of_bin_f():
     v_bin, freq_bin = bin_1d_freq(v, freq, 2)
     np.testing.assert_allclose(freq_bin, [0.5, 2.5, 4.5])
     np.testing.assert_allclose(v_bin, [[1., 2.], [5., 6.], [9., 10.]])
+
+
+def test_bin_spectrum_sorts_and_starts_a_bin_at_zero():
+    freq = -np.fft.fftfreq(10, d=0.1)            # FFT order, as calculate_frequency
+    P = np.stack([freq, 2 * freq], axis=1)       # (nfreq, 2), P[:, 0] = freq
+    fb, Pb = bin_spectrum(freq, P, 2)
+    assert np.all(np.diff(fb) > 0)
+    assert 0 in np.round(fb - 0.5, 12)           # a bin [0, 1] -> centre 0.5
+    np.testing.assert_allclose(Pb[:, 0], fb)
+    np.testing.assert_allclose(Pb[:, 1], 2 * fb)
 
 
 def test_bin_2d_bins_both_axes():
