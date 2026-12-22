@@ -49,6 +49,7 @@ and which line writes each figure.
 |---|---|
 | [`differential_rotation.py`](../scripts/thesis/differential_rotation.py) | `DR_hmi.v_sht_2drls.pdf`, `Thesis_DR*.png`, `Thesis_SI_regions.png` |
 | [`intro_mode_sphere_maps.py`](../scripts/thesis/intro_mode_sphere_maps.py) | eigenfunction figure for the thesis introduction → `ef_intro.pdf` |
+| [`cover_m1_streamplot.py`](../scripts/thesis/cover_m1_streamplot.py) | thesis cover: horizontal Reynolds stress of the m = 1 mode (`EF_DIR/k_1.npz`, log colour scale) with streamlines on a dark orthographic globe, A4 → `thesis_cover_m1.pdf` |
 
 ## `conference/` — talks, meetings, outreach
 
