@@ -83,8 +83,9 @@ behind the running mean over `SMOOTH_NHZ`, and the band tracked as with
 `NORM_BAND` (`NORM_BAND_REF = None`: each component its own) is drawn in red.
 A branch shows up as peaks that line up from one m to the next. Two figures:
 `_power` divides each m by the smoothed maximum in the band; `_snr` divides by
-a running median over `BG_NHZ` (signal-to-noise) and fills the smoothed S/N
-above a rough noise guide, 1 + `NOISE_SIGMA`/√(bins in the running mean).
+a running median of the smoothed power over `BG_NHZ` (signal-to-noise) and
+fills the smoothed S/N above an empirical noise guide for each m, 1 +
+`NOISE_SIGMA` × the robust spread (1.4826 × MAD) of that m's smoothed S/N.
 `track_band` is a copy of the one in `power_spectrum_freqm.py`: keep the two
 in sync. Output →
 `FIG_DIR/power_spectra/powspec_slices_*_{power,snr}.png`.

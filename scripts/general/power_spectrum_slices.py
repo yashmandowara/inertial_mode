@@ -16,12 +16,16 @@ Two figures per run:
           power_spectrum_freqm.py), so the band peak is one step high; power
           above that is clipped at CLIP_STEPS.
   _snr    the same two curves divided by a background, the running median of
-          the raw power over BG_NHZ: signal-to-noise, 1 = background. Each m is
-          drawn with its baseline (S/N = 1) on the m level and S/N - 1 scaled by
-          SNR_GAIN. The dotted line is the noise guide 1 + NOISE_SIGMA / sqrt(BIN_F)
-          for the smoothed curve (BIN_F bins of a chi^2-like spectrum); smoothed
-          S/N above it is filled. The guide is only rough: the latitude rows are
-          correlated and the gap correction changes the noise statistics.
+          the smoothed power over BG_NHZ (the smoothed power is nearly Gaussian,
+          so its median is close to its mean; the median of the raw, chi^2-like
+          power would sit below the mean and bias S/N up): signal-to-noise,
+          1 = background. Each m is drawn with its baseline (S/N = 1) on the m
+          level and S/N - 1 scaled by SNR_GAIN. The dotted line is an empirical
+          noise guide for each m, 1 + NOISE_SIGMA * sigma_m, with sigma_m the
+          robust spread (1.4826 x MAD) of that m's smoothed S/N over FREQ_LIM;
+          smoothed S/N above it is filled. Empirical, because neighbouring
+          frequency bins are correlated (gap correction, window), so the
+          1/sqrt(BIN_F) of independent bins underestimates the scatter.
 
 The tracked band (red: centre, dashed: +-NORM_BAND_HW) is computed as in
 `power_spectrum_freqm.py` (keep `track_band` in sync with it): centred on
@@ -71,7 +75,7 @@ MIN_COVERAGE = 0.15         # drop latitudes sampled less than this fraction of 
 M_LIM    = (1, 36)          # one slice per m (capped at the grid's Nyquist m)
 FREQ_LIM = (-400, 600)      # nHz, plotted window
 SMOOTH_NHZ = 32             # nHz, running mean of the dark curve
-BG_NHZ   = 200              # nHz, running median of the raw power = background (_snr)
+BG_NHZ   = 200              # nHz, running median of the smoothed power = background (_snr)
 
 NORM_BAND_HW = 50.          # nHz, half-width of the tracked band
 NORM_BAND_C0 = 0.           # nHz, band centre at the first m of M_LIM
@@ -81,7 +85,7 @@ NORM_BAND_SEARCH = 15.      # nHz, search half-width around the expected centre
 
 CLIP_STEPS = 1.5            # _power: curves clipped at this many steps above their m level
 SNR_GAIN = 0.5              # _snr: steps per unit of S/N - 1 (S/N = 3 reaches the next m)
-NOISE_SIGMA = 3.            # _snr: noise guide at 1 + NOISE_SIGMA / sqrt(BIN_F)
+NOISE_SIGMA = 3.            # _snr: noise guide at 1 + NOISE_SIGMA * (robust spread of S/N), per m
 save_fig = True
 
 OUT_DIR = ensure_dir(f'{FIG_DIR}/power_spectra')
@@ -138,17 +142,24 @@ fw = (freq_sh >= FREQ_LIM[0]) & (freq_sh <= FREQ_LIM[1])
 f_ax = freq_sh[fw]
 BIN_F = max(1, round(SMOOTH_NHZ / dnu))
 BG_BINS = max(3, round(BG_NHZ / dnu)) | 1     # odd
-noise_guide = 1 + NOISE_SIGMA / np.sqrt(BIN_F)
 print(f'running mean x{BIN_F} = {BIN_F * dnu:.1f} nHz, background median over '
-      f'{BG_BINS} bins = {BG_BINS * dnu:.0f} nHz, noise guide S/N = {noise_guide:.2f}')
+      f'{BG_BINS} bins = {BG_BINS * dnu:.0f} nHz')
 
 # full frequency axis first, so FREQ_LIM has no edge effects
 raw = {q: band_power[q][:, m_sel] for q in QUANTITIES}
 smooth = {q: uniform_filter1d(raw[q], BIN_F, axis=0, mode='nearest') for q in QUANTITIES}
-bg = {q: median_filter(raw[q], size=(BG_BINS, 1), mode='nearest') for q in QUANTITIES}
+bg = {q: median_filter(smooth[q], size=(BG_BINS, 1), mode='nearest') for q in QUANTITIES}
 raw = {q: v[fw] for q, v in raw.items()}
 smooth = {q: v[fw] for q, v in smooth.items()}
 bg = {q: v[fw] for q, v in bg.items()}
+
+# empirical noise guide per (quantity, m): 1 + NOISE_SIGMA x robust spread of the smoothed S/N
+noise_guide = {}
+for q in QUANTITIES:
+    snr = smooth[q] / bg[q]
+    mad = np.nanmedian(np.abs(snr - np.nanmedian(snr, axis=0)), axis=0)
+    noise_guide[q] = 1 + NOISE_SIGMA * 1.4826 * mad
+    print(f'  {q}: noise guide S/N {noise_guide[q].min():.2f} to {noise_guide[q].max():.2f}')
 
 
 def track_band(p, f, m):
@@ -195,7 +206,7 @@ def waterfall(kind):
             a.plot(f_ax, j + y_raw[:, j], color='0.75', lw=0.4, zorder=1)
             a.plot(f_ax, j + y_sm[:, j], color='k', lw=0.9, zorder=3)
             if kind == 'snr':
-                g = (noise_guide - 1) * SNR_GAIN
+                g = (noise_guide[qname][j] - 1) * SNR_GAIN
                 a.axhline(j, color='0.6', lw=0.4, zorder=0)
                 a.plot(FREQ_LIM, [j + g] * 2, color='tab:blue', ls=':', lw=0.7, zorder=2)
                 a.fill_between(f_ax, j + g, j + y_sm[:, j], where=y_sm[:, j] > g,
@@ -219,8 +230,9 @@ def waterfall(kind):
     ref = 'each component' if NORM_BAND_REF is None else f'${LABELS[NORM_BAND_REF]}$'
     what = (f'grey: raw, black: running mean {BIN_F * dnu:.0f} nHz; each $m$ divided by the '
             f'smoothed maximum in the band' if kind == 'power' else
-            f'S/N = power / running median over {BG_BINS * dnu:.0f} nHz (baseline at $m$, '
-            f'{SNR_GAIN:g} step per unit); dotted: 1 + {NOISE_SIGMA:g}/$\\sqrt{{{BIN_F}}}$')
+            f'S/N = power / running median of smoothed power over {BG_BINS * dnu:.0f} nHz '
+            f'(baseline at $m$, {SNR_GAIN:g} step per unit); dotted: 1 + {NOISE_SIGMA:g}'
+            f'$\\sigma_m$ (robust spread of smoothed S/N)')
     fig.suptitle(f'{DATASET}, $r/R_\\odot={r_sel:.5f}$, {t[0]:.2f}$-${t[-1]:.2f}, latitude '
                  f'${lat_in.min():.1f}\\degree$ to ${lat_in.max():.1f}\\degree${sym_title}\n'
                  f'{what}; red: band tracked on {ref} ($\\pm${NORM_BAND_HW:g} nHz)',
