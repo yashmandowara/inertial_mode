@@ -57,7 +57,7 @@ and which line writes each figure.
 |---|---|
 | [`Plots_Berlin2025.py`](../scripts/conference/Plots_Berlin2025.py) | conference-talk figures. **The only script with a hard-coded output path** (`/scratch/seismo/mandowara/2025_Berlin`), on purpose: a one-off. |
 | [`Fachbeirat_2026.py`](../scripts/conference/Fachbeirat_2026.py) | figures for the 2026 Fachbeirat meeting → `FB2026_*.png` |
-| [`Plot_night-of-science_streamplots.py`](../scripts/conference/Plot_night-of-science_streamplots.py) | outreach figures (orthographic streamplots) |
+| [`Plot_night-of-science_streamplots.py`](../scripts/conference/Plot_night-of-science_streamplots.py) | outreach figure: vorticity and streamlines of one mode on an orthographic sphere, from `EF_DIR/k_<k>.npz` (vorticity computed when the file has none) → `night_of_science_k<k>_m<m>.pdf` |
 
 ## `general/` — general tools
 

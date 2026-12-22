@@ -1,58 +1,89 @@
+# %%
+"""
+Outreach figure (Night of Science): one inertial mode on an orthographic sphere,
+radial vorticity as the colour background and the horizontal flow as streamlines.
+
+Inputs
+    EF_DIR/k_<k>.npz   smoothed paper eigenfunctions (paper/modes_smoothing_and_errors.py).
+                       Keys used: m, lat, lon, up_sm, ut_sm, up_sm2d, ut_sm2d, and
+                       uv_ef (vorticity) if present. The paper files have no vorticity,
+                       so it is then computed from up_sm2d, ut_sm2d with
+                       calculate_vort_and_div_shtns (lmax = LMAX) and projected back
+                       onto the mode's m. Nothing is written back to the .npz.
+Output
+    FIG_DIR/night_of_science_k<k>_m<m>.pdf   (overwritten on each run)
+
+Settings
+    KS          which k_<k>.npz files to plot
+    LAT_STREAM  per k: (lat_min, lat_max) in degrees of the streamline band; set by hand
+    LMAX        maximum degree of the SHT used for the vorticity
+    VIEW        (central_longitude, central_latitude) of the orthographic projection
+"""
 import cartopy.crs as ccrs
 import matplotlib.ticker as mticker
-from scipy.interpolate import griddata
-import glob
 import numpy as np
 import matplotlib.pyplot as plt
-from inertial_mode.pipeline_v2 import get_eigenfunction_2d
-from inertial_mode.config import DIR_2025_05, DIR_2025_06
+from scipy.interpolate import CubicSpline
+from inertial_mode.pipeline_v2 import calculate_vort_and_div_shtns, get_eigenfunction_2d
+from inertial_mode.config import EF_DIR, FIG_DIR, ensure_dir
+ensure_dir(FIG_DIR)
 
-# m = 5
-# #data3 = np.load(f'{DIR_2025_05}/hmi_rda_05_new_300_3_lt+_-265.0.npz')
-# # data3 = np.load(f'{DIR_2025_05}/hmi_rda_05_new_300_8_lt+_-113.0.npz')
-# data3 = np.load(f'{DIR_2025_05}/hmi_rda_05_new_300_5_lt+_-172.0.npz')
+# %% settings
+KS = [11]                       # k_11.npz: m = 8, nu0 = -113 nHz
+LAT_STREAM = {11: (-45, 45)}    # streamline latitude band for each k [deg]
+LMAX = 30
+VIEW = (180, 10)
+N_LON, N_LAT = 400, 200         # fine plotting grid
 
-proj_strp = ccrs.Orthographic(central_longitude=180,central_latitude=45)
-files = glob.glob(f'{DIR_2025_05}/hmi_rda_05_new_300_*hp-*.npz')
+# %%
+proj = ccrs.Orthographic(central_longitude=VIEW[0], central_latitude=VIEW[1])
 
+for k in KS:
+    data = np.load(f'{EF_DIR}/k_{k}.npz')
+    m = int(data['m'])
+    lat, lon = data['lat'], data['lon']
+    up_1d, ut_1d = data['up_sm'][-1], data['ut_sm'][-1]   # complex, ut southward
 
-for j,f in enumerate(files):
-    data3 = np.load(f)
-    m = int(f.split('_')[-3])
+    if 'uv_ef' in data.files:
+        uv_1d = np.atleast_2d(data['uv_ef'])[-1]
+    else:
+        # vorticity of the smoothed velocities, projected back onto the single m
+        uv_2d = calculate_vort_and_div_shtns(data['up_sm2d'][None], data['ut_sm2d'][None],
+                                             90. - lat, lon, LMAX, LMAX)[0][0][-1]
+        uv_1d = 2 * np.mean(uv_2d * np.exp(-1j * m * np.deg2rad(lon)), axis=-1)
 
-    up_ef = data3['up_ef']
-    ut_ef = data3['ut_ef']
-    uv_ef = data3['uv_ef']
-    lat = data3['lat']
-    nu0 = data3['nu0']
-    # lat60 = abs(lat)>=(abs(data3['crit_lat'])-10)#np.max([abs(data3['crit_lat']), 30])
-    lat60 = lat>=(abs(data3['crit_lat'])-10)
+    # fine grid: cubic spline in latitude (poles dropped, vorticity is singular there),
+    # exact e^{i m lon} expansion in longitude
+    ok = abs(lat) < 90
+    order = np.argsort(lat[ok])
+    lat_fine = np.linspace(lat[ok].min(), lat[ok].max(), N_LAT)
+    lon_fine = np.linspace(0, 360, N_LON)
+    fine = {name: get_eigenfunction_2d(CubicSpline(lat[ok][order], f[ok][order])(lat_fine), m, lon_fine)
+            for name, f in (('up', up_1d), ('ut', ut_1d), ('uv', uv_1d))}
 
-    lon_finer = np.linspace(0, 360, 400)  # 400 points in longitude
-    lat_finer = np.linspace(lat.min(), lat.max(), 200)  # 200 points in latitude
-    lon_grid, lat_grid = np.meshgrid(lon_finer, lat)
-    original_points = np.column_stack((lon_grid.ravel(), lat_grid.ravel()))
-    lon_finer_grid, lat_finer_grid = np.meshgrid(lon_finer, lat_finer)
-    finer_points = np.column_stack((lon_finer_grid.ravel(), lat_finer_grid.ravel()))
-    up_ef2d = get_eigenfunction_2d(up_ef,m,lon_finer)[-1]
-    ut_ef2d = get_eigenfunction_2d(ut_ef,m,lon_finer)[-1]
-    uv_ef2d = get_eigenfunction_2d(uv_ef,m,lon_finer)[-1]
-    values = uv_ef2d.ravel()  # Flatten the uv_ef2d array
-    interpolated_values = griddata(original_points, values, finer_points, method='cubic')
-    interpolated_uv_ef2d = interpolated_values.reshape(lon_finer_grid.shape)
+    lat_lo, lat_hi = LAT_STREAM[k]
+    band = (lat_fine >= lat_lo) & (lat_fine <= lat_hi)
+    vmax = np.nanmax(abs(fine['uv']))
 
-    fig = plt.figure(figsize=(5,5))
-    axn = fig.add_subplot(111, projection=proj_strp)
-    u_tot = np.sqrt(abs(up_ef2d)**2 + abs(ut_ef2d)**2)
-    imn = axn.pcolormesh(lon_finer, lat_finer, interpolated_uv_ef2d, transform=ccrs.PlateCarree(), cmap='bwr')#, vmin=-5e-8, vmax=5e8)#, alpha=0.5)
-    # plt.colorbar(imn, label='$\\zeta_r$ [1/s]')
-    axn.streamplot(lon_finer, lat[lat60], up_ef2d[lat60], -ut_ef2d[lat60], transform=ccrs.PlateCarree(), density=1.5, color='k', zorder=2, arrowstyle='->', arrowsize=1.5)
+    fig = plt.figure(figsize=(5, 5))
+    ax = fig.add_subplot(111, projection=proj)
+    ax.pcolormesh(lon_fine, lat_fine, fine['uv'], transform=ccrs.PlateCarree(), cmap='bwr',
+                  vmin=-vmax, vmax=vmax, rasterized=True)
+    ax.streamplot(lon_fine, lat_fine[band], fine['up'][band], -fine['ut'][band],   # -ut: northward
+                  transform=ccrs.PlateCarree(), density=1.5, color='k', zorder=2,
+                  arrowstyle='->', arrowsize=1.5)
 
-    gl  = axn.gridlines(crs=ccrs.PlateCarree(),draw_labels=False,linewidth=0.4,color='k',linestyle='-')
-    gl.xlocator = mticker.FixedLocator(np.linspace(-180,180,7))
-    gl.ylocator = mticker.FixedLocator(np.linspace( -90, 90,7))
+    # parallels from the gridliner; meridians drawn by hand, because cartopy stops them
+    # at the outermost parallel in view instead of running them to the poles
+    gl = ax.gridlines(crs=ccrs.PlateCarree(), draw_labels=False, linewidth=0.4, color='k', linestyle='-')
+    gl.xlines = False
+    gl.ylocator = mticker.FixedLocator(np.linspace(-90, 90, 7))
+    for lon0 in np.linspace(-180, 180, 7)[:-1]:
+        ax.plot(np.full(181, lon0), np.linspace(-90, 90, 181), transform=ccrs.Geodetic(),
+                lw=0.4, color='k')
 
-    # plt.title(f'$m={m},\\nu={np.round(nu0,1)}$ nHz', pad=8)
     plt.tight_layout()
-    plt.savefig(f'{DIR_2025_06}/Yash_m{m}_hl.png', dpi=300)
+    out = f'{FIG_DIR}/night_of_science_k{k}_m{m}.pdf'
+    plt.savefig(out, bbox_inches='tight')
     plt.close()
+    print(out)
