@@ -1,11 +1,17 @@
-"""Machine-specific data locations used across inertial_mode.
+"""The author's data locations (Yash Mandowara, MPS), kept as a reference.
 
-Nothing in this repository ships with data. Every path below points at
-institute storage. To run on a different machine, either edit ``DATA_ROOT``
-and ``OUTPUT_ROOT`` here, or set the environment variables::
+This is not the config the package reads: scripts import
+``inertial_mode.config``, which is not versioned. To run on the author's
+machine, copy this file over it::
 
-    export INERTIAL_MODE_DATA=/path/to/your/inputs
-    export INERTIAL_MODE_OUT=/path/to/your/outputs
+    cp src/inertial_mode/config_yash.py src/inertial_mode/config.py
+
+On any other machine, start from ``config_example.py`` instead.
+
+The paths below are the original folders on the MPS institute storage
+(``/scratch/seismo``, ``/data/seismo``) where every dataset, auxiliary file
+and output of the paper was produced. If you have access to that storage, look
+here to find and retrieve a file directly.
 
 Paths are plain strings (not ``pathlib.Path``) because the pipeline builds
 filenames by concatenation. Use :func:`ensure_dir` before writing to a

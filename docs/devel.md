@@ -4,7 +4,7 @@
 tracked scripts are listed below. Nothing here is part of the paper workflow
 ([paper_figures.md](paper_figures.md)), and there are no guarantees: several
 scripts write to **hard-coded paths** under `/scratch/seismo/mandowara/`
-instead of using [`config.py`](../src/inertial_mode/config.py), and one is
+instead of using [`config.py`](data.md#paths), and one is
 abandoned. Files starting with `_` are scratch and are deliberately not
 versioned (see `.gitignore`).
 

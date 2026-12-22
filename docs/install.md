@@ -35,9 +35,19 @@ Optional extras:
 pip install -e '.[test,flowmaps]'
 ```
 
+## Set your paths
+
+Before running the tests or any script, create `src/inertial_mode/config.py`
+from the template and change the locations in it to your own (see
+[data.md → Paths](data.md#paths)):
+
+```bash
+cp src/inertial_mode/config_example.py src/inertial_mode/config.py
+```
+
 ## Check the install
 
-The tests need no data:
+The tests need no data, but they do need `config.py`:
 
 ```bash
 pip install -e '.[test]'
@@ -60,7 +70,7 @@ lives in exactly one submodule's `__all__`;
 
 | submodule | contents |
 |---|---|
-| [`config`](../src/inertial_mode/config.py) | all data and output locations (the only place with paths) |
+| `config` | all data and output locations (the only place with paths); your copy of [`config_example.py`](../src/inertial_mode/config_example.py), not versioned |
 | [`pipeline_v2`](../src/inertial_mode/pipeline_v2.py) | flow maps, FFTs, symmetry, SVD extraction, mode fitting |
 | [`legendre_projection`](../src/inertial_mode/legendre_projection.py) | Legendre projection, smoothing and error bars of eigenfunctions |
 | [`binning`](../src/inertial_mode/binning.py) | latitude/frequency binning and regridding |

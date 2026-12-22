@@ -35,5 +35,12 @@ scripts/general/eigenfunction_for_others.py
 scripts/others/torsional_oscillations.py
 scripts/others/torsional_oscillations_streamlined_GH.py
 
+# Machine-specific paths: each user copies config_example.py (or
+# config_yash.py) to config.py and edits it.
+src/inertial_mode/config.py
+
 # Local Claude Code instructions, not versioned.
 CLAUDE.md
+
+# Personal to-do list, kept on disk but not versioned.
+docs/todo.md

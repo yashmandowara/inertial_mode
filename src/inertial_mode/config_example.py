@@ -1,14 +1,15 @@
-"""Minimal template for ``config.py`` on a new machine.
+"""Template for ``config.py``, the file that holds every path.
 
-To use it, copy it over ``config.py`` and set the two roots below (or export
-``INERTIAL_MODE_DATA`` and ``INERTIAL_MODE_OUT``)::
+``config.py`` is not versioned. Before running any script, copy this template
+over it and **change the locations below to the folders on your machine**::
 
     cp src/inertial_mode/config_example.py src/inertial_mode/config.py
 
 Every name in ``config.py`` is defined here too, because scripts import them.
 Inputs live under DATA_ROOT and outputs under OUTPUT_ROOT. Only set the inputs
 you have. A path that does not exist only fails in the scripts that read it.
-See ``docs/data.md`` for what each input is.
+See ``docs/data.md`` for what each input is, and ``config_yash.py`` for the
+author's original locations.
 """
 
 import os

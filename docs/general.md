@@ -3,7 +3,7 @@
 The place to start if you want a mode that is not in the paper. These scripts
 read the flow maps through `read_flowmaps(map_ID)` (datasets in
 [data.md](data.md)) and take their paths from
-[`config.py`](../src/inertial_mode/config.py). Each script's docstring is the
+[`config.py`](data.md#paths). Each script's docstring is the
 full reference for its settings; this page shows how the scripts fit together.
 
 | Script | What it does |

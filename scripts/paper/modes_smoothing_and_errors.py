@@ -30,6 +30,8 @@ print(ffiles[0], '\n', np.load(ffiles[0]).files)
 
 # %%
 ## for table: {t:mode params}
+## Prints one LaTeX row per mode: these rows are the table of mode parameters
+## in the paper (doi:10.1051/0004-6361/202661921). Nothing is saved to a file.
 for j in range(len(ffiles)):
     f = ffiles[j]
     data = np.load(f)

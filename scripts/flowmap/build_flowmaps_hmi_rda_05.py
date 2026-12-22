@@ -18,7 +18,7 @@
 # `read_flowmaps` reads only the bold files and `metadata.npz`;
 # `scripts/others/synthetic_check_direct_reynolds_stress.py` also reads the Stonyhurst
 # `BBux/BBuy_stony_intp.fits` and `loncm` from `metadata.npz`. Paths come from
-# `inertial_mode.config` (set `INERTIAL_MODE_DATA` first); see docs/data.md.
+# `inertial_mode.config` (edit DATA_ROOT in config.py first); see docs/data.md.
 
 # %% [markdown]
 # ## Flow-map build stage 1 — download from JSOC
@@ -39,7 +39,7 @@ from astropy.table import Table
 from inertial_mode.config import RAW_FOLDER_fd05, ensure_dir
 
 ensure_dir(RAW_FOLDER_fd05)   # creates raw/ (and MAIN_FOLDER_fd05) on a fresh machine
-print(f'Writing to {os.path.dirname(RAW_FOLDER_fd05)} (set INERTIAL_MODE_DATA to change)')
+print(f'Writing to {os.path.dirname(RAW_FOLDER_fd05)} (change DATA_ROOT in config.py)')
 
 ### Time grid
 query_time = drms.Client(server='JSOC').query('hmi.rdubinserD_fd05[][][][0][0][0]', key='CarrRot, CMLon, MidTime')

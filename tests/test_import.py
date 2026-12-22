@@ -3,6 +3,7 @@
 These run without any data. If they pass, your environment is set up correctly.
 """
 import importlib
+import importlib.util
 import subprocess
 import sys
 import types
@@ -11,6 +12,17 @@ import pytest
 
 SUBMODULES = ['config', 'pipeline_v2', 'post_processing', 'plotting_helpers',
               'legendre_projection', 'binning']
+
+
+
+def test_config_exists():
+    """config.py is not versioned: each user creates it from config_example.py.
+
+    Without it the other submodules fail to import too.
+    """
+    assert importlib.util.find_spec('inertial_mode.config') is not None, (
+        'src/inertial_mode/config.py is missing: copy config_example.py to '
+        'config.py and edit the paths (see README, Quickstart step 0)')
 
 
 def _load(name):

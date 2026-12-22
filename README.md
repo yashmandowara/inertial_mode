@@ -14,7 +14,7 @@ stress, with error bars.
 - [Quickstart: running it from scratch](#quickstart-running-it-from-scratch)
 - [Reproducing the paper](#reproducing-the-paper)
 - [Repository layout](#repository-layout)
-- [Installation and dependencies](#installation-and-dependencies)
+- [Documentation](#documentation)
 - [Testing](#testing)
 - [Using the package in your own code](#using-the-package-in-your-own-code)
 - [Related publications](#related-publications)
@@ -116,22 +116,54 @@ flowchart LR
 </table>
 
 All locations (`MAIN_FOLDER_fd05`, `SFF_DIR`, `EF_DIR`, `FIG_DIR`, …) are
-defined in one place, [`config.py`](src/inertial_mode/config.py), and follow two environment variables.
+defined in one place, `src/inertial_mode/config.py`, which **you create and
+edit** before running anything ([step 0](#0-install-and-set-your-paths)).
 This README covers only what you need to get the chain running;
- the linked docs have the details.
+the linked docs have the details.
 
 ## Quickstart: running it from scratch
 
 ### 0. Install and set your paths
 
+**Dependencies:**
+
+- **Python** ≥ 3.11 ([`pyproject.toml`](pyproject.toml)); the paper used 3.13
+- **numpy, scipy, astropy, matplotlib** and the rest of [`requirements.txt`](requirements.txt)
+- **[shtns](https://bitbucket.org/nschaeff/shtns)** for spherical harmonic transforms.
+It is compiled during `pip install` and needs **FFTW 3** and a C compiler.
+The paper environment built shtns 3.7.3 against the system FFTW 3.3.9
+with gcc 7.5 on SLES 15 SP4.
+- **[drms](https://docs.sunpy.org/projects/drms/)** to download HMI data from JSOC (flow-map building only):
+`pip install -e '.[flowmaps]'`
+
+**Install:**
+
 ```bash
-pip install -e .                                   # see Installation for details
-export INERTIAL_MODE_DATA=/path/to/flowmaps        # where flow maps are read from
-export INERTIAL_MODE_OUT=/path/to/outputs          # where eigenfunctions and figures go
+conda create -n inertial_mode python=3.13
+conda activate inertial_mode
+pip install -r requirements.txt   # exact pins used for the published results
+pip install -e .
 ```
 
-Both default to the author's directories on `/scratch/seismo`. If your machine
-mounts that disk, the flow maps already exist and you can skip step 1. See
+For ordinary development, `pip install -e .` alone is enough: it uses the lower
+bounds in `pyproject.toml`. Full details, including the FFTW setup, are in
+[docs/install.md](docs/install.md).
+
+**Set your paths.** `config.py` is not part of the repository: create it from
+the template,
+
+```bash
+cp src/inertial_mode/config_example.py src/inertial_mode/config.py
+```
+
+and **edit `src/inertial_mode/config.py`**: change `DATA_ROOT` (where flow maps
+and other inputs are read from), `OUTPUT_ROOT` (where eigenfunctions and figures
+go), and any other location in it that differs on your machine. Every script
+reads its paths from this file, so do this before running anything.
+[`config_yash.py`](src/inertial_mode/config_yash.py) holds the author's
+original locations on the MPS storage, for reference. If your machine mounts
+`/scratch/seismo`, copy `config_yash.py` to `config.py` instead: the flow maps
+already exist there and you can skip step 1. See
 [docs/data.md → Paths](docs/data.md#paths).
 
 ### 1. Build the flow maps
@@ -232,7 +264,8 @@ figure is listed in [docs/paper_figures.md](docs/paper_figures.md#figure-index).
 
 ```
 src/inertial_mode/        the installable package
-  config.py                 all data and output locations (the only place with paths)
+  config_example.py         template for config.py (copy it, then edit the paths)
+  config_yash.py            the author's original paths, for reference
   pipeline_v2.py            flow maps, FFTs, symmetry, SVD extraction, mode fitting
   legendre_projection.py    Legendre projection, smoothing and error bars of eigenfunctions
   binning.py                latitude/frequency binning and regridding
@@ -254,30 +287,18 @@ docs/                     documentation
   scripts.md                every script and what it produces
   general.md                the scripts/general/ tools (power spectra, mode extraction, TOML runs)
   devel.md                  the scratch scripts in devel/
-  todo.md                   open items
 ```
 
-## Installation and dependencies
+## Documentation
 
-- **Python** ≥ 3.11 ([`pyproject.toml`](pyproject.toml)); the paper used 3.13
-- **numpy, scipy, astropy, matplotlib** and the rest of [`requirements.txt`](requirements.txt)
-- **[shtns](https://bitbucket.org/nschaeff/shtns)** for spherical harmonic transforms.
-It is compiled during `pip install` and needs **FFTW 3** and a C compiler.
-The paper environment built shtns 3.7.3 against the system FFTW 3.3.9
-with gcc 7.5 on SLES 15 SP4.
-- **[drms](https://docs.sunpy.org/projects/drms/)** to download HMI data from JSOC (flow-map building only):
-`pip install -e '.[flowmaps]'`
-
-```bash
-conda create -n inertial_mode python=3.13
-conda activate inertial_mode
-pip install -r requirements.txt   # exact pins used for the published results
-pip install -e .
-```
-
-For ordinary development, `pip install -e .` alone is enough: it uses the lower
-bounds in `pyproject.toml`. Full details, including the FFTW setup, are in
-[docs/install.md](docs/install.md).
+| file | contents |
+|---|---|
+| [docs/install.md](docs/install.md) | installation, FFTW and shtns, optional extras, importing from the package |
+| [docs/data.md](docs/data.md) | paths and `config.py`, flow-map datasets (`map_ID`), building them, external inputs, array shapes and units |
+| [docs/general.md](docs/general.md) | the `scripts/general/` tools: power spectra, single- and multi-mode extraction (TOML), sphere plots |
+| [docs/paper_figures.md](docs/paper_figures.md) | from flow maps to each paper figure, with the line that writes it |
+| [docs/scripts.md](docs/scripts.md) | every script under `scripts/` and what it produces |
+| [docs/devel.md](docs/devel.md) | the scratch scripts in `devel/` |
 
 ## Testing
 
@@ -307,7 +328,7 @@ More in [docs/install.md → Importing](docs/install.md#importing-from-the-packa
 - Mandowara, Y., Liang, Z.-C., Bogart, R. S., Bekki, Y., Gizon, L.,
   *Surface measurements of horizontal Reynolds stresses associated with solar
   inertial modes*, accepted by Astronomy & Astrophysics (30.11.26),
-  [arXiv:2611.41653](https://arxiv.org/abs/2611.41653).
+  [doi:10.1051/0004-6361/202661921](https://doi.org/10.1051/0004-6361/202661921).
 
 ## Author
 

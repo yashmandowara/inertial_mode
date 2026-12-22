@@ -4,7 +4,7 @@ Every script in [`scripts/`](../scripts), grouped by folder. Run each with
 `python`; cells are marked `# %%`.
 Inputs are flow maps (via `read_flowmaps`, see [data.md](data.md)) or the
 eigenfunctions in `EF_DIR`. Paths come from
-[`config.py`](../src/inertial_mode/config.py) (see
+[`config.py`](data.md#paths) (see
 [data.md → Paths](data.md#paths)), except for the one hard-coded path noted
 under `conference/`.
 

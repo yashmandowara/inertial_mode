@@ -6,25 +6,26 @@ and run the tests, but not the analysis scripts.
 
 ## Paths
 
-Every location is defined in
-[`src/inertial_mode/config.py`](../src/inertial_mode/config.py) and derives
-from two roots. Set them **before running any script** — otherwise scripts read
-from and write to the defaults:
+Every location is defined in `src/inertial_mode/config.py`. That file is
+**not versioned**: create it before running any script, from the template
+[`config_example.py`](../src/inertial_mode/config_example.py),
 
 ```bash
-export INERTIAL_MODE_DATA=/path/to/inputs    # default /scratch/seismo/mandowara
-export INERTIAL_MODE_OUT=/path/to/outputs    # default: same as INERTIAL_MODE_DATA
+cp src/inertial_mode/config_example.py src/inertial_mode/config.py
 ```
 
-The exceptions are most of the
-[external inputs](#external-inputs-owned-by-other-people) at the bottom of this
-page, which are absolute paths.
+and **change the locations in it to the folders on your machine**. In the
+template every input lives under `DATA_ROOT` and every output under
+`OUTPUT_ROOT`, so those two lines are usually all you need to change, plus any
+input you keep elsewhere.
 
-On a new machine, start from
-[`config_example.py`](../src/inertial_mode/config_example.py) instead: a
-simple template with the same names, where every input lives under
-`DATA_ROOT` and every output under `OUTPUT_ROOT`. Copy it over `config.py` and
-set the two roots.
+[`config_yash.py`](../src/inertial_mode/config_yash.py) is the author's own
+config: the original folders on the MPS storage (`/scratch/seismo`,
+`/data/seismo`) where every dataset and output was produced. If you have access
+to that storage, copy it to `config.py` instead, or look in it to retrieve a
+file directly. Most of its
+[external inputs](#external-inputs-owned-by-other-people) are absolute paths
+into other people's areas.
 
 ---
 
@@ -45,9 +46,10 @@ How to read the names:
   Wherever \|u_x\| or \|u_y\| exceeds 300 m/s at a given time, depth, latitude
   and longitude, both components are set to NaN (flow-map build stage 3).
 
-Locations are the defaults from
-[`config.py`](../src/inertial_mode/config.py). All are under `DATA_ROOT`, so
-they move with `INERTIAL_MODE_DATA` (see [Paths](#paths)).
+Locations are those in
+[`config_yash.py`](../src/inertial_mode/config_yash.py). All are under its
+`DATA_ROOT`, so they move with the `DATA_ROOT` you set in `config.py` (see
+[Paths](#paths)).
 
 | `map_ID` | Instrument | Tile | Dimensions `(nt, nr, nlat, nlon)` | Time span | Size | Location | Notes |
 |---|---|---|---|---|---|---|---|
@@ -79,7 +81,7 @@ writes. `read_flowmaps` loads only `BBux/BBuy_carr_intp.fits` and
 
 Before you run it:
 
-- **Set your [paths](#paths).** Output goes to `$INERTIAL_MODE_DATA/HMIRDA05/`
+- **Set your [paths](#paths).** Output goes to `DATA_ROOT/HMIRDA05/`
   (`MAIN_FOLDER_fd05`) and its `raw/` subfolder (`RAW_FOLDER_fd05`). Both are
   created if missing.
 - **The first run may fail with a JSOC server timeout.** Ignore the error and
