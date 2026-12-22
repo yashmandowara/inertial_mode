@@ -28,7 +28,6 @@ __all__ = [
     'PROXAUF_RDA_5DEG_FOLDER', 'PROXAUF_RDA_15DEG_FOLDER',
     'LEKSHMI_RDA_FOLDER', 'GONG_MAPS_FOLDER', 'GONG_LVL2_FOLDER',
     'FIG_DIR', 'SFF_DIR', 'EF_DIR', 'SFF_UNSYM_DIR', 'SPECTRA_DIR',
-    'DIR_2025_05', 'DIR_2025_06',
     'GLOBAL_HS_FITS', 'ACTIVITY_RANGE_JSON', 'DWN_DATA_FOLDER',
     'EIGENMODE_ROOT', 'EIGENMODE_RZ_FINAL', 'TORSIONAL_RZ_ROOT',
     'EXT_DATA_FOLDER',
@@ -70,8 +69,6 @@ SFF_DIR = f'{OUTPUT_ROOT}/2025_07/sff_old'       # raw extracted eigenfunctions,
 EF_DIR = f'{OUTPUT_ROOT}/2025_07/sff_old/ef_pp'  # post-processed eigenfunctions, k_<m>.npz
 SFF_UNSYM_DIR = f'{OUTPUT_ROOT}/2025_07/sff_old_unsym'
 SPECTRA_DIR = f'{OUTPUT_ROOT}/power_spectra_data'  # full power spectra (.npy), power_spectra.py SAVE_SPECTRA
-DIR_2025_06 = f'{OUTPUT_ROOT}/2025_06'
-DIR_2025_05 = f'{OUTPUT_ROOT}/2025_05'
 
 # --- downloaded auxiliary data ------------------------------------------------
 DWN_DATA_FOLDER = f'{DATA_ROOT}/dwn/data'
