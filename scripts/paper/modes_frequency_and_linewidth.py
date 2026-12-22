@@ -80,13 +80,14 @@ for f in ffiles:
     m = data['m']
     nu0 = data['nu0']
     gamma = data['gamma']
-    gamma_err = data['gamma_err']
+    gamma_err = data['gamma_err'] if data['do_fit'] else np.full(2, np.nan)  # no fit (m=1 HL-): no error bar
     nu_err = data['nu_err']
+    vmax = np.nanmax(np.sqrt(data['up_sm2d']**2 + data['ut_sm2d']**2))  # max |v|, as in the table
     if data['modetype'] == 'ER$+$':
         this_eq_m.append(m)
         this_eq_nu.append(nu0)
         this_eq_gamma.append(gamma)
-        this_eq_u.append(np.nanmax(abs(data['ut_sm'])))
+        this_eq_u.append(vmax)
         this_eq_nuerrup.append(nu_err[1])
         this_eq_nuerrlo.append(nu_err[0])
         this_eq_gammaerrup.append(gamma_err[1])
@@ -95,7 +96,7 @@ for f in ffiles:
         this_hlp_m.append(m)
         this_hlp_nu.append(nu0)
         this_hlp_gamma.append(gamma)
-        this_hlp_u.append(np.nanmax(abs(data['up_sm'])))
+        this_hlp_u.append(vmax)
         this_hlp_nuerrup.append(nu_err[1])
         this_hlp_nuerrlo.append(nu_err[0])
         this_hlp_gammaerrup.append(gamma_err[1])
@@ -104,7 +105,7 @@ for f in ffiles:
         this_hlm_m.append(m)
         this_hlm_nu.append(nu0)
         this_hlm_gamma.append(gamma)
-        this_hlm_u.append(np.nanmax(abs(data['up_sm'])))
+        this_hlm_u.append(vmax)
         this_hlm_nuerrup.append(nu_err[1])
         this_hlm_nuerrlo.append(nu_err[0])
         this_hlm_gammaerrup.append(gamma_err[1])
@@ -174,7 +175,8 @@ ax[2].text(0.02, 0.98, '(c)', transform=ax[2].transAxes, fontsize=14, va='top', 
 ax[2].set_xlabel('$m$')
 ax[2].set_ylabel(r'$\max||\mathbf{v}||$ (m/s)')
 ax[2].set_xticks(np.arange(1,14,1))
-ax[2].set_ylim(0,12)
+ax[2].set_ylim(0,14)
+ax[2].set_yticks(np.arange(0, 15, 2))
 
 legends = ['ER symmetric $\\zeta_r$', 'HL symmetric $\\zeta_r$', 'HL antisymmetric $\\zeta_r$']
 handles = [

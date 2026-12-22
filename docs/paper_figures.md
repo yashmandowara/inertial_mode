@@ -147,7 +147,7 @@ and C. All are written to `FIG_DIR`, as `.pdf` plus a `.png` of the same name
 | Figure | Script | Line |
 |---|---|---|
 | `fig1` | [`flowmap_snapshots_and_amp_correction.py`](../scripts/paper/flowmap_snapshots_and_amp_correction.py#L89) | 89 |
-| `fig2` | [`modes_frequency_and_linewidth.py`](../scripts/paper/modes_frequency_and_linewidth.py#L189) | 189 |
+| `fig2` | [`modes_frequency_and_linewidth.py`](../scripts/paper/modes_frequency_and_linewidth.py#L191) | 191 |
 | `fig3`–`fig5` | [`modes_eigenfunction_and_reynolds_stress.py`](../scripts/paper/modes_eigenfunction_and_reynolds_stress.py#L201) | 201 |
 | `fig6` | [`modes_eigenfunction_and_reynolds_stress.py`](../scripts/paper/modes_eigenfunction_and_reynolds_stress.py#L281) | 281 |
 | `fig7` | [`modes_eigenfunction_and_reynolds_stress.py`](../scripts/paper/modes_eigenfunction_and_reynolds_stress.py#L495) | 495 |

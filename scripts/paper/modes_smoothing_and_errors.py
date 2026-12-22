@@ -144,7 +144,7 @@ for j in range(len(ffiles)):
 
     # print(j+1, m, modetype, np.round(nu0,1), np.round(gamma,1), np.round(crit_lat_surf,1), np.round(np.nanmax(abs(v_2d)), 1), np.round(abs(lat[np.unravel_index(np.nanargmax(abs(v_2d)), v_2d.shape)[1]]), 1), np.round(np.max(rsa), 1), np.round(np.max(rsq), 1))
     latex_row = (
-        f"{m} & {modetype} & {latex_value(nu0, errorlo[0], errorup[0])} & {latex_value(gamma, errorlo[1], errorup[1])} & "
+        f"{m} & {modetype} & {latex_value(nu0, errorlo[0], errorup[0])} & {latex_value(gamma, errorlo[1], errorup[1]) if do_fit else f'${gamma:.1f}$'} & "
         f"{crit_lat_surf:.1f}$^\circ$ & {np.nanmax(abs(v_2d)):.1f} & "
         f"{abs(lat[np.nanargmax(abs(rs_1d))]):.1f}$^\circ$ & "
         f"{np.max(rs_1d):.1f} & "
