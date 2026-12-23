@@ -143,12 +143,14 @@ for j in range(len(ffiles)):
 
 
     # print(j+1, m, modetype, np.round(nu0,1), np.round(gamma,1), np.round(crit_lat_surf,1), np.round(np.nanmax(abs(v_2d)), 1), np.round(abs(lat[np.unravel_index(np.nanargmax(abs(v_2d)), v_2d.shape)[1]]), 1), np.round(np.max(rsa), 1), np.round(np.max(rsq), 1))
+    # max Q only where fig6 shows it (|lat| <= 85 deg); for m > 4 the polar Q is noise, so |lat| < 60 deg
+    q_sel = (abs(lat) <= 85) & ((abs(lat) < 60) if m > 4 else True)
     latex_row = (
-        f"{m} & {modetype} & {latex_value(nu0, errorlo[0], errorup[0])} & {latex_value(gamma, errorlo[1], errorup[1]) if do_fit else f'${gamma:.1f}$'} & "
+        f"{m} & {modetype} & {latex_value(nu0, errorlo[0], errorup[0]) if do_fit else f'${nu0:.1f}$'} & {latex_value(gamma, errorlo[1], errorup[1]) if do_fit else '$-$'} & "
         f"{crit_lat_surf:.1f}$^\circ$ & {np.nanmax(abs(v_2d)):.1f} & "
-        f"{abs(lat[np.nanargmax(abs(rs_1d))]):.1f}$^\circ$ & "
-        f"{np.max(rs_1d):.1f} & "
-        f"{np.max(rs_mavg[11]):.1f} & {np.max(rs_mavg[6]):.1f} \\\\"
+        f"{abs(lat[q_sel][np.nanargmax(abs(rs_1d[q_sel]))]):.1f}$^\circ$ & "
+        f"{np.max(rs_1d[q_sel]):.1f} & "
+        f"{np.max(rs_mavg[11][q_sel]):.1f} & {np.max(rs_mavg[6][q_sel]):.1f} \\\\"
     )
     print(latex_row)
     # print(m, modetype, np.round(nu0,1), np.round(gamma,1), np.round(crit_lat_surf,1), np.round(np.nanmax(abs(v_2d)), 1), np.round(abs(lat[np.unravel_index(np.nanargmax(abs(v_2d)), v_2d.shape)[1]]), 1), np.round(np.max(rs_mavg[11]), 1), np.round(np.max(rs_mavg[6]), 1))
