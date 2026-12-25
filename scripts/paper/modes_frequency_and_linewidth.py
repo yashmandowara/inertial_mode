@@ -79,8 +79,8 @@ for f in ffiles:
     data = np.load(f)
     m = data['m']
     nu0 = data['nu0']
-    gamma = data['gamma']
-    gamma_err = data['gamma_err'] if data['do_fit'] else np.full(2, np.nan)  # no fit (m=1 HL-): no error bar
+    gamma = data['gamma'] if data['do_fit'] else np.nan  # no fit (m=1 HL-): no linewidth shown
+    gamma_err = data['gamma_err'] if data['do_fit'] else np.full(2, np.nan)
     nu_err = data['nu_err']
     vmax = np.nanmax(np.sqrt(data['up_sm2d']**2 + data['ut_sm2d']**2))  # max |v|, as in the table
     if data['modetype'] == 'ER$+$':
