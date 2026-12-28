@@ -272,8 +272,8 @@ for i in np.arange(len(ax)):
     gl.xlocator = plt.MultipleLocator(60)
     gl.ylocator = mticker.FixedLocator([-60, -30, 0, 30, 60])
 
-    ucmax = np.nanmax(vort[-1,(85>abs(lat)) & (abs(lat)>60)])
-    lcmax = np.nanmax(vort[-1,(abs(lat)<15)])
+    ucmax = np.nanmax(np.abs(vort[-1,(abs(lat)>=60) & (abs(lat)<=80)]))  # max |zeta| at 60-80 deg
+    lcmax = np.nanmax(np.abs(vort[-1,(abs(lat)<15)]))  # max |zeta| below 15 deg
     print(f"m={m}, nu0={nu0:.2f} nHz, umax={ucmax:.2e}, lmax={lcmax:.2e}, ratio={ucmax/lcmax:.2f}")
 
     cb = plt.colorbar(im, ax=ax[i], shrink=0.9, orientation='horizontal', location='top')

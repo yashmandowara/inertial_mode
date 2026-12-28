@@ -7,7 +7,6 @@ from inertial_mode.pipeline_v2 import (calculate_fft_custom_window,
                                        calculate_frequency,
                                        calculate_vort_and_div_shtns,
                                        expand_grid_all_lats,
-                                       find_amplitude_correction_old,
                                        read_flowmaps)
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -245,27 +244,11 @@ freq_sh = np.fft.fftshift(freq)
 
 # %%
 
-## change_of_frame
+## frame co-rotating with the m=1 HL+ mode: shift the frequency axis by m*nu0.
+## (A frame-shift FFT would resample the spectrum off the bin grid, since m*nu0 is
+## not a whole number of bins, which changes the spike pattern of the peaks.)
 
 nu0 = float(np.load(f'{EF_DIR}/k_1.npz')['nu0'])  # m=1 HL+ fitted frequency (nHz)
-nu_shift = nu0
-ac = find_amplitude_correction_old(ut)
-ac = (ac+ac[:,:,::-1])/2.
-M = np.fft.fftfreq(up.shape[-1], 1/up.shape[-1])
-frame_shift = np.exp(1j*M[None,:]*(2*np.pi*(nu_shift)*1e-9*(t*365.25*24*3600))[:,None])[:,None,None,:]
-
-vp = (np.nan_to_num(vort) + np.nan_to_num(vort)[:,:,::-1,:]) / 2
-fvp = np.fft.fft(np.nan_to_num(vp), axis=-1)
-fvp = fvp * frame_shift
-fvp = np.fft.fft(fvp, axis=0) * ac
-
-vm = (np.nan_to_num(vort) - np.nan_to_num(vort)[:,:,::-1,:]) / 2
-fvm = np.fft.fft(np.nan_to_num(vm), axis=-1)
-fvm = fvm * frame_shift
-fvm = np.fft.fft(fvm, axis=0) * ac
-
-fvp_sh = np.fft.fftshift(fvp, axes=0)
-fvm_sh = np.fft.fftshift(fvm, axes=0)
 
 # %%
 
@@ -285,14 +268,14 @@ ax[0].set_xlim(-350, 0)
 ax[0].set_yticks(np.arange(0, 2.2, 0.5))
 ax[0].set_xlabel(r'Frequency, $\nu$ [nHz]', fontsize=14)
 # ax[0].set_ylabel(r'$\zeta$ power, $P^\pm_m(\nu)$ [$10^{-15}$s$^{-2}$]')
-ax[0].set_ylabel(r'$\zeta^\pm$ power, [$10^{-15}$s$^{-2}$]', fontsize=14)
+ax[0].set_ylabel(r'$\zeta^\pm$ power, [$10^{-15}$ s$^{-2}$ nHz$^{-1}$]', fontsize=14)
 ax[0].legend(framealpha=1, fontsize=14)
 ax[0].tick_params(axis='both', which='major', direction='out', length=6)
 ax[0].tick_params(axis='both', which='minor', direction='out', length=3)
 
-ax[1].plot(freq_sh, 1e15* np.nanmean(abs(fvp_sh[:,r_idx,lat_hml,1])**2, axis=(1)) * u_factor, 'b-', label=r'$P^+_1$')#$m=1~\zeta+$')
-ax[1].plot(freq_sh, 1e15* np.nanmean(abs(fvm_sh[:,r_idx,lat_hml,2])**2, axis=(1)) * u_factor *5, 'g-', label=r'$P^-_2$')
-ax[1].plot(freq_sh, 1e15* np.nanmean(abs(fvp_sh[:,r_idx,lat_hml,3])**2, axis=(1)) * u_factor *5, 'r-', label=r'$P^+_3$')
+ax[1].plot(freq_sh - nu0, 1e15* np.nanmean(abs(fvortp_sh[:,r_idx,lat_hml,1])**2, axis=(1)) * u_factor, 'b-', label=r'$P^+_1$')#$m=1~\zeta+$')
+ax[1].plot(freq_sh - 2*nu0, 1e15* np.nanmean(abs(fvortm_sh[:,r_idx,lat_hml,2])**2, axis=(1)) * u_factor *5, 'g-', label=r'$P^-_2$')
+ax[1].plot(freq_sh - 3*nu0, 1e15* np.nanmean(abs(fvortp_sh[:,r_idx,lat_hml,3])**2, axis=(1)) * u_factor *5, 'r-', label=r'$P^+_3$')
 ax[1].tick_params(axis='both', which='major', direction='out', length=6)
 ax[1].tick_params(axis='both', which='minor', direction='out', length=3)
 ax[1].set_ylim(0,2)
