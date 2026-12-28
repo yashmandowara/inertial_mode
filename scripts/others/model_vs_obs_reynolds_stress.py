@@ -30,7 +30,7 @@ omega = data['omega']*456
 rs_obs = ffiles['rs']
 lat = ffiles['lat']
 rs_err = ffiles['rs_err']
-crit_lat = ffiles['crit_lat']
+crit_lat = ffiles['crit_lat_surf']
 nu0 = ffiles['nu0']
 
 boost = ffiles['ut_sm2d'].max()/utsurf.max()
