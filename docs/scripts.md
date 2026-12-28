@@ -97,7 +97,7 @@ data-free unit tests are in [`tests/`](../tests).
 | Script | Output |
 |---|---|
 | [`vorticity_divergence_power_spectra.py`](../scripts/others/vorticity_divergence_power_spectra.py) | vorticity and divergence power spectra (shown only; no files saved) |
-| [`model_vs_obs_reynolds_stress.py`](../scripts/others/model_vs_obs_reynolds_stress.py) | observed Reynolds stress against Mukhopadhyay's eigenmode models |
+| [`model_vs_obs_reynolds_stress.py`](../scripts/others/model_vs_obs_reynolds_stress.py) | `ef_m<m>.pdf` (set by `m`; now `ef_m9.pdf`) — observed Reynolds stress against Mukhopadhyay's eigenmode models |
 | [`mode_power_vs_magnetic_field.py`](../scripts/others/mode_power_vs_magnetic_field.py) | mode power and SVD Reynolds stress against the radial magnetic field |
 | [`model_vs_obs_linewidths.py`](../scripts/others/model_vs_obs_linewidths.py) | `gamma_m.pdf` — observed vs theoretical linewidths |
 | [`eigenfunctions_m1238_active_quiet.py`](../scripts/others/eigenfunctions_m1238_active_quiet.py) | `ef_m1238.pdf`, `ef_m123x2.pdf`, `ef_m3_outro.png` |
