@@ -247,7 +247,7 @@ freq_sh = np.fft.fftshift(freq)
 
 ## change_of_frame
 
-nu0 = -88.6 ## nHz
+nu0 = float(np.load(f'{EF_DIR}/k_1.npz')['nu0'])  # m=1 HL+ fitted frequency (nHz)
 nu_shift = nu0
 ac = find_amplitude_correction_old(ut)
 ac = (ac+ac[:,:,::-1])/2.
