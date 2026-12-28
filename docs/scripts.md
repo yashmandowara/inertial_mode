@@ -96,12 +96,12 @@ data-free unit tests are in [`tests/`](../tests).
 
 | Script | Output |
 |---|---|
-| [`vorticity_divergence_power_spectra.py`](../scripts/others/vorticity_divergence_power_spectra.py) | vorticity and divergence power spectra → `vort_m1-14_2D.pdf`, `div_m1-14_2D.pdf`, `vort_1Dpower.pdf` |
+| [`vorticity_divergence_power_spectra.py`](../scripts/others/vorticity_divergence_power_spectra.py) | vorticity and divergence power spectra (shown only; no files saved) |
 | [`model_vs_obs_reynolds_stress.py`](../scripts/others/model_vs_obs_reynolds_stress.py) | observed Reynolds stress against Mukhopadhyay's eigenmode models |
 | [`mode_power_vs_magnetic_field.py`](../scripts/others/mode_power_vs_magnetic_field.py) | mode power and SVD Reynolds stress against the radial magnetic field |
 | [`model_vs_obs_linewidths.py`](../scripts/others/model_vs_obs_linewidths.py) | `gamma_m.pdf` — observed vs theoretical linewidths |
-| [`eigenfunctions_m1238_active_quiet.py`](../scripts/others/eigenfunctions_m1238_active_quiet.py) | `ef_m1238.pdf`, `efdiv_m1238.pdf`, `ef_m123x2.pdf` |
-| [`m3_power_vs_time.py`](../scripts/others/m3_power_vs_time.py) | `powervsm`, `powervslat`, `m3_powervst_o`, `singular_values.png` |
+| [`eigenfunctions_m1238_active_quiet.py`](../scripts/others/eigenfunctions_m1238_active_quiet.py) | `ef_m1238.pdf`, `ef_m123x2.pdf`, `ef_m3_outro.png` |
+| [`m3_power_vs_time.py`](../scripts/others/m3_power_vs_time.py) | `powervsm`, `powervslat`, `vort_1Dpower`, `m3_powervst_o`, `singular_values.png` |
 | [`m3_linear_model_supplementary.py`](../scripts/others/m3_linear_model_supplementary.py) | supplementary m=3 linear-model figures from the theory grids |
 | [`m4_low_latitude_power.py`](../scripts/others/m4_low_latitude_power.py) | m=4 low-latitude analysis |
 | [`power_spectra_lon_mean_removed.py`](../scripts/others/power_spectra_lon_mean_removed.py) | power spectra with the longitudinal mean removed |
