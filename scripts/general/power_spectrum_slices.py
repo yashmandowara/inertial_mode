@@ -69,7 +69,7 @@ DEPTH_IDX = -1                     # index into the dataset's radius grid
 LAT_RANGE = (-10., 10.)            # signed latitude, degrees, inclusive
 SYM       = '+'                    # 'none', '+' or '-' (mode symmetry)
 
-lmmax    = 40               # spherical-harmonic truncation for vorticity/divergence
+lmmax    = 35               # spherical-harmonic truncation for vorticity/divergence
 ac_type  = 'old2'           # amplitude correction
 MIN_COVERAGE = 0.15         # drop latitudes sampled less than this fraction of the time
 M_LIM    = (1, 36)          # one slice per m (capped at the grid's Nyquist m)

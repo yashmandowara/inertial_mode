@@ -117,7 +117,7 @@ from inertial_mode.legendre_projection import project_onto_legendre_rs
 #   settings
 dataset   = 'hmi_rda_05_new_300'
 DEPTH_IDX = -1                 # index into the dataset's radius grid
-lmmax     = 30                 # SH truncation for vorticity / divergence (computed only)
+lmmax     = 35                 # SH truncation for vorticity / divergence (computed only)
 VORTDIV   = 'auto'             # vorticity, divergence: 'computed' from the flow maps (lmmax) or 'stored'
                                #   (LCT maps only, lmmax 35); 'auto' = stored for hmi_lct_*, computed otherwise
 ac_type   = 'old2'             # amplitude correction

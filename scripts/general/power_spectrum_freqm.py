@@ -85,7 +85,7 @@ DEPTH_IDX = -1                     # index into the dataset's radius grid
 LAT_RANGE = (-30., 30.)            # signed latitude, degrees, inclusive
 SYM       = 'none'                 # 'none', '+' or '-' (mode symmetry)
 
-lmmax    = 40               # spherical-harmonic truncation for vorticity/divergence
+lmmax    = 35               # spherical-harmonic truncation for vorticity/divergence
 ac_type  = 'old2'           # amplitude correction
 M_LIM    = (1, 36)          # azimuthal orders shown (m=0 dominates the colour scale)
 FREQ_LIM = (-300, 300)      # nHz, y axis

@@ -127,7 +127,7 @@ DEPTH_IDX = -1              # index into that dataset's radius grid; for the HMI
                             # 5 deg maps r = [0.99, 0.993, 0.995, 0.99725], so
                             # -1 (or 3) is the shallowest and 0 the deepest.
 
-lmmax    = 30               # spherical-harmonic truncation for vorticity/divergence
+lmmax    = 35               # spherical-harmonic truncation for vorticity/divergence
 ac_type  = 'old2'            # amplitude correction
 
 M_LIST   = [1, 2, 3, 4, 5]     # azimuthal orders to plot; one figure per m per symmetry

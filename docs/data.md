@@ -163,9 +163,13 @@ up, ut, lat, lon, r, t, dt = read_flowmaps('hmi_rda_05_new_300')
 up = expand_grid_all_lats(up, lat)[0]
 ut, lat, colat = expand_grid_all_lats(ut, lat)
 nt, nr, nlat, nlon = up.shape
-lmmax = min(30, (nlat - 1) // 2, (nlon - 1) // 2)
+lmmax = min(35, (nlat - 1) // 2, (nlon - 1) // 2)
 vort, div = calculate_vort_and_div_shtns(up, ut, colat, lon, lmmax, lmmax)
 ```
+
+lmmax = 35, clipped to the grid (35 on the 2.5° grids, 12 on the 15° data),
+matches the stored LCT maps, so all datasets use the same convention. On
+`hmi_rda_05_new_300`, 30 gives cleaner vorticity spectra.
 
 - **You get:** `vort`, `div` in 1/s, shaped like `up`, NaN where `up` is NaN.
 - **It assumes:** `up` and `ut` have the same NaN pattern (asserted);
@@ -184,8 +188,7 @@ vort = expand_grid_all_lats(vort, lat)[0]               # same grid and reorderi
 div, lat_ns, colat = expand_grid_all_lats(div, lat)
 ```
 
-The stored maps use `lmmax = 35` (returned); computed ones with 30 differ
-noticeably on this grid, so do not mix the two. `multi_mode_extraction.py`
+The stored maps use `lmmax = 35` (returned). `multi_mode_extraction.py`
 reads them automatically for these maps (`vortdiv` in [general.md](general.md)).
 
 ### Using your own flow maps

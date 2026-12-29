@@ -90,7 +90,7 @@ DATASET   = 'hmi_rda_05_new_300'   # any map_ID accepted by read_flowmaps
 DEPTH_IDX = -1                     # index into the dataset's radius grid
 L_MINUS_M = 0                      # component shown: l = m + L_MINUS_M
 
-lmmax     = 40              # SH truncation for vorticity / divergence (capped by the grid)
+lmmax     = 35              # SH truncation for vorticity / divergence (capped by the grid)
 M_LIM     = (1, 36)         # azimuthal orders shown
 FREQ_LIM  = (-300, 300)     # nHz, y axis
 SMOOTH_NHZ = 32.            # running mean in frequency, nHz (None = no smoothing)

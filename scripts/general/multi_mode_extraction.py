@@ -61,7 +61,7 @@ svd_fields = "vel"                  # "vel" (u_phi, u_theta) or "vortdiv" (diver
                                     #   for all modes, may be set per family or mode
 symmetrize = true                   # (anti)symmetrise about the equator before the FFT
 ac_type = "old2"                    # amplitude correction for data gaps: new | old | old2 | none
-lmmax = 30                          # l, m limit of the SHT for vorticity, divergence; m <= lmmax
+lmmax = 35                          # l, m limit of the SHT for vorticity, divergence; m <= lmmax
 filter_halfwidth_linewidths = 1.0   # SVD filter half-width in units of gamma (modes without filter_range_nhz)
 l_cutoff = 25                       # highest l of the Legendre smoothing
 n_samples = 1000                    # MC samples for the smoothing error bars
@@ -200,7 +200,7 @@ from inertial_mode.binning import bin_spectrum
 DATASET_KEYS = {'id': None, 'output_dir': None, 'figure_dir': None, 'frame': None,
                 'carrington_rotation_nhz': 456., 'depth_index': -1, 'vortdiv': 'auto'}
 TIME_KEYS = {'time_start': None, 'time_end': None}
-EXTRACTION_KEYS = {'svd_fields': 'vel', 'symmetrize': True, 'ac_type': 'old2', 'lmmax': 30,
+EXTRACTION_KEYS = {'svd_fields': 'vel', 'symmetrize': True, 'ac_type': 'old2', 'lmmax': 35,
                    'filter_halfwidth_linewidths': 1.0, 'l_cutoff': 25, 'n_samples': 1000,
                    'lat_valid_deg': 85.0, 'n_mc_fit': 1000, 'normalize_range_nhz': None,
                    'fit_smooth_nbins': 1, 'fit_init': [np.nan] * 4, 'fit_tol': 1e-14}
