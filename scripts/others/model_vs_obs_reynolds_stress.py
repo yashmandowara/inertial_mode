@@ -2,7 +2,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib import ticker as mticker
-from inertial_mode.config import EF_DIR, EIGENMODE_RZ_FINAL, FIG_DIR, ensure_dir
+from inertial_mode.config import EF_DIR, FIG_DIR, ensure_dir
 ensure_dir(FIG_DIR)
 from inertial_mode.plotting_helpers import (math_ticklabel1,
                                             mathdegree_ticklabel0)
@@ -16,7 +16,7 @@ plt.rcParams['xtick.top'] = True
 plt.rcParams['ytick.right'] = True
 
 m = 9
-data = np.load(f'{EIGENMODE_RZ_FINAL}/Bmax-0G/Rossby_n0-0_{m}.npz')
+data = np.load(f'/scratch/seismo/mukhopadhyay/Eigenmodes/magnetic/RZ_final_nu_top_7e12/Bmax-0G/Rossby_n0-0_{m}.npz')
 ffiles = np.load(f'{EF_DIR}/k_{m+3}.npz')
 
 # %%

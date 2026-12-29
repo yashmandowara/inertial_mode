@@ -29,8 +29,7 @@ __all__ = [
     'LEKSHMI_RDA_FOLDER', 'GONG_MAPS_FOLDER', 'GONG_LVL2_FOLDER',
     'FIG_DIR', 'SFF_DIR', 'EF_DIR', 'SFF_UNSYM_DIR', 'SPECTRA_DIR',
     'GLOBAL_HS_FITS', 'ACTIVITY_RANGE_JSON', 'DWN_DATA_FOLDER',
-    'EIGENMODE_ROOT', 'EIGENMODE_RZ_FINAL', 'TORSIONAL_RZ_ROOT',
-    'EXT_DATA_FOLDER',
+    'EXT_DATA_FOLDER', 'LCT_DATA_FOLDER', 'LEKSHMI_GONG_NPZ',
 ]
 
 # --- roots -------------------------------------------------------------------
@@ -81,8 +80,9 @@ GLOBAL_HS_FITS = (f'{DATA_ROOT}/dwn/files_from_zc/'
 # These live outside DATA_ROOT and are the most fragile paths in the repo: they
 # are other users' directories and can move or disappear without warning. If a
 # script fails on one of these, that is the first thing to check.
-EIGENMODE_ROOT = '/scratch/seismo/mukhopadhyay/Eigenmodes'
-EIGENMODE_RZ_FINAL = f'{EIGENMODE_ROOT}/magnetic/RZ_final_nu_top_7e12'
-TORSIONAL_RZ_ROOT = f'{EIGENMODE_ROOT}/rotation/Torsional_oscillations_RZ'
 
 EXT_DATA_FOLDER = '/data/seismo/mandowara/ext_data'
+
+# Flow maps from collaborators (read_flowmaps), kept in their areas
+LCT_DATA_FOLDER = '/scratch/seismo/zhichao/proj_lct_neel/backups/data'  # hmi_lct_mag, hmi_lct_granule
+LEKSHMI_GONG_NPZ = '/data/seismo/zhichao/codes/Lekshmi/GONG_RD_syst_corrected_2001to2024_Cr.npz'  # gong_rda_15

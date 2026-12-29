@@ -203,9 +203,10 @@ if interrupted. The other datasets, and instructions on how to
 python scripts/general/power_spectra.py   # -> FIG_DIR/power_spectra/
 ```
 
-Latitude–frequency and frequency–m spectra of u_φ, u_θ, vorticity and
-divergence. Use them to pick a mode's frequency and latitude band before
-extracting it.
+Latitude–frequency and frequency–m spectra of u_φ, u_θ,
+[vorticity and divergence](docs/data.md#vorticity-and-divergence) (computed
+from the flow maps; for the LCT maps read the stored ones instead). Use them to
+pick a mode's frequency and latitude band before extracting it.
 
 ### 3. Extract a mode
 

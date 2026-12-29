@@ -45,11 +45,19 @@ How to read the names:
 - **`_300`**: a hard 300 m/s cutoff applied to individual velocity elements.
   Wherever \|u_x\| or \|u_y\| exceeds 300 m/s at a given time, depth, latitude
   and longitude, both components are set to NaN (flow-map build stage 3).
+- **`gong_rda_15`** (no suffix): the GONG maps of Lekshmi et al. (2026, A&A
+  712, A231), 2001–2024, provided by Zhi-Chao Liang.
+- **`hmi_lct_*`**: local correlation tracking (LCT) maps,
+  from HMI magnetograms (`_mag`, `hmi.m_720s`) or from granulation in
+  continuum images (`_granule`, `hmi.ic_45s`). See
+  [LCT maps](#lct-maps-hmi_lct_mag-hmi_lct_granule).
 
 Locations are those in
-[`config_yash.py`](../src/inertial_mode/config_yash.py). All are under its
-`DATA_ROOT`, so they move with the `DATA_ROOT` you set in `config.py` (see
-[Paths](#paths)).
+[`config_yash.py`](../src/inertial_mode/config_yash.py). All but
+`gong_rda_15` and `hmi_lct_*` are under its `DATA_ROOT`, so they move with
+the `DATA_ROOT` you set in `config.py` (see [Paths](#paths)). Those three
+are read from Zhi-Chao Liang's area, through `LEKSHMI_GONG_NPZ` and
+`LCT_DATA_FOLDER`.
 
 | `map_ID` | Instrument | Tile | Dimensions `(nt, nr, nlat, nlon)` | Time span | Size | Location | Notes |
 |---|---|---|---|---|---|---|---|
@@ -60,12 +68,39 @@ Locations are those in
 | **`hmi_rda_05_new_300`** | **HMI** | **5°** | **(14666, 4, 69, 144)** | **2010.33 – 2025.54** | **9.3 GB** | `/scratch/seismo/mandowara/HMIRDA05/`<br>`BBux/BBuy_carr_intp.fits`, `metadata.npz` | **Recommended.** Built from JSOC by the script [below](#building-the-hmi-5-maps-from-scratch-recommended) |
 | **`hmi_rda_15_new`** | **HMI** | **15°** | **(4803, 31, 23, 48)** | **2010.33 – 2025.27** | **2.6 GB** | `/scratch/seismo/mandowara/HMIRDA15/`<br>`ux/uy_carr_intp.fits`, `metadata.npz` | **Recommended.** Built by [`build_flowmaps_hmi_rda_15.py`](../scripts/flowmap/build_flowmaps_hmi_rda_15.py) |
 | `gong_rda_15_new` | GONG | 15° | (6799, 52, 24, 48) | 2001.75 – 2023.43 | 6.5 GB | `/scratch/seismo/mandowara/GONG_maps/`<br>`ux/uy_carr_rintp.fits`, `metadata.npz` | built by [`build_flowmaps_gong_rda_15.py`](../scripts/flowmap/build_flowmaps_gong_rda_15.py) from the raw GONG data |
+| `gong_rda_15` | GONG | 15° | (7443, 1, 19, 48) | 2001.55 – 2024.71 | 0.1 GB | `/data/seismo/zhichao/codes/Lekshmi/`<br>`GONG_RD_syst_corrected_2001to2024_Cr.npz` | Lekshmi et al. (2026); extends `gong_rda_15_old` to 2024 with revised systematics corrections |
+| `hmi_lct_mag` | HMI (LCT, magnetograms) | 2.5° grid | (21436, 1, 73, 144) | 2010.33 – 2025.00 | 3.6 GB | `/scratch/seismo/zhichao/proj_lct_neel/backups/data/`<br>`uphi/uthe_r_2010_2024_hmi_m_720s_dt_1h.npy`, `t_rec.npy` | already gap-corrected, see [LCT maps](#lct-maps-hmi_lct_mag-hmi_lct_granule) |
+| `hmi_lct_granule` | HMI (LCT, granulation) | 2.5° grid | (21436, 1, 73, 144) | 2010.33 – 2025.00 | 3.6 GB | same folder<br>`uphi/uthe_r_2010_2024_hmi_ic_45s_granule.npy`, `t_rec.npy` | already gap-corrected, see [LCT maps](#lct-maps-hmi_lct_mag-hmi_lct_granule) |
 
 The `nlat` values above are the native latitude grids of the datasets. Before
 processing, `expand_grid_all_lats` expands the maps to a pole-to-pole grid, with
 NaN where there is no data: 73 latitudes for the 5° maps, 25 for the 15° maps.
 This step is important for calculating vorticity and divergence, whose
-spherical-harmonic transforms need the full latitude grid.
+spherical-harmonic transforms need the full latitude grid. The LCT maps are
+already pole to pole (−90° to 90°, south to north).
+
+### `gong_rda_15`: GONG maps of Lekshmi et al. (2026)
+
+- Near-surface flows (`r = [1.]`; the paper gives no depth), on the grid of
+  `gong_rda_15_old`, which the file does not store.
+- Already done: annual, zero-frequency and 1-day (aliased) signals removed;
+  converted to Carrington.
+- On disk `vx`, `vy` are `(time, lon, lat)`, `vy` southward; `read_flowmaps`
+  transposes them.
+
+### LCT maps (`hmi_lct_mag`, `hmi_lct_granule`)
+
+- HMI flow maps, 6-h cadence, 2.5° grid, clipped at 0.99 R☉, 2010–2024.
+  Longitude index k is taken as Carrington longitude 2.5° k.
+- **Already gap-corrected:** each row is zero-filled and scaled by
+  `nlon/nlon_p` and `sqrt(nt/nt_p)`, i.e. `calculate_fft(..., ac='new')` applied
+  to the maps. Hence:
+  - no NaN except the ±90° rows (set to NaN by `read_flowmaps`), so `ac_type`
+    has no effect; compare amplitudes with `ac_type='new'` results;
+  - values are scaled (≈ 2.2 × at low latitudes, more towards the poles, single
+    values up to 100–470 km/s at high latitudes);
+  - read the stored vorticity and divergence, see
+    [Vorticity and divergence](#vorticity-and-divergence).
 
 ### Building the HMI 5° maps from scratch (recommended)
 
@@ -116,6 +151,43 @@ up, ut, lat, lon, r, t, dt = read_flowmaps('hmi_rda_05_new_300')
 | `t` | `(nt,)` | time, decimal year |
 | `dt` | scalar | time step, seconds (5° data: `27.2753 × 86400 / 72 ≈ 32730 s`, ≈ 9.1 h) |
 
+### Vorticity and divergence
+
+Compute them from `up` and `ut` (as `scripts/general/` does):
+
+```python
+from inertial_mode.pipeline_v2 import (read_flowmaps, expand_grid_all_lats,
+                                       calculate_vort_and_div_shtns)
+
+up, ut, lat, lon, r, t, dt = read_flowmaps('hmi_rda_05_new_300')
+up = expand_grid_all_lats(up, lat)[0]
+ut, lat, colat = expand_grid_all_lats(ut, lat)
+nt, nr, nlat, nlon = up.shape
+lmmax = min(30, (nlat - 1) // 2, (nlon - 1) // 2)
+vort, div = calculate_vort_and_div_shtns(up, ut, colat, lon, lmmax, lmmax)
+```
+
+- **You get:** `vort`, `div` in 1/s, shaped like `up`, NaN where `up` is NaN.
+- **It assumes:** `up` and `ut` have the same NaN pattern (asserted);
+  velocities are clipped to ±5000 m/s; `R☉ = 6.9634e8 m`.
+
+**Exception: LCT maps** (`hmi_lct_mag`, `hmi_lct_granule`). Their flow maps are
+already gap-scaled (see [LCT maps](#lct-maps-hmi_lct_mag-hmi_lct_granule)), so
+read the stored vorticity and divergence instead:
+
+```python
+from inertial_mode.pipeline_v2 import read_stored_vortdiv
+
+up, ut, lat, lon, r, t, dt = read_flowmaps('hmi_lct_mag')
+vort, div, lmmax = read_stored_vortdiv('hmi_lct_mag')   # optional t_sel: time steps to read
+vort = expand_grid_all_lats(vort, lat)[0]               # same grid and reordering as up, ut
+div, lat_ns, colat = expand_grid_all_lats(div, lat)
+```
+
+The stored maps use `lmmax = 35` (returned); computed ones with 30 differ
+noticeably on this grid, so do not mix the two. `multi_mode_extraction.py`
+reads them automatically for these maps (`vortdiv` in [general.md](general.md)).
+
 ### Using your own flow maps
 
 Skip `read_flowmaps` and supply the seven values above in those shapes and
@@ -133,7 +205,8 @@ units; nothing downstream touches the filesystem. Four conventions first:
   up, ut = up[:, None], ut[:, None]   # (nt, nlat, nlon) -> (nt, 1, nlat, nlon)
   r = np.array([1.0])
   ```
-  `read_flowmaps` does the same for `gong_rda_15_old`.
+  `read_flowmaps` does the same for `gong_rda_15_old`, `gong_rda_15` and the
+  LCT maps.
 - **Frequency sign.** `calculate_frequency` returns *minus* `np.fft.fftfreq`, in
   nHz, so retrograde modes sit at negative frequency
   ([`tests/test_fft.py`](../tests/test_fft.py) pins this down).
@@ -174,13 +247,10 @@ How these are produced, workflow stage by workflow stage: [paper_figures.md](pap
 
 ## External inputs owned by other people
 
-All but `ACTIVITY_RANGE_JSON` and `GLOBAL_HS_FITS` are absolute paths outside `DATA_ROOT`, and
-most point into other users' areas, where they can move without notice. If a
-script fails on a missing file, check these first:
-
-| constant | owner | what it is |
+| constant | what it is | path |
 |---|---|---|
-| `GLOBAL_HS_FITS` | — | global-helioseismology rotation inversion, 2010-04-30 → 2025-09-14 (copy in `DATA_ROOT/dwn/files_from_zc`) |
-| `ACTIVITY_RANGE_JSON` | — | activity-cycle date ranges used to split active/quiet epochs |
-| `EIGENMODE_ROOT`, `EIGENMODE_RZ_FINAL`, `TORSIONAL_RZ_ROOT` | mukhopadhyay | theoretical eigenmode and torsional-oscillation models |
-| `EXT_DATA_FOLDER` | — | sunspot number (`SN_m_tot_V2.0.csv`) and butterfly diagram (`bfly_smoothed.npz`) |
+| `GLOBAL_HS_FITS` | global-helioseismology rotation inversion, 2010-04-30 → 2025-09-14 | `/scratch/seismo/mandowara/dwn/files_from_zc/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits` |
+| `ACTIVITY_RANGE_JSON` | activity-cycle date ranges (active/quiet epochs) | `/scratch/seismo/mandowara/dwn/files_from_zc/activity-range.json` |
+| `EXT_DATA_FOLDER` | sunspot number (`SN_m_tot_V2.0.csv`), butterfly diagram (`bfly_smoothed.npz`) | `/data/seismo/mandowara/ext_data` |
+| `LEKSHMI_GONG_NPZ` | GONG flow maps of Lekshmi et al. (2026), `gong_rda_15` | `/data/seismo/zhichao/codes/Lekshmi/GONG_RD_syst_corrected_2001to2024_Cr.npz` |
+| `LCT_DATA_FOLDER` | LCT flow maps, stored vorticity and divergence, `t_rec`; `hmi_lct_mag`, `hmi_lct_granule` | `/scratch/seismo/zhichao/proj_lct_neel/backups/data` |

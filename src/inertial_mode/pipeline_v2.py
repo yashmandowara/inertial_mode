@@ -16,12 +16,14 @@ from .config import (
     PROXAUF_RDA_15DEG_FOLDER,
     LEKSHMI_RDA_FOLDER,
     GONG_MAPS_FOLDER,
+    LCT_DATA_FOLDER,
+    LEKSHMI_GONG_NPZ,
 )
 
 # Public API of this module. Keeping this explicit stops `from inertial_mode
 # import *` from also re-exporting numpy, shtns, scipy helpers, etc.
 __all__ = [
-    'read_flowmaps', 'pad_zero_flowmaps', 'gen_lat_mask',
+    'read_flowmaps', 'read_stored_vortdiv', 'pad_zero_flowmaps', 'gen_lat_mask',
     'calculate_vort_div_diff', 'expand_grid_all_lats', 'calculate_vort_and_div_shtns',
     'remove_temporal_median', 'check_before_fft', 'apply_symmetry',
     'find_amplitude_correction', 'find_amplitude_correction_old', 'calculate_fft',
@@ -48,7 +50,14 @@ def read_flowmaps(map_ID, vortdiv=False):
     Parameters
     ----------
     map_ID : string
-        predefined dataset
+        predefined dataset, see docs/data.md. Ring-diagram maps:
+        'hmi_rda_05_old', 'hmi_rda_05_old_300', 'hmi_rda_15_old',
+        'gong_rda_15_old', 'hmi_rda_05_new_300', 'hmi_rda_15_new',
+        'gong_rda_15_new', 'gong_rda_15' (Lekshmi et al. 2026, 2001-2024).
+        Local correlation tracking (LCT): 'hmi_lct_mag' (hmi.m_720s),
+        'hmi_lct_granule' (hmi.ic_45s granulation). The LCT Carrington
+        maps already carry the data-gap amplitude correction, see
+        docs/data.md.
     Returns
     -------
     up : 4D numpy.array
@@ -158,10 +167,75 @@ def read_flowmaps(map_ID, vortdiv=False):
         t  = rdv['t_mid_dec']
         r  = rdv['r_target']
         dt = 27.2753 * 3600
+    elif map_ID=='gong_rda_15':
+        # Lekshmi et al. (2026): near-surface GONG RDA flows, already in the
+        # Carrington frame. Stored axes are (time, lon, lat); vy is southward.
+        d  = np.load(LEKSHMI_GONG_NPZ)
+        up = d['vx'].transpose(0,2,1)[:,None]
+        ut = -d['vy'].transpose(0,2,1)[:,None]   # stored southward -> returned southward
+        lat= np.arange(67.5, -67.5-1, -7.5)      # same grid as gong_rda_15_old
+        lon= np.arange(1, 49) * 7.5
+        t  = d['time']
+        r  = np.asarray([1.])
+        dt = 27.2753 * 3600.
+    elif map_ID in ('hmi_lct_mag', 'hmi_lct_granule'):
+        # LCT maps (N. Joshi), Carrington frame, latitude -90..90 (south to north).
+        # Gap correction (nlon/nlon_p, sqrt(nt/nt_p)) is already applied, as in
+        # calculate_fft(ac='new'); longitude index k is taken as 2.5*k degrees.
+        tag = LCT_TAGS[map_ID]
+        inp= LCT_DATA_FOLDER
+        up = np.load(inp+f'/uphi_r_2010_2024_{tag}.npy')[:,None]
+        ut = -np.load(inp+f'/uthe_r_2010_2024_{tag}.npy')[:,None]  # stored southward -> returned southward
+        lat= np.linspace(-90, 90, up.shape[2])
+        lon= np.arange(up.shape[3]) * 360. / up.shape[3]
+        pole = np.abs(lat)==90                    # pole rows are exactly zero on disk
+        up[:,:,pole] = np.nan
+        ut[:,:,pole] = np.nan
+        t_rec = np.load(inp+'/t_rec.npy')
+        iso= [s.decode()[:-4].replace('.','-',2).replace('_','T') for s in t_rec]
+        t  = Time(iso, format='isot', scale='tai').decimalyear
+        r  = np.asarray([1.])
+        dt = 6 * 3600.
     # if vortdiv:
     #     return up, -ut, vort, div, lat, lon, r, t, dt
     # else:
     return up, -ut, lat, lon, r, t, dt
+
+LCT_TAGS = {'hmi_lct_mag': 'hmi_m_720s_dt_1h', 'hmi_lct_granule': 'hmi_ic_45s_granule'}
+
+def read_stored_vortdiv(map_ID, t_sel=None):
+    """
+    Stored radial vorticity and horizontal divergence of the LCT maps.
+
+    The LCT Carrington maps carry a gap correction, so vorticity and divergence
+    computed from them differ from the stored ones, which are advised.
+
+    Parameters
+    ----------
+    map_ID : str
+        'hmi_lct_mag' or 'hmi_lct_granule'
+    t_sel : index or boolean mask, optional
+        time steps to read (as on the t of read_flowmaps); default all
+
+    Returns
+    -------
+    vort, div : 4D numpy.array
+        (nt, 1, nlat, nlon), 1/s, on the lat, lon grid of read_flowmaps(map_ID);
+        NaN at the poles
+    lmmax : int
+        l, m limit of the SHT the stored maps were made with (35)
+    """
+    if map_ID not in LCT_TAGS:
+        raise ValueError(f'no stored vorticity and divergence for {map_ID!r}; '
+                         f'available for {sorted(LCT_TAGS)}')
+    sel = slice(None) if t_sel is None else t_sel
+    out = []
+    for name in ('rvort', 'hdiv'):
+        x = np.load(f'{LCT_DATA_FOLDER}/{name}_r_2010_2024_{LCT_TAGS[map_ID]}.npy', mmap_mode='r')
+        x = np.array(x[sel].real)[:, None]
+        x[~np.isfinite(x)] = np.nan
+        out.append(x)
+    return out[0], out[1], 35
 
 def pad_zero_flowmaps(u, pad_start, pad_end):
     """

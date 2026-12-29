@@ -21,8 +21,7 @@ __all__ = [
     'LEKSHMI_RDA_FOLDER', 'GONG_MAPS_FOLDER', 'GONG_LVL2_FOLDER',
     'FIG_DIR', 'SFF_DIR', 'EF_DIR', 'SFF_UNSYM_DIR', 'SPECTRA_DIR',
     'GLOBAL_HS_FITS', 'ACTIVITY_RANGE_JSON', 'DWN_DATA_FOLDER',
-    'EIGENMODE_ROOT', 'EIGENMODE_RZ_FINAL', 'TORSIONAL_RZ_ROOT',
-    'EXT_DATA_FOLDER',
+    'EXT_DATA_FOLDER', 'LCT_DATA_FOLDER', 'LEKSHMI_GONG_NPZ',
 ]
 
 # --- roots: the only lines you normally need to change ------------------------
@@ -46,15 +45,14 @@ PROXAUF_RDA_15DEG_FOLDER = f'{DATA_ROOT}/Proxauf_RDA_data/run1-15deg'  # hmi_rda
 LEKSHMI_RDA_FOLDER = f'{DATA_ROOT}/Lekshmi_RDA_data'                   # gong_rda_15_old
 GONG_MAPS_FOLDER = f'{DATA_ROOT}/GONG_maps'                            # gong_rda_15_new
 GONG_LVL2_FOLDER = f'{DATA_ROOT}/GONG_LVL2'
+LCT_DATA_FOLDER = f'{DATA_ROOT}/LCT'                                  # hmi_lct_mag, hmi_lct_granule
+LEKSHMI_GONG_NPZ = f'{DATA_ROOT}/Lekshmi_RDA_data/GONG_RD_syst_corrected_2001to2024_Cr.npz'  # gong_rda_15
 
 # --- inputs: auxiliary files ---------------------------------------------------
 GLOBAL_HS_FITS = f'{DATA_ROOT}/aux/hmi.v_sht_2drls-72day-NACOEFF36_2010.04.30-2025.09.14.fits'
 ACTIVITY_RANGE_JSON = f'{DATA_ROOT}/aux/activity-range.json'
 DWN_DATA_FOLDER = f'{DATA_ROOT}/aux'                 # Br_reduced.fits
 EXT_DATA_FOLDER = f'{DATA_ROOT}/aux'                 # SN_m_tot_V2.0.csv, bfly_smoothed.npz
-EIGENMODE_ROOT = f'{DATA_ROOT}/Eigenmodes'           # theoretical eigenmode models
-EIGENMODE_RZ_FINAL = f'{EIGENMODE_ROOT}/magnetic/RZ_final_nu_top_7e12'
-TORSIONAL_RZ_ROOT = f'{EIGENMODE_ROOT}/rotation/Torsional_oscillations_RZ'
 
 # --- outputs -------------------------------------------------------------------
 FIG_DIR = f'{OUTPUT_ROOT}/figures'

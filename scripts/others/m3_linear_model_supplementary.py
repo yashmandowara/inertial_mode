@@ -3,7 +3,6 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
-from inertial_mode.config import EIGENMODE_ROOT, TORSIONAL_RZ_ROOT
 import matplotlib.ticker as mticker
 import cartopy.crs as ccrs
 from scipy import interpolate
@@ -22,10 +21,7 @@ qty = 0   # 0 -> u_theta, 1 -> u_phi
 # ============================================================
 # Paths
 # ============================================================
-dir1 = f'{EIGENMODE_ROOT}/magnetic/RZ_test12/nu_%de12_delta_%de-7/Bmax-0G/' % (
-    Turbulent_viscosity / 1e12, del_r * 1e7
-)
-dir1 = f'{EIGENMODE_ROOT}/magnetic/RZ_final_nu_top_%de12/Bmax-0G/' %(Turbulent_viscosity/1e12)
+dir1 = '/scratch/seismo/mukhopadhyay/Eigenmodes/magnetic/RZ_final_nu_top_%de12/Bmax-0G/' %(Turbulent_viscosity/1e12)
 grid_lw = 0.6
 edge_lw = 0.6
 contour_lw = 0.6
@@ -316,11 +312,11 @@ Turbulent_viscosity = 7e12
 DR_prefix = 'MDI36-4yr'
 for time in times_actual:
     print(time)
-    dir2 = f'{TORSIONAL_RZ_ROOT}/%s_nu_top_%de12/year_%.1f/' % (
+    dir2 = '/scratch/seismo/mukhopadhyay/Eigenmodes/rotation/Torsional_oscillations_RZ/%s_nu_top_%de12/year_%.1f/' % (
             DR_prefix, Turbulent_viscosity / 1e12, time
         )
     dir1=dir2
-    # dir1 = f'{EIGENMODE_ROOT}/magnetic/nu_%de12_delta_%de-7/%s_r0_%.2f_sigmar_%.2f_Pm%.2f/year_%.1f/'%(Turbulent_viscosity/1e12, del_r*1e7,field_prefix, r00, sigmar0,Pm, time)
+    # dir1 = '/scratch/seismo/mukhopadhyay/Eigenmodes/magnetic/nu_%de12_delta_%de-7/%s_r0_%.2f_sigmar_%.2f_Pm%.2f/year_%.1f/'%(Turbulent_viscosity/1e12, del_r*1e7,field_prefix, r00, sigmar0,Pm, time)
     time_idx = round((time -2003)/10.7*12*(430-118)/(33-9)) +118
     save = False
     mode_idx = 0
