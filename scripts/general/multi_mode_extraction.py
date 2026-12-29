@@ -48,6 +48,9 @@ figure_dir = "/folder"
 frame      = "Carrington"           # the only frame read_flowmaps provides
 carrington_rotation_nhz = 456       # optional (456), frame rate in nHz, for the critical latitude
 depth_index = -1                    # optional (-1), index into the radius grid
+vortdiv    = "auto"                 # optional ("auto"): vorticity, divergence "computed" from the flow
+                                    #   maps (lmmax of [extraction]) or "stored" (LCT maps only, lmmax 35);
+                                    #   auto = stored for hmi_lct_*, computed otherwise
 
 [time]                          # optional; without it, the whole series
 time_start = 2012.0                 # optional (start of the data), decimal years
@@ -62,7 +65,7 @@ lmmax = 30                          # l, m limit of the SHT for vorticity, diver
 filter_halfwidth_linewidths = 1.0   # SVD filter half-width in units of gamma (modes without filter_range_nhz)
 l_cutoff = 25                       # highest l of the Legendre smoothing
 n_samples = 1000                    # MC samples for the smoothing error bars
-lat_valid_deg = 85.0                # smoothed eigenfunctions are zeroed beyond this |lat|
+lat_valid_deg = 85.0                # smoothed eigenfunctions are NaN beyond this |lat|
 n_mc_fit = 1000                     # MC realisations for the fit errors (0 = off)
 fit_smooth_nbins = 1                # odd; running mean over this many frequency bins before the
                                     #   Lorentzian fits (1 = off); may be set per family or mode
@@ -128,8 +131,9 @@ set `component` in the mode table.
                 the mode's family and mode tables, with comments: a valid TOML for this one mode),
                 git_commit, dataset, r, frame, family, m, label, mode_name (family.label),
                 component, mode_symmetry,
-                svd_fields, symmetrize, ac_type, y_1d, lat, lon, colat_rad, lat_band,
-                lat_lims (SVD latitudes), l_cutoff, lmmax. mode_symmetry refers to the
+                svd_fields, symmetrize, ac_type, y_1d, lat, lon, colat_rad, l_cutoff, lmmax,
+                vortdiv_source (computed | stored).
+                mode_symmetry refers to the
                 radial vorticity about the equator; the parities follow from it
                 (symmetric: u_theta+, u_phi-, vorticity+, divergence-; antisymmetric:
                 the opposite) and are applied only if symmetrize
@@ -149,9 +153,13 @@ set `component` in the mode table.
   filter        freq_filt ([lo, hi] used), freq_bins, filter_from_toml, nu_max (highest
                 bin of the target spectrum in the filter); crit_lat uses nu_max if
                 filter_from_toml, else nu0
+  latitudes     boolean masks over lat: lat_data (latitudes with data in the time span),
+                lat_band (averaged into the 1D spectra), lat_svd (used in the SVD); both bands
+                are the TOML ranges (lat_band_range, lat_svd_range) restricted to lat_data
   eigenfunctions as in single_mode_extraction.py: raw (up_ef, ut_ef, uv_ef, ud_ef, ef*_arr,
-                rs, dz, time_dep, s) and smoothed (*_sm, *_sm2d, *_err_r, *_err_i, rs_sm, dz_sm,
-                rs_err, dz_err, l_arr, fl_*, mask)
+                rs, dz, time_dep, s; on the full grid lat, NaN where there is no data) and
+                smoothed (*_sm, *_sm2d, *_err_r, *_err_i, rs_sm, dz_sm, rs_err, dz_err, l_arr,
+                fl_*, mask)
 """
 import argparse
 import re
@@ -180,7 +188,9 @@ from inertial_mode.pipeline_v2 import (boxcar_fit_grid, boxcar_mean,
                                        find_time_dependence,
                                        freq_filter, gen_lat_mask,
                                        get_eigenfunction_2d,
-                                       project_time_dependence, read_flowmaps)
+                                       LCT_TAGS, project_time_dependence,
+                                       read_flowmaps, read_stored_vortdiv,
+                                       trim_empty_lats)
 from inertial_mode.legendre_projection import project_onto_legendre_rs
 from inertial_mode.binning import bin_spectrum
 
@@ -188,7 +198,7 @@ from inertial_mode.binning import bin_spectrum
 #   configuration
 # --------------------------------------------------------------------------
 DATASET_KEYS = {'id': None, 'output_dir': None, 'figure_dir': None, 'frame': None,
-                'carrington_rotation_nhz': 456., 'depth_index': -1}
+                'carrington_rotation_nhz': 456., 'depth_index': -1, 'vortdiv': 'auto'}
 TIME_KEYS = {'time_start': None, 'time_end': None}
 EXTRACTION_KEYS = {'svd_fields': 'vel', 'symmetrize': True, 'ac_type': 'old2', 'lmmax': 30,
                    'filter_halfwidth_linewidths': 1.0, 'l_cutoff': 25, 'n_samples': 1000,
@@ -317,6 +327,12 @@ def load_config(path):
     tspan = _section(cfg, 'time', TIME_KEYS, where)
     ext = _section(cfg, 'extraction', EXTRACTION_KEYS, where)
 
+    if ds['vortdiv'] not in ('auto', 'computed', 'stored'):
+        raise ValueError(f'{where}[dataset]: vortdiv must be "auto", "computed" or "stored", got {ds["vortdiv"]!r}')
+    if ds['vortdiv'] == 'auto':
+        ds['vortdiv'] = 'stored' if ds['id'] in LCT_TAGS else 'computed'
+    if ds['vortdiv'] == 'stored' and ds['id'] not in LCT_TAGS:
+        raise ValueError(f'{where}[dataset]: vortdiv = "stored" exists only for {sorted(LCT_TAGS)}')
     if ds['frame'].lower() != 'carrington':
         raise ValueError(f'{where}: frame {ds["frame"]!r} is not supported; '
                          'read_flowmaps provides Carrington-frame maps only')
@@ -448,15 +464,25 @@ def load_data(ds, ext, tspan):
     di = ds['depth_index']
     r_sel = float(r_grid[di])
     up, ut, t = up[sel, di][:, None], ut[sel, di][:, None], t[sel]
+    lat_in = lat
     up = expand_grid_all_lats(up, lat)[0]
     ut, lat, colat = expand_grid_all_lats(ut, lat)
     nlat, nlon = up.shape[2:]
-    lmmax = min(ext['lmmax'], (nlat - 1) // 2, (nlon - 1) // 2)
-    if lmmax < ext['lmmax']:
-        print(f'lmmax {ext["lmmax"]} -> {lmmax} (limited by the {nlat}x{nlon} grid)')
-    uv, ud = calculate_vort_and_div_shtns(up, ut, colat, lon, lmmax, lmmax)
+    # latitudes with data in the time span; rows without data are left out of every average and of the SVD
+    lat_data = np.zeros(nlat, bool)
+    lat_data[trim_empty_lats(up, 0)] = True
+    if ds['vortdiv'] == 'stored':
+        uv, ud, lmmax = read_stored_vortdiv(ds['id'], sel)
+        uv = expand_grid_all_lats(uv, lat_in)[0]
+        ud = expand_grid_all_lats(ud, lat_in)[0]
+        print(f'stored vorticity and divergence (lmmax = {lmmax}; [extraction] lmmax is not used)')
+    else:
+        lmmax = min(ext['lmmax'], (nlat - 1) // 2, (nlon - 1) // 2)
+        if lmmax < ext['lmmax']:
+            print(f'lmmax {ext["lmmax"]} -> {lmmax} (limited by the {nlat}x{nlon} grid)')
+        uv, ud = calculate_vort_and_div_shtns(up, ut, colat, lon, lmmax, lmmax)
     print(f'{ds["id"]}: r = {r_sel:.5f}, time span {t[0]:.2f}-{t[-1]:.2f} ({len(t)} maps), {nlat}x{nlon} grid')
-    return dict(fields={'up': up, 'ut': ut, 'uv': uv, 'ud': ud}, lat=lat, lon=lon, t=t,
+    return dict(fields={'up': up, 'ut': ut, 'uv': uv, 'ud': ud}, lat=lat, lat_data=lat_data, lon=lon, t=t,
                 dtt=dtt, r=r_sel, lmmax=lmmax, time_span=(t0, t1))
 
 
@@ -551,13 +577,16 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     print(f'\n=== {mode["name"]}: m={m}, target {p_label(qty_key, fsym_used)}, mode symmetry {sym}; '
           f'SVD on {a_key} [{sym_p}], {b_key} [{sym_t}]')
 
+    lat_data = data['lat_data']
     lat_band = (lat >= mode['band'][0]) & (lat <= mode['band'][1])
     if not lat_band.any():
         raise ValueError(f'{mode["name"]}: latitude_band_deg {mode["band"]} contains no grid latitude; '
                          f'grid: {np.unique(lat).tolist()}')
-    lat_svd = gen_lat_mask(lat, 'range', lat_lims=mode['svd_lat'], number_concatenated=2)
+    lat_band = data_mask(lat_band, lat, lat_data, f'{mode["name"]}: latitude_band_deg')
+    lat_svd = gen_lat_mask(lat, 'range', lat_lims=mode['svd_lat'])
     if not lat_svd.any():
         raise ValueError(f'{mode["name"]}: svd_latitude_range_deg contains no grid latitude')
+    lat_svd = data_mask(lat_svd, lat, lat_data, f'{mode["name"]}: svd_latitude_range_deg')
     print(f'1D spectrum averaged over latitudes {lat[lat_band].tolist()}')
     band_lats = lat[lat_band]
     band_txt = (f'averaged over latitudes {band_lats.min():g}° to {band_lats.max():g}° '
@@ -666,7 +695,8 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     fA = calculate_fft_custom_window(fields[a_key], parity[a_key], ext['ac_type'])
     fB = calculate_fft_custom_window(fields[b_key], parity[b_key], ext['ac_type'])
     # SVD on the pair, other pair projected onto the same time dependence
-    td, s = find_time_dependence(concatenate_fourier_transforms([fA, fB]), filt_idx, lat_svd, m, 0)
+    # the SVD pair is concatenated along latitude
+    td, s = find_time_dependence(concatenate_fourier_transforms([fA, fB]), filt_idx, np.tile(lat_svd, 2), m, 0)
     ef, ef_arr = {}, {}
     ef[a_key], ef_arr[a_key] = project_time_dependence(fA, filt_idx, td, m)
     ef[b_key], ef_arr[b_key] = project_time_dependence(fB, filt_idx, td, m)
@@ -675,6 +705,9 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
         f_key = calculate_fft_custom_window(fields[key], parity[key], ext['ac_type'])
         ef[key], ef_arr[key] = project_time_dependence(f_key, filt_idx, td, m)
         del f_key
+    for key in ef:                 # eigenfunctions on the full grid, NaN where there is no data
+        ef[key][..., ~lat_data] = np.nan
+        ef_arr[key][..., ~lat_data] = np.nan
     print(f'  [time] SVD and projections: {_elapsed(t_step)}')
     t_step = time.perf_counter()
 
@@ -694,10 +727,13 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     np.savez(fname,
         # settings / provenance
         config_toml=mode['text'], git_commit=commit, dataset=ds['id'], r=data['r'], frame=ds['frame'],
+        vortdiv_source=ds['vortdiv'],
         family=fam, m=m, label=label, mode_name=mode['name'], component=mode['component'], mode_symmetry=mode['symmetry'],
         svd_fields=mode['svd_fields'], symmetrize=ext['symmetrize'], ac_type=ext['ac_type'],
         y_1d=p_label(qty_key, fsym_used),
-        lat=lat, lon=lon, colat_rad=np.deg2rad(90 - lat), lat_band=mode['band'], lat_lims=mode['svd_lat'],
+        lat=lat, lon=lon, colat_rad=np.deg2rad(90 - lat),
+        lat_data=lat_data, lat_band=lat_band, lat_svd=lat_svd,
+        lat_band_range=mode['band'], lat_svd_range=mode['svd_lat'],
         l_cutoff=ext['l_cutoff'], lmmax=data['lmmax'],
         # time span: spectrum, fit and frequency
         time_span=data['time_span'], t=t, t_range=(ta, tb),
@@ -718,22 +754,33 @@ def run_mode(mode, cfg, data, out_root, fig_dir, check_only, commit):
     print(f'  [time] {mode["name"]} total: {_elapsed(t_mode)}')
 
 
+def data_mask(requested, lat, lat_data, what):
+    """requested & lat_data; report the requested latitudes without data, fail if none is left."""
+    dropped = lat[requested & ~lat_data]
+    if dropped.size:
+        print(f'{what}: latitudes without data left out: {dropped.tolist()}')
+    if not (requested & lat_data).any():
+        raise ValueError(f'{what}: no latitude with data; data cover '
+                         f'{lat[lat_data].min():g} to {lat[lat_data].max():g} deg')
+    return requested & lat_data
+
+
 def cross(a_e, b_e):
     """<a b> averaged over longitude, = Re(a)Re(b)/2 + Im(a)Im(b)/2."""
     return 0.5 * (a_e.real * b_e.real + a_e.imag * b_e.imag)
 
 
 def smooth(ef, a, b, prod, lat, lon, m, sym_p, ext):
-    """Legendre smoothing of (ef[a], ef[b]), zeroed beyond lat_valid_deg (as single_mode_extraction.py)."""
+    """Legendre smoothing of (ef[a], ef[b]), NaN beyond lat_valid_deg (as single_mode_extraction.py)."""
     lat_val = abs(lat) <= ext['lat_valid_deg']
     (a_s, b_s, a_er, a_ei, b_er, b_ei, rs_s, rs_e,
      l_arr, fl_a, fl_b, fl_rs, mask) = project_onto_legendre_rs(
         ef[a][0], ef[b][0], lat, symmetryuphi=sym_p, num_samples=ext['n_samples'], l_cutoff=ext['l_cutoff'])
     a_s, b_s = a_s[None], b_s[None]
     for x in (a_s, b_s):
-        x[:, ~lat_val] = 0
+        x[:, ~lat_val] = np.nan
     for x in (rs_s, a_er, a_ei, b_er, b_ei, rs_e):
-        x[~lat_val] = 0
+        x[~lat_val] = np.nan
     a_2d, b_2d = get_eigenfunction_2d(a_s, m, lon), get_eigenfunction_2d(b_s, m, lon)
     return {f'{a}_sm': a_s, f'{b}_sm': b_s, f'{a}_sm2d': a_2d, f'{b}_sm2d': b_2d,
             f'{a}_err_r': a_er, f'{a}_err_i': a_ei, f'{b}_err_r': b_er, f'{b}_err_i': b_ei,
@@ -912,6 +959,9 @@ def main(argv=None):
         fig_dir = ensure_dir(str(ds['figure_dir']))
         commit = git_commit()
         for mode in modes:
+            if mode['m'] > data['lmmax']:
+                print(f'\nWARNING: {mode["name"]} skipped: m = {mode["m"]} > lmmax = {data["lmmax"]}')
+                continue
             out_root = f'{ds["output_dir"]}/{ds["id"]}_r{data["r"]:.5f}_{mode["svd_fields"]}{sym_tag}'
             if not args.check:
                 ensure_dir(out_root)

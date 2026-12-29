@@ -17,7 +17,8 @@ Workflow
 --------
 1. Pick m, comp and FREQ_FIT_RANGE in the settings cell, the time span
    (TIME_RANGE; None = full series), which pair of fields the SVD is done on
-   (SVD_FIELDS) and whether to symmetrise (SYMMETRIZE).
+   (SVD_FIELDS) and whether to symmetrise (SYMMETRIZE). VORTDIV chooses
+   computed or stored (LCT maps only) vorticity and divergence.
 2. Either fit a Lorentzian to the 1D target spectrum (DO_FIT = True), or give
    the peak frequency NU0 and linewidth GAMMA by hand (DO_FIT = False).
    With FIT_SMOOTH_NBINS = N > 1 (odd) the spectrum is smoothed by a running
@@ -75,6 +76,10 @@ averaged over longitude.
 Raw (velocity names as in modes_extraction / SFF_DIR files):
   X_ef, efp_arr, eft_arr, efd_arr, efv_arr, rs, dz, time_dep, s,
   freq, pfit, freq_fit, fit_range, freq_filt, freq_bins, nu0, gamma, A, B, ...
+  Defined on the full grid lat; NaN at latitudes without data.
+Latitudes (boolean masks over lat): lat_data (latitudes with data in the time
+  span), lat_band (averaged into pfit), lat_svd (used in the SVD). Both bands are
+  the requested range (lat_band_range, |lat| in deg; lat_svd_range) restricted to lat_data.
 Smoothed (velocity names as in modes_smoothing_and_errors):
   X_sm, X_sm2d, X_err_r, X_err_i, fl_X,
   rs_sm, rs_sm2d, rs_err, fl_rs, dz_sm, dz_sm2d, dz_err, fl_dz, l_arr, mask
@@ -82,6 +87,7 @@ Mode: m, comp, mode_name (= comp), component (phi | theta | vorticity | divergen
   mode_symmetry (symmetric | antisymmetric; the parities follow from it, see
   above, and are applied only if symmetrize), y_1d, svd_fields, symmetrize,
   crit_lat, crit_lat_surf, nu_err, gamma_err, fit_smooth_nbins, fit_init, fit_tol
+Settings: ..., lmmax, vortdiv_source (computed | stored; VORTDIV)
 """
 import numpy as np
 import matplotlib.pyplot as plt
@@ -102,14 +108,18 @@ from inertial_mode.pipeline_v2 import (boxcar_fit_grid, boxcar_mean,
                                        fit_MLE_params,
                                        freq_filter, gen_lat_mask,
                                        get_eigenfunction_2d,
-                                       project_time_dependence, read_flowmaps)
+                                       LCT_TAGS, project_time_dependence,
+                                       read_flowmaps, read_stored_vortdiv,
+                                       trim_empty_lats)
 from inertial_mode.legendre_projection import project_onto_legendre_rs
 
 # %%
 #   settings
 dataset   = 'hmi_rda_05_new_300'
 DEPTH_IDX = -1                 # index into the dataset's radius grid
-lmmax     = 30                 # SH truncation for vorticity / divergence
+lmmax     = 30                 # SH truncation for vorticity / divergence (computed only)
+VORTDIV   = 'auto'             # vorticity, divergence: 'computed' from the flow maps (lmmax) or 'stored'
+                               #   (LCT maps only, lmmax 35); 'auto' = stored for hmi_lct_*, computed otherwise
 ac_type   = 'old2'             # amplitude correction
 
 m              = 1
@@ -135,7 +145,7 @@ TIME_RANGE = (2018, 2021)              # (start, end) in decimal years, e.g. (20
 # smoothing
 L_CUTOFF   = 25
 N_SAMPLES  = 1000              # MC samples for the smoothing error bars
-LAT_VALID  = 85.               # |lat| beyond which the smoothed eigenfunction is set to 0
+LAT_VALID  = 85.               # |lat| beyond which the smoothed eigenfunction is set to NaN
 N_MC_FIT   = 1000              # MC realisations for the Lorentzian parameter errors (DO_FIT only)
 
 SHOW_SPECTRUM = True           # plot the target spectrum (with fit / input nu0) and the extraction fields' spectra
@@ -183,7 +193,12 @@ print(f'm={m}  comp={comp}  ->  mode symmetry {sym} ({modetype}); SVD on {A_KEY}
 
 # %%
 #   load data
+assert VORTDIV in ('auto', 'computed', 'stored'), f"VORTDIV must be 'auto', 'computed' or 'stored', got {VORTDIV!r}"
+vortdiv_source = ('stored' if dataset in LCT_TAGS else 'computed') if VORTDIV == 'auto' else VORTDIV
+if vortdiv_source == 'stored' and dataset not in LCT_TAGS:
+    raise ValueError(f"VORTDIV = 'stored' exists only for {sorted(LCT_TAGS)}")
 up, ut, lat, lon, r_grid, t, dtt = read_flowmaps(dataset)
+t_sel = np.ones(len(t), bool)
 if TIME_RANGE is not None:
     t_sel = (t >= TIME_RANGE[0]) & (t <= TIME_RANGE[1])
     if not t_sel.any():
@@ -195,20 +210,32 @@ r_sel = float(r_grid[DEPTH_IDX])
 # Collapse to the chosen depth; from here on the depth axis has length 1, index it with R_IDX.
 up, ut = up[:, DEPTH_IDX][:, None], ut[:, DEPTH_IDX][:, None]
 R_IDX = 0
+lat_in = lat
 up = expand_grid_all_lats(up, lat)[0]
 ut, lat, colat = expand_grid_all_lats(ut, lat)
 nt, nr, nlat, nlon = up.shape
 u_factor = 2e-9 * dtt / (nt * nlon * nlon)
 freq = calculate_frequency(nt, dtt)
+# latitudes with data in the time span; rows without data are left out of every average and of the SVD
+lat_data = np.zeros(nlat, bool)
+lat_data[trim_empty_lats(up, R_IDX)] = True
 
 fields = {'up': up, 'ut': ut}
 # shtns: nlat > 2*lmax for an accurate analysis (nlat > lmax just to run), nlon > 2*mmax
-lmmax_eff = min(lmmax, (nlat - 1) // 2, (nlon - 1) // 2)
-if lmmax_eff < lmmax:
-    print(f'lmmax {lmmax} -> {lmmax_eff} (limited by the {nlat}x{nlon} grid)')
+if vortdiv_source == 'stored':
+    uv, ud, lmmax_eff = read_stored_vortdiv(dataset, t_sel)
+    fields['uv'] = expand_grid_all_lats(uv, lat_in)[0]
+    fields['ud'] = expand_grid_all_lats(ud, lat_in)[0]
+    del uv, ud
+    print(f'stored vorticity and divergence (lmmax = {lmmax_eff}; the lmmax setting is not used)')
+else:
+    lmmax_eff = min(lmmax, (nlat - 1) // 2, (nlon - 1) // 2)
+    if lmmax_eff < lmmax:
+        print(f'lmmax {lmmax} -> {lmmax_eff} (limited by the {nlat}x{nlon} grid)')
 if m > lmmax_eff:
     raise ValueError(f'm = {m} > lmmax = {lmmax_eff}: vorticity and divergence would have no signal at this m')
-fields['uv'], fields['ud'] = calculate_vort_and_div_shtns(up, ut, colat, lon, lmmax_eff, lmmax_eff)
+if vortdiv_source == 'computed':
+    fields['uv'], fields['ud'] = calculate_vort_and_div_shtns(up, ut, colat, lon, lmmax_eff, lmmax_eff)
 QTY_KEY = {'p': 'up', 't': 'ut', 'v': 'uv', 'd': 'ud'}[qty]
 uA, uB = fields[A_KEY], fields[B_KEY]
 
@@ -224,7 +251,16 @@ r_index_surf = np.argmin(np.abs(r_dr - 1))
 
 # %%
 #   target 1D spectrum
-lat_filt = (abs(lat) >= band_lo) & (abs(lat) <= band_hi)
+def data_mask(requested, what):
+    """requested & lat_data; report the requested latitudes without data, fail if none is left."""
+    dropped = lat[requested & ~lat_data]
+    if dropped.size:
+        print(f'{what}: latitudes without data left out: {dropped.tolist()}')
+    if not (requested & lat_data).any():
+        raise ValueError(f'{what}: no latitude with data; data cover {lat[lat_data].min():g} to {lat[lat_data].max():g} deg')
+    return requested & lat_data
+
+lat_filt = data_mask((abs(lat) >= band_lo) & (abs(lat) <= band_hi), 'target band')
 freq_fit = freq_filter(freq, FREQ_FIT_RANGE)
 
 def band_power(f):
@@ -364,7 +400,8 @@ if SHOW_SPECTRUM or SAVE_SPECTRUM:
 
 # %%
 #   extraction
-lat_impt = gen_lat_mask(lat, 'range', lat_lims=lat_lims, number_concatenated=2)
+lat_svd = data_mask(gen_lat_mask(lat, 'range', lat_lims=lat_lims), 'SVD range')
+lat_impt = np.tile(lat_svd, 2)     # the SVD pair is concatenated along latitude
 
 def extract(fA_s, fB_s):
     """SVD time dependence in the filter band and projection of the field pair onto it."""
@@ -389,6 +426,9 @@ for key in OTHER_KEYS:
     f_key = calculate_fft_custom_window(fields[key], PARITY[key], ac_type)
     ef[key], ef_arr[key] = project_time_dependence(f_key, freq_filt_idx, time_dep, m)
     del f_key
+for key in ef:                     # eigenfunctions on the full grid, NaN where there is no data
+    ef[key][..., ~lat_data] = np.nan
+    ef_arr[key][..., ~lat_data] = np.nan
 
 rs_raw = cross(ef['up'][R_IDX], ef['ut'][R_IDX])     # <u_phi u_theta>
 dz_raw = cross(ef['ud'][R_IDX], ef['uv'][R_IDX])     # <delta zeta>
@@ -410,9 +450,9 @@ def smooth(a, b, prod):
         a_e, b_e, lat, symmetryuphi=sym_p, num_samples=N_SAMPLES, l_cutoff=L_CUTOFF)
     a_s, b_s = a_s[None], b_s[None]
     for x in (a_s, b_s):
-        x[:, ~lat_val] = 0
+        x[:, ~lat_val] = np.nan
     for x in (rs_s, a_er, a_ei, b_er, b_ei, rs_e):
-        x[~lat_val] = 0
+        x[~lat_val] = np.nan
     a_2d = get_eigenfunction_2d(a_s, m, lon)
     b_2d = get_eigenfunction_2d(b_s, m, lon)
     return {f'{a}_sm': a_s, f'{b}_sm': b_s, f'{a}_sm2d': a_2d, f'{b}_sm2d': b_2d,
@@ -441,13 +481,16 @@ np.savez(ffname,
     dataset=dataset, r=r_sel, ac_type=ac_type, m=m, comp=comp, svd_fields=SVD_FIELDS, symmetrize=SYMMETRIZE,
     mode_name=comp, component={'p': 'phi', 't': 'theta', 'v': 'vorticity', 'd': 'divergence'}[qty],
     mode_symmetry={'+': 'symmetric', '-': 'antisymmetric'}[sym], y_1d=y_1d,
-    lat=lat, lon=lon, colat_rad=np.deg2rad(90 - lat), lat_lims=lat_lims,
+    lat=lat, lon=lon, colat_rad=np.deg2rad(90 - lat),
+    lat_data=lat_data, lat_band=lat_filt, lat_svd=lat_svd,
+    lat_band_range=(band_lo, band_hi), lat_svd_range=lat_lims,
     nu0=nu0, gamma=gamma, A=A, B=B, filtr=filtr, freq_filt=freq_filt, freq_bins=freq_filt_idx,
     fit_range=FREQ_FIT_RANGE, do_fit=DO_FIT, L_fit_values=L_fit_values, fit_smooth_nbins=FIT_SMOOTH_NBINS,
     fit_init=np.array(FIT_INIT, float), fit_tol=FIT_TOL,
     sigma_nu0=sigma_nu0, sigma_gamma=sigma_gamma, sigma_A=sigma_A, sigma_B=sigma_B,
     nu_err=nu_err, gamma_err=gamma_err, crit_lat=crit_lat, crit_lat_surf=crit_lat_surf,
     freq=freq, pfit=pfit, freq_fit=freq_fit, t=t, t_range=(t[0], t[-1]), l_cutoff=L_CUTOFF, lmmax=lmmax_eff,
+    vortdiv_source=vortdiv_source,
     # raw eigenfunctions
     rs=rs_raw, dz=dz_raw, time_dep=time_dep, s=singular_values,
     **raw,

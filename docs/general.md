@@ -219,7 +219,7 @@ The tables (the script docstring lists every key with its default):
 
 | Table | Contents |
 |---|---|
-| `[dataset]` | `id` (a `map_ID`), `output_dir`, `figure_dir`, `frame` (`"Carrington"`); optional `carrington_rotation_nhz` (frame rate, default 456 nHz, used only for the critical latitude), `depth_index` |
+| `[dataset]` | `id` (a `map_ID`), `output_dir`, `figure_dir`, `frame` (`"Carrington"`); optional `carrington_rotation_nhz` (frame rate, default 456 nHz, used only for the critical latitude), `depth_index`, `vortdiv` (`"computed"` from the flow maps with `lmmax`, or `"stored"`: the [stored LCT maps](data.md#vorticity-and-divergence), lmmax 35; default `"auto"` = stored for `hmi_lct_*`). A mode with m > lmmax (12 on the GONG grid) is skipped with a warning; latitudes without data (beyond ±67.5° for GONG) are left out of the band average and the SVD |
 | `[time]` | optional: `time_start`, `time_end` (decimal years); the maps with `time_start` ≤ t < `time_end`. A missing key (or table) means the start (end) of the data |
 | `[extraction]` | optional: `svd_fields`, `symmetrize`, `ac_type`, `lmmax`, `filter_halfwidth_linewidths`, `l_cutoff`, `n_samples`, `lat_valid_deg`, `n_mc_fit`, `normalize_range_nhz`, `fit_smooth_nbins`, `fit_init`, `fit_tol` |
 | `[<family>]` | any other table is a mode family: `symmetry` (`"symmetric"` / `"antisymmetric"`), and defaults for `component`, `latitude_band_deg`, `svd_latitude_range_deg`, `svd_fields`, `normalize_range_nhz`, `fit_smooth_nbins` |
@@ -234,7 +234,7 @@ The keys of a mode table, in the order they are used:
 | Key | | Use |
 |---|---|---|
 | `component` | required (here or in the family) | `phi`, `theta`, `vorticity` or `divergence`: the 1D target spectrum. Its parity follows from the family `symmetry` (a symmetric mode has u_θ⁺, u_φ⁻, ζ⁺, δ⁻) |
-| `latitude_band_deg` | required (here or in the family) | `[lo, hi]`, signed: grid latitudes averaged into the 1D spectrum |
+| `latitude_band_deg` | required (here or in the family) | `[lo, hi]`, signed: grid latitudes averaged into the 1D spectrum; latitudes without data are left out (the log lists them) |
 | `fit_range_nhz` | required | **Fit.** A Lorentzian is fitted to the 1D spectrum in `[lo, hi]` → mode frequency ν₀, linewidth Γ (FWHM), amplitude A, background B. Include some background on both sides of the peak; the log warns if ν₀ lies within Γ of an edge. Γ is bounded below by 2 frequency bins and the fit starts at the maximum of the smoothed spectrum, so a one-bin spike does not capture it; the log warns if Γ ends at that bound |
 | `fit_smooth_nbins` | optional (here, in the family or in `[extraction]`; default 1 = off) | **Fit.** Odd N: the 1D spectra are smoothed by a running mean over N frequency bins before the fits, and the model is the Lorentzian smoothed the same way, so Γ is not broadened. The spectrum is padded by (N−1)/2 bins beyond `fit_range_nhz`, so the ends of the fit range have no edge effect. The smoothed bins are correlated, so the Hessian errors are not used (`sigma_*` = NaN): the errors come from the Monte Carlo (`n_mc_fit`), in which each realisation is smoothed and refitted. The filter, ν_max and the extraction use the raw spectrum, but the default filter ν₀ ± Γ follows the fit. Keep N × bin width below Γ (the log warns otherwise); the figure shows the smoothed spectrum in blue |
 | `fit_init` | optional (here or in `[extraction]`, not in the family; default `[nan, nan, nan, nan]`) | **Fit.** Starting `[ν₀, Γ, A, B]` of the target fit, in linear units as the log prints them (A, B in the power units of the target component). `nan` keeps the automatic value, which is the previous behaviour: maximum of the smoothed spectrum, 20 nHz, max − median, median. ν₀ must lie in `fit_range_nhz`; Γ, A, B > 0; a Γ below the 2-bin floor is raised to it. A start does not confine the fit: to keep it on one peak, narrow `fit_range_nhz` |
@@ -242,7 +242,7 @@ The keys of a mode table, in the order they are used:
 | `filter_range_nhz` | optional | **Filter.** The SVD filter `[lo, hi]`, used as given; without it, ν₀ ± `filter_halfwidth_linewidths` × Γ. Set it when Γ is poor or the default filter reaches a neighbouring mode. Short spans need it more: the resolution is 1/T, 2.1 nHz for 15 years but 6.3 nHz for 5. The script warns if ν₀ falls outside it. Since the fit is then not used, the mode frequency is ν_max, the highest bin of the target spectrum inside the filter: the figure marks it, the log prints it, and the critical latitude uses it. The example TOML sets it for `critlat_sym.m5b`, `critlat_sym.m5c` and `critlat_anti.m6b` |
 | `svd_fields` | optional (here or in the family) | `"vel"` (SVD of u_φ, u_θ) or `"vortdiv"` (of divergence, vorticity); overrides the `[extraction]` default for this mode. The output folder name contains it, so `vel` and `vortdiv` modes of one TOML go to two folders |
 | `normalize_range_nhz` | optional (here, in the family or in `[extraction]`) | `[lo, hi]`: band of the per-latitude median used for the bottom row of `_spectra.png`. Default: the plotted window minus the fit range and the filter, at least 50 nHz on each side. A mode-free band, e.g. `[300, 500]`, puts all modes on one scale, but at high latitudes the background there is lower than near the mode. Figure only |
-| `svd_latitude_range_deg` | required (here or in the family) | **Extraction.** `[lo, hi]`, signed: latitudes of the SVD. All four fields are projected onto its time dependence and smoothed as in `single_mode_extraction.py`; one `.npz` per mode |
+| `svd_latitude_range_deg` | required (here or in the family) | **Extraction.** `[lo, hi]`, signed: latitudes of the SVD. Latitudes without data are left out. All four fields are projected onto its time dependence and smoothed as in `single_mode_extraction.py`; one `.npz` per mode |
 
 **2. Check** the mode (about 1–2 min, no extraction):
 
@@ -323,9 +323,10 @@ strings and scalars come back as 0-d arrays, `d['label'].item()`). Its contents:
 | `family`, `label`, `mode_name`, `m` | the mode: TOML family, table name (e.g. `m5c`), `family.label`, azimuthal order |
 | `component`, `y_1d` | target component and the label of its spectrum (e.g. `$P_{\phi}^-$`) |
 | `mode_symmetry` | `symmetric` or `antisymmetric`, of the radial vorticity about the equator; the parities follow from it (symmetric: u_θ⁺, u_φ⁻, ζ⁺, δ⁻; antisymmetric: the opposite), none applied if `symmetrize` is false |
-| `svd_fields`, `symmetrize`, `ac_type`, `l_cutoff`, `lmmax` | extraction settings |
+| `svd_fields`, `symmetrize`, `ac_type`, `l_cutoff`, `lmmax`, `vortdiv_source` | extraction settings; `vortdiv_source`: `computed` or `stored` vorticity and divergence |
 | `lat`, `lon`, `colat_rad` | grid (deg; colatitude in rad), pole to pole |
-| `lat_band`, `lat_lims` | latitudes averaged into the 1D spectrum; latitudes of the SVD |
+| `lat_data`, `lat_band`, `lat_svd` | boolean masks over `lat`: latitudes with data in the span; latitudes averaged into the 1D spectra; latitudes of the SVD. Both bands are the TOML ranges restricted to `lat_data` |
+| `lat_band_range`, `lat_svd_range` | `latitude_band_deg`, `svd_latitude_range_deg` as requested |
 | **Time span and spectrum** | |
 | `time_span`, `t`, `t_range` | the span from the TOML, the map times used (decimal years), first and last map |
 | `freq`, `spec_up`, `spec_ut`, `spec_uv`, `spec_ud` | frequencies (nHz) and the 1D power spectra of the span of all four fields (u_φ, u_θ, vorticity, divergence), at the parities of the mode symmetry, averaged over `latitude_band_deg`; `component` is the target. Only the target's fit is stored; the other fits are in the log and the figure |
@@ -340,10 +341,10 @@ strings and scalars come back as 0-d arrays, `d['label'].item()`). Its contents:
 | `crit_lat`, `crit_lat_surf` | critical latitude at the radius `r` and at the surface, of `nu_max` if `filter_from_toml`, else of `nu0` |
 | **Raw eigenfunctions** (X = `up`, `ut`, `uv`, `ud`: u_φ, u_θ, radial vorticity ζ, horizontal divergence δ) | |
 | `time_dep`, `s` | complex time dependence from the SVD and the singular values |
-| `X_ef` | complex eigenfunction of X as a function of latitude (projection onto `time_dep`) |
+| `X_ef` | complex eigenfunction of X as a function of latitude (projection onto `time_dep`), on the full grid `lat`, NaN where there is no data |
 | `efp_arr`, `eft_arr`, `efv_arr`, `efd_arr` | the same projection at every time step |
 | `rs`, `dz` | longitude-averaged products ⟨u_φ u_θ⟩ (horizontal Reynolds stress) and ⟨δ ζ⟩ |
-| **Smoothed eigenfunctions** (Legendre projection, l ≤ `l_cutoff`, matching parity; zero beyond `lat_valid_deg`) | |
+| **Smoothed eigenfunctions** (Legendre projection, l ≤ `l_cutoff`, matching parity; NaN beyond `lat_valid_deg`) | |
 | `X_sm`, `X_sm2d` | smoothed eigenfunction (complex, vs latitude) and its real map on (lat, lon) |
 | `X_err_r`, `X_err_i` | error of its real and imaginary part (Monte Carlo over the discarded l) |
 | `rs_sm`, `rs_sm2d`, `rs_err`; `dz_sm`, `dz_sm2d`, `dz_err` | the same for the two products |
@@ -434,7 +435,9 @@ frequency range, over the full series or a chosen `TIME_RANGE`. See also the
 Workflow (settings cell):
 
 1. Set `m`, `comp`, `FREQ_FIT_RANGE`, `TIME_RANGE` (`None` = full series),
-   `SVD_FIELDS` and `SYMMETRIZE`.
+   `SVD_FIELDS` and `SYMMETRIZE`. `VORTDIV` is the `vortdiv` of
+   `multi_mode_extraction.py` (`'auto'`: stored vorticity and divergence for
+   `hmi_lct_*`, computed otherwise; saved as `vortdiv_source`).
 2. Either fit a Lorentzian to the 1D target spectrum (`DO_FIT = True`) or give
    the peak `NU0` and linewidth `GAMMA` by hand. `FIT_SMOOTH_NBINS` (odd, 1 =
    off) smooths the spectrum before the fit, as `fit_smooth_nbins` of

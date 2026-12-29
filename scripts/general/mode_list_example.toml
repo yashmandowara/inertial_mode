@@ -8,10 +8,12 @@ figure_dir = "/scratch/seismo/mandowara/imode_general/figure"
 frame = "Carrington"        # the only frame read_flowmaps provides
 # carrington_rotation_nhz = 456     # frame rate in nHz, used only for the critical latitude
 # depth_index = -1                  # index into the radius grid (datasets with depth)
+# vortdiv = "auto"                  # vorticity, divergence: "computed" from the flow maps or "stored"
+#                                   #   (LCT maps only, lmmax 35); auto = stored for hmi_lct_*
 
 [time]   # maps with time_start <= t < time_end, used for everything (fit, filter, SVD);
          # drop either key (or the table) for the data start/end
-time_start = 2010.0          # decimal years (HMI data: 2010.33-2025.54)
+time_start = 2010.0          # decimal years (HMI RDA: 2010.33-2025.54; LCT: 2010.33-2025.00; GONG: 2001.55-2024.71)
 time_end = 2027.0
 
 # [extraction]   # defaults; uncomment to change
@@ -22,7 +24,7 @@ time_end = 2027.0
 # filter_halfwidth_linewidths = 1.0   # default SVD filter: nu0 +- this x gamma
 # l_cutoff = 25                       # highest l of the Legendre smoothing
 # n_samples = 1000                    # MC samples for the smoothing error bars
-# lat_valid_deg = 85.0                # smoothed eigenfunctions are zeroed beyond this |lat|
+# lat_valid_deg = 85.0                # smoothed eigenfunctions are NaN beyond this |lat|
 # n_mc_fit = 1000                     # MC realisations for the fit errors (0 = off)
 # fit_smooth_nbins = 1                # odd; running mean over this many frequency bins before the
 #                                     #   Lorentzian fit (1 = off); errors then from the MC only
