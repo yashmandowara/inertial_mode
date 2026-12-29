@@ -74,7 +74,8 @@ for i in range(2):
     # wrap longitude: append one extra column so interpolation covers 0→360 with no seam
     dlon = lon[1] - lon[0]
     lon_ext  = np.append(lon, lon[-1] + dlon)
-    vort_ext = np.hstack([vort_g, vort_g[:, :1]])
+    # scale to O(1) first: the cubic spline solver has an absolute tolerance and returns 0 for |zeta| ~ 1e-8
+    vort_ext = np.hstack([vort_g, vort_g[:, :1]]) / _scale[i]
     lat_fine = np.linspace(lat_g.min(), lat_g.max(), len(lat_g) * upsample)
     lon_fine = np.linspace(lon_ext.min(), lon_ext.max(), len(lon_ext) * upsample)
     lon_fine_2d, lat_fine_2d = np.meshgrid(lon_fine, lat_fine)
@@ -82,7 +83,7 @@ for i in range(2):
                                      method='cubic', bounds_error=False, fill_value=np.nan)
     vort_fine = interp((lat_fine_2d, lon_fine_2d))
 
-    im = ax[i].pcolormesh(lon_fine, lat_fine, vort_fine/_scale[i], transform=ccrs.PlateCarree(), cmap='bwr', rasterized=True, vmin=-_vm_arr[i], vmax=_vm_arr[i])
+    im = ax[i].pcolormesh(lon_fine, lat_fine, vort_fine, transform=ccrs.PlateCarree(), cmap='bwr', rasterized=True, vmin=-_vm_arr[i], vmax=_vm_arr[i])
     # if i==0:
     lat_streamplot = (lat<=lat_stream[i][1]) & (lat>=lat_stream[i][0])
     speed = np.sqrt(up_sm2d[-1,lat_streamplot]**2 + ut_sm2d[-1,lat_streamplot]**2)
